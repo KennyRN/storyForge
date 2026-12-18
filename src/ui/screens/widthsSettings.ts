@@ -12,7 +12,7 @@ import { WIDTH_VIEWS, type AppModel, type WidthView } from "../model";
  * given to the screen reader. Widths are percentages of the window. A width still stored in pixels (before the percentage was the only unit) is shown as its
  * percentage at the window's size now and is converted, all of them together, the first time a slider is used: nothing is written until then.
  */
-export function widthsSettings(model: AppModel, opts: { /** The theme mode: a row it can't show says so, muted. */ notShown?: (view: WidthView) => boolean } = {}): HTMLElement {
+export function widthsSettings(model: AppModel, opts: { /** The theme mode: a row it can't show says so, muted. */ notShown?: (view: WidthView) => boolean; /** The theme mode: just the storytelling side's two sliders, each under its panel icon, nothing else. */ compact?: boolean } = {}): HTMLElement {
 	const root = el("div", { class: "sf-widths-settings" });
 	const win = (): number => (window.innerWidth > 0 ? window.innerWidth : 1440);
 	/** Views that offer the same-width switch. */
@@ -40,6 +40,16 @@ export function widthsSettings(model: AppModel, opts: { /** The theme mode: a ro
 			return el("div", { class: "sf-width-cell" }, input);
 		};
 
+		if (opts.compact) {
+			const w = model.panelWidths("storytelling");
+			const cell = (side: "left" | "right"): HTMLElement => {
+				const shared = w.linked; // kept the same: either slider moves both, as a divider does
+				const f = shared ? figure(`${side} panel width`, "storytelling", "shared", w.story) : figure(`${side} panel width`, "storytelling", side === "left" ? "story" : "lore", side === "left" ? w.story : w.lore);
+				return el("div", { class: "sf-width-compact-cell" }, el("span", { class: "sf-width-colhead", attrs: { "aria-hidden": "true" } }, panelIcon(side)), f);
+			};
+			root.replaceChildren(el("div", { class: "sf-width-compact" }, cell("left"), cell("right")));
+			return;
+		}
 		/** A view's row: its icon and a plain word (body text, not a header), the left panel's width, the right panel's and the width options. */
 		const row = (view: WidthView): HTMLElement => {
 			const w = model.panelWidths(view);

@@ -215,17 +215,17 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 
 	// ---- the four tabs (decisions 191 and 194): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do, as icons alone.
 	const TABS: Array<{ id: TabId; icon: () => Element; rows: () => HTMLElement[] }> = [
-		{ id: "text styles", icon: () => navIcon("keyboard", "20px"), rows: () => [...fonts, ...styles] },
-		{ id: "colours", icon: () => navIcon("dashboard", "20px"), rows: () => colourBlocks },
-		{ id: "notices", icon: () => noticeIcon("warning", 20), rows: () => noticeBlocks },
-		{ id: "panel widths", icon: () => navIcon("settings", "20px"), rows: () => [actions.widths()] },
+		{ id: "text styles", icon: () => navIcon("keyboard", "32px"), rows: () => [...fonts, ...styles] },
+		{ id: "colours", icon: () => navIcon("dashboard", "32px"), rows: () => colourBlocks },
+		{ id: "notices", icon: () => noticeIcon("warning", 32), rows: () => noticeBlocks },
+		{ id: "panel widths", icon: () => navIcon("settings", "32px"), rows: () => [actions.widths()] },
 	];
 	let tab = 0;
-	const tabRow = el("div", { class: "sf-settings-subtabs sf-tm-tabs", attrs: { role: "tablist", "aria-label": "Theme mode sections" } });
+	const tabRow = el("div", { class: "sf-tm-tabs", attrs: { role: "tablist", "aria-label": "Theme mode sections" } });
 	const panel = el("div", { class: "sf-tm-body sf-scroll", attrs: { id: "sf-tm-panel", role: "tabpanel" } });
 	const tabButtons = TABS.map((t, i) =>
 		el("button", {
-			class: "sf-settings-subtab sf-tm-tab",
+			class: "sf-tab sf-tm-tab",
 			dataset: { tab: t.id },
 			attrs: { type: "button", role: "tab", "aria-controls": "sf-tm-panel", "aria-label": settingLabel(t.id) },
 			on: {

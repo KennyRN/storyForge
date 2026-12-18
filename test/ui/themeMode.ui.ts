@@ -337,21 +337,21 @@ test.describe("the theme mode", () => {
 		expect(copied).not.toContain("panel background");
 	});
 
-	test("the tab icons are hover icons: plain and muted at rest, the app's block on hover and when chosen", async ({ page }) => {
+	test("the tab icons follow the library side's: grey at rest, the accent on hover and when chosen, never a block", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
-		const bg = (t: ReturnType<typeof controls>) => t.evaluate((e) => getComputedStyle(e).backgroundColor);
+		const col = (t: ReturnType<typeof controls>) => t.evaluate((e) => getComputedStyle(e).color);
 		const [text, colours] = [controls(page).getByRole("tab", { name: "text styles" }), controls(page).getByRole("tab", { name: "colours" })];
-		const clear = "rgba(0, 0, 0, 0)";
-		expect(await bg(colours as never)).toBe(clear); // not chosen, not hovered: no block
-		expect(await bg(text as never)).not.toBe(clear); // chosen: the block stays
+		const rest = await col(colours as never);
+		const accent = await col(text as never); // chosen
+		expect(accent).not.toBe(rest);
 		await colours.hover();
-		expect(await bg(colours as never)).not.toBe(clear);
+		expect(await col(colours as never)).toBe(accent);
 		await page.mouse.move(5, 5);
 		await colours.focus();
 		await page.keyboard.press("Enter");
 		await expect(colours).toHaveAttribute("aria-selected", "true");
-		expect(await bg(text as never)).toBe(clear);
+		expect(await col(text as never)).toBe(rest);
 	});
 
 	test("the labels are the body size plus 4 px, the group headings 4 px more again, bold and in the bold emphasis colour; the colour chips are the shared rounded box edged in the border colour", async ({ page }) => {
@@ -403,7 +403,7 @@ test.describe("the theme mode", () => {
 		await expect(page.locator(".sf-chars-button")).not.toHaveClass(/is-off/);
 	});
 
-	test("the panel widths tab reuses Settings' widths controls: the storytelling row changes the specimen live, the other rows say 'not shown here', the dividers drag the sandbox's widths only, and nothing is stored until Apply", async ({ page }) => {
+	test("the panel widths tab is two Settings sliders (left and right) that change the specimen live, the dividers drag the sandbox's widths only, and nothing is stored until Apply", async ({ page }) => {
 		await openProject(page);
 		const realNav = () => page.evaluate(() => JSON.stringify({ v: (window.__app as any).nav.viewWidths, u: (window.__app as any).nav.widthUnit, l: (window.__app as any).nav.widthsLinked }));
 		const leftW = () => layer(page).locator(".sf-left").evaluate((e) => Math.round(e.getBoundingClientRect().width));
@@ -412,13 +412,13 @@ test.describe("the theme mode", () => {
 		const appBefore = await appLeft();
 		await enter(page);
 		await openSection(page, "panel widths");
-		const table = controls(page).getByRole("table", { name: "side panel widths" });
-		await expect(table.locator("tr[data-view]")).toHaveCount(5);
-		await expect(table.locator("tr[data-view='storytelling'] .sf-width-notshown")).toHaveCount(0);
-		for (const v of ["series", "novel", "codex", "archive"]) await expect(table.locator(`tr[data-view='${v}'] .sf-width-notshown`)).toHaveText("not shown here");
-		await expect(table.locator("input[type=checkbox]").first()).toBeVisible(); // keep panels the same width
+		await expect(controls(page).getByRole("slider")).toHaveCount(2); // the left and the right panel, nothing else
+		await expect(controls(page).getByRole("table")).toHaveCount(0);
+		await expect(controls(page).getByRole("checkbox")).toHaveCount(0);
+		await expect(controls(page).getByText("not shown here")).toHaveCount(0);
+		const table = controls(page);
 		const win = await page.evaluate(() => innerWidth);
-		const slider = table.locator("tr[data-view='storytelling'] input[type=range]");
+		const slider = table.getByRole("slider", { name: "left panel width" });
 		await slider.fill("30");
 		await expect.poll(async () => Math.abs((await leftW()) - win * 0.3) <= 1.5).toBe(true);
 		expect(await realNav()).toBe(before); // the sandbox only
@@ -447,6 +447,21 @@ test.describe("the theme mode", () => {
 		for (const v of ["series", "novel", "codex", "archive"]) expect(after.v[v]).toEqual(JSON.parse(before).v[v]);
 		await leave(page); // Apply was the clean point
 		await expect.poll(async () => Math.abs((await appLeft()) - win * 0.3) <= 1.5).toBe(true);
+	});
+
+	test("the tabs are the library side's own tab icons: the icon is the control, 32 px, no frame", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const tabs = controls(page).getByRole("tab");
+		await expect(tabs).toHaveCount(4);
+		for (let i = 0; i < 4; i++) {
+			await expect(tabs.nth(i)).toHaveClass(/\bsf-tab\b/);
+			const box = await tabs.nth(i).locator("svg").first().boundingBox();
+			expect(Math.round(box!.width)).toBe(32);
+			expect(await tabs.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+		}
+		await tabs.nth(1).hover();
+		expect(await tabs.nth(1).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)"); // colour only, as the library's
 	});
 
 	test("Apply's tooltip says exactly what it saves", async ({ page }) => {

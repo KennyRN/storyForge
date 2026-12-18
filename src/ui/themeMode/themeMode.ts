@@ -210,7 +210,7 @@ async function enter(real: AppModel): Promise<void> {
 		close: () => requestLeave(real),
 		changed: repaint,
 		tab: (id: TabId) => (id === "notices" ? showSamples() : hideSamples()),
-		widths: () => widthsSettings(sandbox, { notShown: (view) => view !== "storytelling" }),
+		widths: () => widthsSettings(sandbox, { compact: true }),
 	});
 	const redrawStack = (): void => {
 		const path = sandbox.notePath;
