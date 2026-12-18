@@ -212,6 +212,7 @@ test.describe("§1.7 the special-characters icon", () => {
 
 test.describe("§1.4 no padding before the first recorded week", () => {
 	test("an empty entry long ago is not a record: the first column is the first week with something recorded", async ({ page }) => {
+		await page.clock.setFixedTime(new Date("2026-11-20T12:00:00Z")); // a fixed clock: the test must not depend on today's date
 		await openPreview(page);
 		const text = await page.evaluate((p) => window.__preview.read(p), WORDCOUNT);
 		await page.evaluate(([p, t]) => window.__preview.touch(p, t), [WORDCOUNT, text.replace("daily:\n", "daily:\n  2024-02-05:\n    net: 0\n    chapters:\n      ch-a1.md: 0\n")]);
