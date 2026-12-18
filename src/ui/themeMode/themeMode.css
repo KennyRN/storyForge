@@ -39,7 +39,9 @@
 .sf-tm-section[open] > summary::before { content: "▾ "; }
 .sf-tm-row { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
 .sf-tm-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.sf-tm-line select { max-width: 100%; }
+.sf-tm-line select { max-width: 100%; flex: 1 1 96px; min-width: 0; }
+.sf-tm-line select[aria-label$=" weight"] { flex: 0 0 76px; }
+.sf-tm-line select[aria-label$=" weight"]:first-child { flex: 1 1 96px; }
 .sf-tm-size { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; }
 .sf-tm-size .sf-slider { flex: 1; min-width: 0; }
 .sf-tm-groupname { padding: 10px 0 2px; }

@@ -84,7 +84,7 @@ jobs:
   # a Windows build is shared. Only on the windows branch. Reported only.
   windows-shots:
     name: main-page pictures (Chromium, windows-latest)
-    if: github.ref == 'refs/heads/windows'
+    if: github.ref == 'refs/heads/windows' || github.ref == 'refs/heads/theme-mode'
     runs-on: windows-latest
     continue-on-error: true
     steps:
@@ -104,7 +104,7 @@ jobs:
         run: npx playwright install chromium
 
       - name: Take the pictures
-        run: npx playwright test test/ui/storytelling.ui.ts test/ui/storyforge.ui.ts test/ui/preview.ui.ts test/ui/menus.ui.ts test/ui/editor.ui.ts test/ui/overviews.ui.ts test/ui/typing.ui.ts
+        run: npx playwright test test/ui/storytelling.ui.ts test/ui/storyforge.ui.ts test/ui/preview.ui.ts test/ui/menus.ui.ts test/ui/editor.ui.ts test/ui/overviews.ui.ts test/ui/typing.ui.ts test/ui/themeMode.ui.ts
         continue-on-error: true
         env:
           SF_BROWSER: chromium

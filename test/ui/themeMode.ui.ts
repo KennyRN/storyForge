@@ -73,6 +73,7 @@ test.describe("the theme mode", () => {
 		await openSection(page, "colours");
 		await hex(page, "sur-panel-bg").fill("112233");
 		await openSection(page, "text styles");
+		await shot(page, "theme-mode-text-styles");
 		await controls(page).getByRole("combobox", { name: "prose weight" }).selectOption("700");
 		await controls(page).getByRole("button", { name: "Copy" }).click();
 		await page.waitForTimeout(700);
@@ -82,6 +83,7 @@ test.describe("the theme mode", () => {
 		await hex(page, "sur-panel-bg").fill("223344"); // changed since the copy: leaving asks
 		await menu(page, "theme-mode");
 		await expect(page.getByRole("button", { name: "Leave" })).toBeVisible();
+		await shot(page, "theme-mode-leaving-dialog");
 		await page.getByRole("button", { name: "Leave" }).click();
 		await expect(layer(page)).toHaveCount(0);
 		await page.waitForTimeout(800);
@@ -242,7 +244,9 @@ test.describe("the theme mode", () => {
 		await openProject(page);
 		await enter(page);
 		await openSection(page, "colours");
+		await shot(page, "theme-mode-colours");
 		await controls(page).getByRole("button", { name: "Show sample notices" }).click();
+		await shot(page, "theme-mode-sample-notices");
 		const notices = page.locator(".sf-notice:not(.sf-notice--more)");
 		await expect(notices).toHaveCount(4);
 		for (const t of await notices.allInnerTexts()) expect(t).toContain("Sample notice");
