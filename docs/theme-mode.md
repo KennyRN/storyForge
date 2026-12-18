@@ -201,3 +201,54 @@ What the changes need, against `purposes.css` as it stands. Each new purpose sta
 - **Colour scoping:** literal values inline on `documentElement` while the mode is open, removed however it is left (leave, Escape, close, a thrown error). Inline custom properties beat `:root[data-…-colour]` rules because inline style outranks any selector, and the rules set the same purposes; a test measures it. Tests: after leaving, no inline purpose value remains, and the app's computed look equals the look before entering.
 - **Settings is disabled while the theme mode is open** (the menu item and ⌘, / Ctrl+,): add to `menuState`.
 - **Built-app try-outs and a Windows runner run** once Kenny has quit his copy and `pgrep` shows nothing.
+
+## 17. Appendix A surveyed (decision 184)
+
+Names used exactly as written, in Appendix A's sections and order. "Rows" is what the theme mode draws; **N** means a new purpose (starting at today's value). Where the specimen shows each is in the last column.
+
+| Section | Name | Purpose(s) set | Shows in the specimen |
+|---|---|---|---|
+| Surfaces | `sur-panel-bg` | `panel-bg` | the three panels |
+| | `sur-editor-bg` | `editor-bg` (and `length-rail`, its rail, which today equals bg0; see below) | chapter box, cards |
+| | `sur-raised-bg` | `raised-bg` | buttons, selector |
+| | `sur-raised-hvr` | `raised-hover` | hover |
+| | `sur-scrim` | none | scheme only, no row, not copied |
+| Decoration | `dec-border` | `border` | control outlines |
+| | `dec-shadow`, `dec-shadow-mdl` | `floating-shadow`, `shadow` | scheme only |
+| | `dec-drag` | `decoration` | drag handles, quiet icons |
+| | `dec-border-err` | `trouble` | the invalid-hex border only |
+| Text | `txt-body` | `text` | prose, labels |
+| | `txt-muted` | `text-muted` | hints |
+| | `txt-stats` | `stats` | stats row |
+| | `txt-heading-sml` | `small-heading` | small headings |
+| | `txt-heading-lib`, `txt-data-lbl`, `txt-data-val` | `library-header`, `data-label`, `data-value` | **not shown here** (library side) |
+| Accent | `acc-base` | `accent` | navigator names, highlighted rows |
+| | `txt-accent` | `text-on-accent` | text on the accent |
+| | `txt-accent-sc` **N** | the chosen shortcode option's text | the popup, when a shortcode is typed |
+| | `txt-accent-hst` **N** | the chosen history tab's text | **not shown here** (the history dialog) |
+| | `acc-ring-fcs` | `focus-ring` | keyboard focus |
+| | `acc-ring-heat` | `heat-ring` | **not shown here** |
+| Notices | the four `ntc-*` and `-edg` pairs | `notice-*-fill`, `-edge` | **not shown here** unless a sample notice is cheap (it is: a notice is a kit component, so I'd show four) |
+| Editor | `sur-editor-sel` | `selection` | selected text |
+| | `sur-editor-isl` | `selection-inactive` | selection without focus |
+| | `sur-editor-fmh` and `-edg` | `find-match`, `find-match-outline` | find |
+| | `sur-editor-cmh` and `-edg` | `find-current-fill` **N**, `find-current` | find, current match |
+| Dressing | `txt-body-emp-bld`, `-itl`, `-bit` | `emphasis-*` | prose |
+| | five alert pairs | `alert-*-fill`, `-edge` | the notes |
+| | `sur-editor-bqu` **N**, `-edg` | `quote-bg` **N**, `quote-edge` | a quote in a note |
+| | `sur-editor-cde`, `txt-link`, `txt-table-hdr` | `code-bg`, `link`, `table-head` | the notes |
+| Buttons | `sur-button-std`, `sur-button-dsb` | `chars`, `chars-off` | the special-characters icon |
+| Codex | `cdx-main` | `codex` | the list |
+| | `cdx-icons-rst` | `codex-rest` | strip icons |
+| | `cdx-ring` | `codex-ring`, own literal | focus ring on a row |
+
+**Answers to the brief's questions:**
+- **Where the two accent exceptions are drawn today:** both use `--purpose-raised-bg` (bg1): the chosen shortcode option (`editor.css:314`, `.sf-shortcode-option.is-selected`) and the chosen history tab (`overviews.css:92`, `.sf-history-tab.is-chosen`, with hover). The two rules switch to the new purposes. Same value, no visible change.
+- **Anything else drawn in `trouble`:** only two rules, `kit.css:223` and `base.css:136`, both the invalid-field border. Red elsewhere (failed notices, the caution alert) comes from the notice and alert purposes, which have their own names.
+- **Which rows would need a second colour:** none of the *named* regions do. But three things Appendix A leaves unnamed are drawn in the specimen and are not covered:
+  1. **The chapter length bar's rail and fill** under the chapter box (`length-rail`, `length-bar`): data colours, "left as now". The rail is bg0, today the same as `sur-editor-bg`. **If the author changes `sur-editor-bg`, the rail stays bg0 unless it follows.** Proposal: it follows `sur-editor-bg` (no new region).
+  2. **`guide` and `guide-faint`:** drawn only in the overviews, so not in the specimen. Unnamed and left.
+  3. **The data-bar colours and the covers** in the specimen's navigator or stats: none drawn on the storytelling side.
+- **A second colour that the brief's rule "each region has its own value" would need:** the `--purpose-codex` text colour is also used for the Codex highlight's *background* (the highlight is the Codex colour, with the panel's colour on it). So `cdx-main` sets both the text and the highlight fill. That is one colour doing two jobs, as Appendix A says, and not a second colour.
+
+**Not in Appendix A but set by it:** `sur-button-std` is the chars icon at rest and open; hover is "the brightest background", which today is the same bg4, so there's no separate hover region.
