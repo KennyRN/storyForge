@@ -19,7 +19,7 @@ export function widthsSettings(model: AppModel, opts: { /** The theme mode: a ro
 	const SWITCH: readonly WidthView[] = ["storytelling", "codex", "archive"];
 
 	const draw = (): void => {
-		const note = el("p", { class: "sf-muted", text: "These stay on this computer. Unlike the rest of this dialog, they don't travel with the story." });
+		const note = el("p", { class: "sf-muted", text: "These stay on this computer. They don't travel with the story." });
 
 		/** One width slider: no text label (its column's icon marks it), so it keeps a full name for the screen reader and as a tooltip. */
 		const figure = (name: string, view: WidthView, panel: Panel | "shared", stored: number): HTMLElement => {

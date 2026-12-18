@@ -59,3 +59,7 @@
 .sf-tm-banners { display: flex; flex-direction: column; flex: none; }
 .sf-width-notshown { display: block; }
 .sf-width-row.is-muted .sf-width-view-label { color: var(--purpose-text-muted); }
+
+/* The widths table in the 288 px panel: the switch keeps its name for the screen reader but shows only its box, so nothing is clipped. */
+.sf-tm-body .sf-width-linked > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sf-tm-body .sf-width-table { width: 100%; }
