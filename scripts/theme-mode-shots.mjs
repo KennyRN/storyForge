@@ -73,6 +73,35 @@ const pressScript = `on run argv
 	return "none"
 end run`;
 const press = (prefix) => (osa(pressScript, prefix).stdout || "").trim().startsWith("found");
+// A real click at the centre of the first element whose name starts with `prefix` (Kenny allowed it for this run; the test copy is brought to the front first).
+const posScript = `on run argv
+	tell application "System Events" to tell process "storyforge"
+		set frontmost to true
+		set els to entire contents of window 1
+		repeat with e in els
+			set n to ""
+			try
+				set n to (name of e) as string
+			end try
+			if n starts with (item 1 of argv) then
+				try
+					set p to position of e
+					set z to size of e
+					set cx to ((item 1 of p) + ((item 1 of z) / 2)) as integer
+					set cy to ((item 2 of p) + ((item 2 of z) / 2)) as integer
+					return (cx as text) & "," & (cy as text)
+				end try
+			end if
+		end repeat
+	end tell
+	return "none"
+end run`;
+const realClick = (prefix) => {
+	const pos = (osa(posScript, prefix).stdout || "").trim();
+	if (!/^\d+,\d+$/.test(pos)) return false;
+	spawnSync("sleep", ["0.3"]);
+	return spawnSync("cliclick", [`c:${pos}`]).status === 0;
+};
 const menuItem = (menu, item) => osa(`tell application "System Events" to tell process "storyforge" to click menu item "${item}" of menu "${menu}" of menu bar 1`).status === 0;
 const resize = (w, h) => osa(`tell application "System Events" to tell process "storyforge" to set size of window 1 to {${w}, ${h}}`);
 async function until(fn, ms = 15000) {
@@ -104,17 +133,17 @@ try {
 	console.log("menu", menuItem("View", "Theme Mode"));
 	await sleep(2500);
 	shot("1-no-note");
-	console.log("open Hereward", press("Hereward"));
+	console.log("open Hereward", realClick("Hereward"));
 	await sleep(1200);
 	shot("2-note-open");
-	press("Hereward");
+	realClick("Hereward");
 	await sleep(600);
-	for (const [i, section] of ["fonts", "text styles", "colours"].entries()) {
-		console.log("section", section, press(section));
+	for (const [i, section] of ["text styles", "colours"].entries()) {
+		console.log("section", section, realClick(section));
 		await sleep(900);
-		shot(`3-section-${i + 1}-${section.replace(" ", "-")}`);
+		shot(`3-section-${i + 2}-${section.replace(" ", "-")}`);
 	}
-	console.log("notices", press("Show sample notices"));
+	console.log("notices", realClick("Show sample notices"));
 	await sleep(900);
 	shot("4-sample-notices");
 	console.log("copy", press("Copy"));
