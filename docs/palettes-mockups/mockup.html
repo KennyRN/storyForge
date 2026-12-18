@@ -1,0 +1,59 @@
+<!doctype html><meta charset=utf-8><title>Brief 26 mock-ups</title>
+<style>
+:root{--dim:#293136;--bg0:#333c43;--bg1:#3a464c;--bg2:#434f55;--bg3:#4d5960;--fg:#d3c6aa;--g2:#9da9a0;--g1:#859289;--g0:#7a8478;--green:#a7c080;--red:#e67e80;--yellow:#dbbc7f;--bgred:#59464c;--bgblue:#3f5865}
+*{box-sizing:border-box}body{margin:0;background:var(--dim);color:var(--fg);font:13px/1.35 "Atkinson Hyperlegible Next",Arial,sans-serif;padding:20px}
+.card{background:var(--bg0);border-radius:10px;padding:12px;width:288px}
+.set{background:var(--bg0);border-radius:10px;padding:16px;width:640px}
+.cap{color:var(--g2);margin:0 0 6px;font-size:12px}
+.shot{display:inline-block;margin:0 24px 24px 0;vertical-align:top}
+input,select{background:var(--bg1);color:var(--fg);border:1px solid var(--bg3);border-radius:6px;padding:5px 8px;font:inherit;min-width:0}
+input.bad{border-color:var(--red)}
+.btn{display:inline-block;border:1px solid var(--bg3);border-radius:6px;padding:4px 10px;background:transparent;color:var(--fg);margin-right:4px}
+.btn.p{background:var(--green);color:var(--dim);border-color:var(--green)}
+.top{display:flex;gap:4px;margin-bottom:6px;align-items:center}
+.top select{flex:1}
+.muted{color:var(--g2)}.sm{font-size:12px}
+.chip{width:24px;height:24px;flex:none}
+.row{display:flex;align-items:center;gap:8px;padding:3px 0}
+.row .hex{width:76px}.row .nm{flex:1}
+.lbl{font-size:16px;margin:8px 0 2px}
+.hd{font-weight:700;font-size:20px;color:#e69875;margin:10px 0 2px}
+.pop{background:var(--bg1);border-radius:10px;padding:8px;box-shadow:0 4px 18px rgba(0,0,0,.4);width:260px}
+.pk{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px}
+.pk.sel{background:var(--green);color:var(--dim)}
+.flag{color:var(--yellow)}
+.dlg{background:var(--bg1);border-radius:12px;padding:20px;width:420px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.dlg h3{margin:0 0 8px;font-size:18px}
+.tabs{display:flex;justify-content:space-around;margin:6px 0 10px;color:var(--g0)}
+.ic{width:32px;height:32px;border-radius:9px;background:var(--g0);opacity:.8}.ic.on{background:var(--green);opacity:1}
+.list{border-right:1px solid transparent}
+.li{padding:4px 8px;border-radius:6px}.li.on{background:var(--green);color:var(--dim)}
+.two{display:flex;gap:16px}
+.sp{background:var(--bg0);border-radius:10px;padding:14px;width:380px;font-size:16px;line-height:1.5}
+</style><body>
+<script>
+const P="M12 2c-.218 0 -.432 .002 -.642 .005l-.616 .017l-.299 .013l-.579 .034l-.553 .046c-4.785 .464 -6.732 2.411 -7.196 7.196l-.046 .553l-.034 .579c-.005 .098 -.01 .198 -.013 .299l-.017 .616l-.004 .318l-.001 .324c0 .218 .002 .432 .005 .642l.017 .616l.013 .299l.034 .579l.046 .553c.464 4.785 2.411 6.732 7.196 7.196l.553 .046l.579 .034c.098 .005 .198 .01 .299 .013l.616 .017l.642 .005l.642 -.005l.616 -.017l.299 -.013l.579 -.034l.553 -.046c4.785 -.464 6.732 -2.411 7.196 -7.196l.046 -.553l.034 -.579c.005 -.098 .01 -.198 .013 -.299l.017 -.616l.005 -.642l-.005 -.642l-.017 -.616l-.013 -.299l-.034 -.579l-.046 -.553c-.464 -4.785 -2.411 -6.732 -7.196 -7.196l-.553 -.046l-.579 -.034a28.058 28.058 0 0 0 -.299 -.013l-.616 -.017l-.318 -.004l-.324 -.001z";
+const chip=(c,edge='#4d5960')=>`<svg class=chip viewBox="0 0 24 24"><path d="${P}" fill="${c}" stroke="${edge}" stroke-width="1"/></svg>`;
+const PAL=[['2e3440','nord0','background and area colouring'],['3b4252','nord1','elevated, more prominent UI elements'],['434c5e','nord2','active states'],['4c566a','nord3','comments'],['d8dee9','nord4','text'],['88c0d0','nord8','primary accent']];
+const prow=(h,n,d,bad)=>`<div class=row>${chip('#'+h)}<input class="hex ${bad?'bad':''}" value="${h}"><input class=nm value="${n}"><input style="flex:1.4" value="${d}" placeholder="description"><span class=muted>✕</span></div>`;
+const maker=()=>`<div class=lbl style="margin-top:0;font-weight:700">Palette maker</div>
+<div class=top><select><option>nord</option></select></div>
+<div class=top><span class=btn>New</span><span class=btn>Rename</span><span class=btn>Duplicate</span><span class=btn>Delete</span></div>
+<div class="muted sm" style="margin:6px 0">6 colours · natural order · saved when every row is good</div>
+${PAL.map(r=>prow(...r)).join('')}
+<div class=row><span class=btn>Add colour</span></div>`;
+const out=[];
+// 1 palette maker in the theme mode: takes the controls card's place
+out.push(['1 · The palette maker in the theme mode (it takes the controls card’s place; the specimen stays beside it and updates as colours change)',`<div class=two><div class=sp><div style="font-size:26px;font-weight:700;margin-bottom:8px"># How Sir Dade brought news</div>A month after the fight, there came into the camp at Cambridge, riding on a good horse… <span style="background:#3f5865">selected</span></div><div class=card style="width:288px"><div class=top><span class=btn>Back to the theme</span></div>${maker().replace('Palette maker','nord')}<div style="margin-top:10px;text-align:right"><span class="btn p">Save</span><span class=btn>Close</span></div></div></div>`]);
+// 2 settings page
+out.push(['2 · The same maker as a page in Settings (a new entry in its list: <b>Palettes</b>)',`<div class=two><div class=list style="width:140px"><div class=li>General</div><div class=li>Appearance</div><div class=li>Writing</div><div class=li>Sessions</div><div class="li on">Palettes</div><div class=li>Backups</div></div><div class=set>${maker().replace('Palette maker','nord').replace(/<input class=nm/g,'<input class=nm')}<div style="margin-top:10px"><span class="btn p">Save</span><span class=btn>Done</span></div></div></div>`]);
+// 3 picker
+out.push(['3 · The palette picker on a region’s chip (click the chip; choosing links the region; typing a hex unlinks it)',`<div class=card><div class=lbl>panel background</div><div class=row>${chip('#2e3440')}<input class=hex value="2e3440" style="width:90px"><span class=muted>nord0</span></div><div class=pop style="margin-top:6px"><div class="muted sm" style="padding:2px 6px 6px">nord · hover a colour for its description</div>${PAL.map((r,i)=>`<div class="pk ${i==0?'sel':''}">${chip('#'+r[0])}<span style="flex:1">${r[1]}</span><span class=sm>${r[0]}</span></div>`).join('')}<div class="muted sm" style="padding:6px">Type a hex in the box instead to unlink.</div></div></div>`]);
+// 4 selector
+out.push(['4 · The selector, open (built-in themes, then the project’s own, in natural order; the top row is selector, Save, Copy, Close)',`<div class=card><div class=top><select style="flex:1"><option>nord</option></select><span class="btn p">Save</span><span class=btn>Copy</span><span class=btn>Close</span></div><div class=pop style="width:264px"><div class="muted sm" style="padding:2px 6px">Built in</div><div class=pk>Everforest Soft Dark</div><div class="muted sm" style="padding:6px 6px 2px">This project</div><div class="pk sel">nord</div><div class=pk>Everforest Soft Dark (modified)</div><div class=pk>Harbour 2</div><div class=pk>Harbour 10</div></div></div>`]);
+// 5 dialog
+out.push(['5 · Choosing another theme (or leaving) with unsaved changes',`<div class=dlg><h3>Save your changes to “nord”?</h3><p class=muted style="margin:0 0 14px">Your colours and type changed since the last save. Panel widths are saved to this computer with the theme.</p><div style="text-align:right"><span class=btn>Keep editing</span><span class=btn>Discard</span><span class="btn p">Save</span></div></div>`]);
+// 6 linked rows
+out.push(['6 · A linked row, and a row whose palette name has gone (stored as <code>2e3440 (nord0)</code>; the second keeps its hex and is flagged)',`<div class=card><div class=lbl>panel background</div><div class=row>${chip('#2e3440')}<input class=hex value="2e3440" style="width:76px"><span class=muted>nord0 · linked</span></div><div class=lbl>editor and card background</div><div class=row>${chip('#3b4252')}<input class=hex value="3b4252" style="width:76px"><span class=muted>nord9 · missing</span></div><div class="flag sm" style="padding-left:32px">⚠ gone from the palette; the stored colour is used</div><div class=lbl>borders</div><div class=row>${chip('#4c566a')}<input class=hex value="4c566a" style="width:76px"><span class=muted>(not linked)</span></div><div style="margin-top:10px;border-left:3px solid #dbbc7f;background:#55544a;border-radius:6px;padding:8px 10px" class=sm>1 colour is linked to a name that is no longer in the palette “nord”. Its stored colour is used.</div></div>`]);
+document.body.innerHTML=out.map((o,i)=>`<div class=shot id=s${i+1}><p class=cap>${o[0]}</p>${o[1]}</div>`).join('');
+</script>
