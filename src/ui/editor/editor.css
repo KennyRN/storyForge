@@ -162,6 +162,7 @@
 /* Block quotes: a grey bar down the left, the text a step quieter. */
 .sf-editor .cm-line.sf-quote {
 	border-left: 3px solid var(--purpose-quote-edge);
+	background: var(--purpose-quote-bg);
 	padding-left: 14px;
 	color: var(--purpose-text-muted);
 }
@@ -280,7 +281,7 @@
 	border-radius: 2px;
 }
 .sf-editor .cm-searchMatch.cm-searchMatch-selected {
-	background: var(--purpose-find-match);
+	background: var(--purpose-find-current-fill);
 	outline: 2px solid var(--purpose-find-current);
 }
 
@@ -311,7 +312,7 @@ body > .cm-tooltip.sf-shortcode-popup, body > .cm-tooltip.sf-shortcode-popup.cm-
 	box-shadow: var(--floating-shadow);
 }
 .sf-shortcode-option { display: flex; gap: 12px; align-items: baseline; padding: 3px 8px; border-radius: 3px; cursor: pointer; }
-.sf-shortcode-option.is-selected { background: var(--purpose-accent); color: var(--purpose-raised-bg); } /* rule 1: the selected option is highlighted as in the Codex list, the popup's own surface on it */
+.sf-shortcode-option.is-selected { background: var(--purpose-accent); color: var(--purpose-text-on-accent-shortcode); } /* rule 1: the selected option is highlighted as in the Codex list, the popup's own surface on it */
 .sf-shortcode-option.is-selected .sf-shortcode-text { color: inherit; }
 .sf-shortcode-label { font-family: var(--ts-body-bold-family); font-weight: var(--ts-body-bold-weight); font-size: var(--ts-body-bold-size); font-variation-settings: var(--ts-body-bold-var); }
 .sf-shortcode-text { color: var(--purpose-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

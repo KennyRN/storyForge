@@ -89,7 +89,7 @@
 .sf-history .sf-overview-sub { margin: 0 0 4px; }
 .sf-history-tabs, .sf-history-subtabs { display: flex; gap: 4px; flex: none; }
 .sf-history-tab { all: unset; box-sizing: border-box; cursor: pointer; padding: 4px 10px; border-radius: 4px; color: var(--purpose-text-muted); font-family: var(--ts-body-family); font-weight: var(--ts-body-weight); font-size: var(--ts-body-size); font-variation-settings: var(--ts-body-var); }
-.sf-history-tab:hover, .sf-history-tab.is-chosen { background: var(--purpose-accent); color: var(--purpose-raised-bg); } /* a selected text row is highlighted as in the Codex list (default rule 1) */
+.sf-history-tab:hover, .sf-history-tab.is-chosen { background: var(--purpose-accent); color: var(--purpose-text-on-accent-history); } /* a selected text row is highlighted as in the Codex list (default rule 1) */
 .sf-history-tab:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 1px; }
 .sf-history-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .sf-history-pane { flex: 1; min-height: 0; overflow: auto; }

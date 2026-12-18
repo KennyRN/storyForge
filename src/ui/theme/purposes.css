@@ -75,6 +75,8 @@
 	--purpose-find-match: var(--ef-bg2);
 	--purpose-find-match-outline: var(--ef-grey1);
 	--purpose-find-current: var(--ef-orange);
+	/* Theme mode (Brief 25, decision 184): the current match's fill, today the same as the other matches'. */
+	--purpose-find-current-fill: var(--ef-bg2);
 	/* Emphasis colours (settings, default the text colour) take the same five. Red and green are excluded (decision 8). */
 	--purpose-colour-choice-yellow: var(--ef-yellow);
 	--purpose-colour-choice-aqua: var(--ef-aqua);
@@ -116,6 +118,9 @@
 	--purpose-alert-caution-edge: var(--ef-red);
 	/* The rest of the dressing: block quotes, code, links, tables, scene breaks. */
 	--purpose-quote-edge: var(--ef-grey1);
+	--purpose-quote-bg: transparent; /* a block quote's fill (decision 184): none, so quotes look as they always did */
+	--purpose-text-on-accent-shortcode: var(--ef-bg1); /* the chosen shortcode option's text (decision 184): today bg1 */
+	--purpose-text-on-accent-history: var(--ef-bg1); /* the chosen history tab's text: today bg1 */
 	--purpose-length-bar: var(--purpose-data-fill); /* the chapter length bar under the chapter box; the data colour unless a setting names another */
 	--purpose-length-rail: var(--ef-bg0); /* its rail: the working background */
 	--purpose-code-bg: var(--ef-bg1);

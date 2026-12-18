@@ -75,7 +75,7 @@ describe("rule 1: a selected text row is highlighted as in the Codex list", () =
 			[".sf-select-row.is-active", SURFACE],
 			[".sf-settings-tab:hover, .sf-settings-tab.is-active", SURFACE],
 			[".sf-filter-row:hover, .sf-filter-row:focus-visible, .sf-filter-row.is-chosen", SURFACE],
-			[".sf-shortcode-option.is-selected", SURFACE],
+			[".sf-shortcode-option.is-selected", "--purpose-text-on-accent-shortcode"], // its own region since decision 184 (starts at bg1, the surface's colour)
 			[".sf-row:hover, .sf-row.is-selected", "--purpose-panel-bg"], // the series and archive panes sit on the panel
 		] as const) {
 			const r = all.find((x) => x.selector === sel);
