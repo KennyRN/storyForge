@@ -193,3 +193,11 @@ What the changes need, against `purposes.css` as it stands. Each new purpose sta
 **Questions:**
 1. **`cdx-ring`:** does dropping the green-to-text switch apply to the app too, or only to the theme mode and Copy theme? The two would otherwise disagree for a green Codex colour.
 2. **"Today's bg1" for the two accent exceptions:** where are they drawn? I'll find them at the build, but if you know them, say.
+
+## 16. Decision 185: rulings recorded
+
+- **Passage: chapter XXIX.** Codex entries are the people and places named in it, so the prose and the list agree (§13's outline is replaced when the chapter is prepared; Martin Lightfoot is out unless he is in it. He is not: the chapter names no Martin, Torfrida or Fen).
+- **Inert Codex actions:** not `readOnlyReason`. The sandbox model's own action layer (`create`, `rename`, `move`, `archive`, type change and the rest of `AppModel`'s Codex methods) does nothing; the throwing store stays the safety net. The strip's buttons are drawn as on a writable project, so they keep their rest and hover looks. **Unbuilt, so unconfirmed.** One caveat to check at the build: `codexTree.ts` calls the project directly in places (`project()` in its `run`), not only `model`, so some actions may bypass the model's action layer. If so, the store's refusal fires and the notice "Could not…" shows. I'll report which.
+- **Colour scoping:** literal values inline on `documentElement` while the mode is open, removed however it is left (leave, Escape, close, a thrown error). Inline custom properties beat `:root[data-…-colour]` rules because inline style outranks any selector, and the rules set the same purposes; a test measures it. Tests: after leaving, no inline purpose value remains, and the app's computed look equals the look before entering.
+- **Settings is disabled while the theme mode is open** (the menu item and ⌘, / Ctrl+,): add to `menuState`.
+- **Built-app try-outs and a Windows runner run** once Kenny has quit his copy and `pgrep` shows nothing.
