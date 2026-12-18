@@ -1,4 +1,4 @@
-# Theme mode (Brief 25): H1 survey, partial
+# Theme mode (Brief 25): H1 survey, partial (second pass)
 
 Branch `theme-mode`, from `main` at `92d3103` (v1.13.0). Nothing in the app has changed. **This is a partial H1:** the code survey is done. The mock-ups, the passages and the two engine checks are not (see "Not yet done").
 
@@ -126,3 +126,46 @@ Large text (3:1) is any style at 24 px or more, or 19 px bold or more.
 3. **Is a `View ▸ Theme Mode` menu item in `lib.rs` within "no new Rust command"?** (§3)
 4. **Appendix A:** please paste it; it wasn't attached.
 5. **The passages:** shall I fetch a public-domain copy to pick from, and from where?
+
+## 10. Rulings of decision 183, and what follows from them
+
+1. **Session:** nothing. The theme mode never feeds the recorder and entering or leaving it doesn't end a session. §1 of the brief is amended to say so (no change to `flipFace`).
+2. **The sample project:** a sandbox `AppModel` over a real in-memory `Project` (0.17 layout: series, novel, chapters, Codex, and the history and session data the stats read), built from the bundled specimen files, over a **new, purpose-made, read-only store in `src/`**. `memoryBackend` and `memoryProject` stay in `test/`. The store's write methods **throw**. The sandbox model never starts the watcher, settings sync, backups, fingerprints, history or session recording.
+   - **How the Codex actions are made inert (proposal):** the Codex list's actions all go through the project's write methods (`run()` in `codexTree.ts`, which catches a throw and shows a "Could not…" notice). So refusing at the store is the safety, not the UI. For the UI, the sandbox model is built with `running.readOnlyReason` set: the list already reads `readOnly()` and greys its create, rename, drag and archive routes in a read-only project. **I have not yet confirmed that read-only mode disables every one of them (the strip buttons, drag, keyboard rename, the filter), and the brief wants the strip's buttons to keep their rest and hover looks.** That check, and the screen reader's "sample" naming, come with the build. If the read-only look differs (a notice banner, greyed buttons), I'll report it as a difference.
+3. **Stats:** try the sample project's own history and session data first. Not tried yet (needs the store).
+4. **Menu:** `View ▸ Theme Mode` in `lib.rs` is allowed.
+5. **Colour scoping, and everything opened outside the sandbox's root:** the sandbox sets a literal for every purpose on its own root element. **Floating surfaces drawn in the page's body** (the shortcode popup, the tooltips, popovers, the floating menus and the chapter selector's dropdown, per the guidance that the popup "is drawn in the page's body so nothing clips it") **sit outside the root, so they'd take the app's values, not the sandbox's.** Proposed fix: the sandbox's values are set on `document.body` (a class and inline custom properties on `body`, removed on leaving) and not on an inner element. Everything then inherits them, whether inside the root or in the body, and leaving removes them, restoring the app's own look exactly. The app's own values live on `:root`, so `body` overrides them while the mode is open and nothing leaks after. **Not yet checked: which surfaces are appended to `document.documentElement` rather than `body`** (a custom property set on `body` wouldn't reach those). I'll grep for that at the build and, if any, set the values on `documentElement` instead and remove them on leaving. A test opens each floating surface in the mode and compares its computed colour.
+6. **Appendix A:** **not received.** The message said an updated brief would follow; it hasn't arrived. The region table in §5 is still by purpose name.
+7. **Passages:** below.
+8. **Still to do:** the four mock-ups (not started: they depend on Appendix A's names and the card split), the colour-picker check in the built app and the Windows runner (see §11), the Codex outline.
+
+## 11. The picker and the clipboard
+
+Not proven. What I can say without the built apps:
+- **`<input type="color">`** exists in both WKWebView and WebView2, and uses the system's own colour panel. Neither needs a Tauri permission, since it is a web feature. **Unproven:** that WKWebView in a Tauri window opens the panel, and that the CSP (`default-src 'self'`) doesn't affect it. It needs a try in the built app, which means asking Kenny to quit his running copy first (`pgrep` shows one running now), and a run on the Windows runner. I haven't touched his copy.
+- **Clipboard:** `navigator.clipboard.writeText` and the `execCommand("copy")` fallback are both permission-free in a webview after a user click. **Unproven in the built app, same reason.** Per §3.6, if neither works, stop.
+
+## 12. The passages (Project Gutenberg #7815, fetched for development only, kept outside the repository)
+
+Gutenberg titles it *Hereward, the Last of the English*. Chapter lengths are whole-chapter word counts from the plain-text edition; "quotes" is the count of opening curly quotes. Candidates run 1,500 to 3,000 words with dialogue.
+
+| | Chapter | Words | Dialogue | Why |
+|---|---|---|---|---|
+| A | XXIX, "How Sir Dade brought news from Ely" | about 2,190 | densest (about 4.4 per 100 words) | Ely and the camp at Cambridge: gives the Fens/Ely entry a use. Whole chapter, no cut |
+| B | XIV, "How Hereward rode into Bruges like a beggarman" | about 1,900 | about 2.6 | Torfrida appears 26 times. Whole chapter, no cut |
+| C | XIII, "How Hereward won Mare Swallow" | about 2,870 (cut to about 2,500 at a scene break) | about 2.9 | Martin Lightfoot is named once, so he'd be thin |
+
+Opening lines, one each: A "A month after the fight, there came into the camp at Cambridge…"; B "The spring and summer had passed, and the autumn was almost over…"; C "On a bench at the door of his high-roofed wooden house sat Dirk Hammerhand…".
+
+**My pick: B**, since Torfrida and Hereward are both in it, and A as the second if Kenny wants Ely. Martin Lightfoot appears in none of the three as a main part, so his Codex entry would be written for the specimen. **Not done:** the preparation into Kenny's house style (curly quotes are already Gutenberg's; the dashes, ellipses and italics come after the choice). Chapter V (2,664 words, Princess of Cornwall) and XVI (2,882 words) also fit.
+
+## 13. The Codex outline (proposal)
+
+Seven entries, written fresh, a few lines each, each carrying some of the dressing so that together they cover bold, italic, bold italic, a link, a block quote, inline code, a table and the five alerts:
+- **Hereward** (Character), **Torfrida** (Character), **Martin Lightfoot** (Character)
+- **The Fens** (folder-note, Location) holding **Ely** (Location) and **Crowland** (Location)
+- **The Mare Swallow** (Item).
+
+## 14. Where the files go
+
+`src/ui/themeMode/specimen/` (the prose, the Codex entries and the project builder), bundled. The attribution (Kingsley, 1866, public domain; no Project Gutenberg name) goes in `Code Attributions.md` under a "Specimen text" heading.
