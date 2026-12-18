@@ -14,7 +14,7 @@ import { mountStoryForgeFace } from "./faces/storyforge";
 import { mountNavMenu } from "./faces/navMenu";
 
 /** A vertical splitter: drag, or use ← → when focused; reports the new width of the panel it sizes. */
-function splitter(label: string, side: "left" | "right", get: () => number, set: (w: number) => void): HTMLElement {
+export function splitter(label: string, side: "left" | "right", get: () => number, set: (w: number) => void): HTMLElement {
 	const bar = el("div", { class: `sf-splitter sf-splitter--${side}`, attrs: { role: "separator", "aria-orientation": "vertical", "aria-label": label, tabindex: "0" } });
 	const sign = side === "left" ? 1 : -1; // the left panel grows rightwards, the right panel leftwards
 	bar.addEventListener("pointerdown", (down) => {

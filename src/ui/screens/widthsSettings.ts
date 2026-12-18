@@ -12,7 +12,7 @@ import { WIDTH_VIEWS, type AppModel, type WidthView } from "../model";
  * given to the screen reader. Widths are percentages of the window. A width still stored in pixels (before the percentage was the only unit) is shown as its
  * percentage at the window's size now and is converted, all of them together, the first time a slider is used: nothing is written until then.
  */
-export function widthsSettings(model: AppModel): HTMLElement {
+export function widthsSettings(model: AppModel, opts: { /** The theme mode: a row it can't show says so, muted. */ notShown?: (view: WidthView) => boolean } = {}): HTMLElement {
 	const root = el("div", { class: "sf-widths-settings" });
 	const win = (): number => (window.innerWidth > 0 ? window.innerWidth : 1440);
 	/** Views that offer the same-width switch. */
@@ -54,7 +54,8 @@ export function widthsSettings(model: AppModel): HTMLElement {
 				linked.addEventListener("change", () => (model.setWidthsLinked(linked.checked, view), draw()));
 				options = el("label", { class: "sf-width-linked" }, linked, el("span", { text: settingLabel("Keep panels the same width") }));
 			}
-			return el("tr", { class: "sf-width-row", dataset: { view } }, name, el("td", {}, left), el("td", {}, ...(right ? [right] : [])), el("td", {}, ...(options ? [options] : [])));
+			if (opts.notShown?.(view)) name.append(el("span", { class: "sf-muted sf-width-notshown", text: "not shown here" }));
+			return el("tr", { class: `sf-width-row${opts.notShown?.(view) ? " is-muted" : ""}`, dataset: { view } }, name, el("td", {}, left), el("td", {}, ...(right ? [right] : [])), el("td", {}, ...(options ? [options] : [])));
 		};
 		const table = el(
 			"table",

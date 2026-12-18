@@ -6,10 +6,10 @@ import { openDialog } from "../kit/dialog";
 import { el } from "../kit/dom";
 import { attachTooltip } from "../kit/tooltip";
 import { settingLabel } from "../screens/settingNames";
-import { ICON_PAINT_BRUSH_FILLED, ICON_TEXT_STYLE } from "../../core/icons";
-import { customIcon } from "../kit/customIcon";
+import { navIcon } from "../kit/navIcons";
+import { noticeIcon } from "../kit/noticeIcons";
 import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
-import { REGIONS, REGION_LABELS, REGION_SECTIONS, SECTION_LABELS, contrastFlag, contrastRatio, parseHex, type Region } from "./regions";
+import { REGIONS, REGION_LABELS, REGION_SECTIONS, NOTICE_SECTIONS, SECTION_LABELS, contrastFlag, contrastRatio, parseHex, type Region, type RegionSection } from "./regions";
 import type { SandboxState } from "./sandboxState";
 import { TYPE_ROWS, resolveRow, type TypeRow } from "./typeRows";
 
@@ -24,8 +24,13 @@ export interface ControlsActions {
 	close(): void;
 	/** The sandbox changed: repaint the page. */
 	changed(what: "type" | "colour"): void;
-	showSampleNotices(): void;
+	/** The tab shown changed (the notices tab shows its samples while it is open). */
+	tab(id: TabId): void;
+	/** The panel widths tab's content: Settings' own widths controls over the sandbox's widths. */
+	widths(): HTMLElement;
 }
+
+export type TabId = "text styles" | "colours" | "notices" | "panel widths";
 
 /** A colour chip: the app's rounded-box shape (the special-characters button's own path), filled with the region's colour and edged in the border colour so a dark chip shows on the card. */
 function chip(hex: string): SVGElement {
@@ -42,6 +47,8 @@ function chip(hex: string): SVGElement {
 }
 const paintChip = (svg: Element, hex: string): void => void ((svg.firstElementChild as SVGElement).style.fill = `#${hex}`);
 
+const APPLY_TIP = "Apply these fonts and sizes to this project, and these panel widths to this computer. Colours are copied, not applied.";
+
 const ratioText = (r: number): string => `${(Math.floor(r * 10) / 10).toFixed(1)}:1`;
 
 /**
@@ -49,7 +56,7 @@ const ratioText = (r: number): string => `${(Math.floor(r * 10) / 10).toFixed(1)
  * below, three sections that open and close (fonts, text styles, colours), scrolling. Labels follow Settings' conventions (lowercase), and the
  * controls are Settings' own classes. The page is the preview, so there is no preview column.
  */
-export function buildControls(state: SandboxState, actions: ControlsActions): { element: HTMLElement; refresh(): void; refreshApply(): void } {
+export function buildControls(state: SandboxState, actions: ControlsActions): { element: HTMLElement; refresh(): void; refreshApply(): void; refreshWidths(): void } {
 	const settings = state.settings as unknown as Record<string, unknown>;
 	const root = el("div", { class: "sf-tm-controls", attrs: { role: "region", "aria-label": "Theme mode controls" } });
 
@@ -57,7 +64,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	const name = el("input", { class: "sf-field sf-tm-name", attrs: { type: "text", "aria-label": "theme name", value: state.name, spellcheck: "false" } });
 	name.value = state.name;
 	name.addEventListener("input", () => (state.name = name.value));
-	const apply = button({ label: "Apply type", tooltip: "Apply these fonts and sizes to this project", onClick: () => actions.apply() });
+	const apply = button({ label: "Apply", tooltip: APPLY_TIP, onClick: () => actions.apply() });
 	const copy = button({ label: "Copy", tooltip: "Copy this theme as Markdown", onClick: () => actions.copy() });
 	const close = button({ label: "Close", tooltip: "Leave the theme mode", onClick: () => actions.close() });
 	const reset = button({
@@ -82,7 +89,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	const refreshApply = (): void => {
 		const why = actions.applyBlocked();
 		apply.disabled = !!why;
-		attachTooltip(apply, why ? `Apply these fonts and sizes to this project (${why})` : "Apply these fonts and sizes to this project");
+		attachTooltip(apply, why ? `${APPLY_TIP} (${why})` : APPLY_TIP);
 	};
 	const top = el("div", { class: "sf-tm-top" }, name, el("div", { class: "sf-tm-buttons" }, apply, copy, close), reset);
 
@@ -201,17 +208,17 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		const row = el("div", { class: `sf-tm-colour${region.shown ? "" : " is-muted"}` }, names, input, swatch, ratio);
 		return row;
 	};
-	const colourBlocks: HTMLElement[] = [];
-	for (const section of REGION_SECTIONS) {
-		colourBlocks.push(el("div", { class: "sf-tm-groupname", text: SECTION_LABELS[section] }));
-		for (const region of REGIONS.filter((r) => r.section === section)) colourBlocks.push(colourRow(region));
-		if (section === "NOTICES") colourBlocks.push(el("div", { class: "sf-tm-sample" }, button({ label: "Show sample notices", tooltip: "Raise one sample notice of each kind, in their real place", onClick: () => actions.showSampleNotices() })));
-	}
+	const blocksFor = (sections: readonly RegionSection[]): HTMLElement[] =>
+		sections.flatMap((section) => [el("div", { class: "sf-tm-groupname", text: SECTION_LABELS[section] }), ...REGIONS.filter((r) => r.section === section).map(colourRow)]);
+	const colourBlocks = blocksFor(REGION_SECTIONS);
+	const noticeBlocks = blocksFor(NOTICE_SECTIONS);
 
-	// ---- the two tabs (decision 191): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do.
-	const TABS = [
-		{ id: "text styles", icon: ICON_TEXT_STYLE, rows: [...fonts, ...styles] },
-		{ id: "colours", icon: ICON_PAINT_BRUSH_FILLED, rows: colourBlocks },
+	// ---- the four tabs (decisions 191 and 194): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do, as icons alone.
+	const TABS: Array<{ id: TabId; icon: () => Element; rows: () => HTMLElement[] }> = [
+		{ id: "text styles", icon: () => navIcon("keyboard", "20px"), rows: () => [...fonts, ...styles] },
+		{ id: "colours", icon: () => navIcon("dashboard", "20px"), rows: () => colourBlocks },
+		{ id: "notices", icon: () => noticeIcon("warning", 20), rows: () => noticeBlocks },
+		{ id: "panel widths", icon: () => navIcon("settings", "20px"), rows: () => [actions.widths()] },
 	];
 	let tab = 0;
 	const tabRow = el("div", { class: "sf-settings-subtabs sf-tm-tabs", attrs: { role: "tablist", "aria-label": "Theme mode sections" } });
@@ -231,10 +238,10 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 					tabButtons[tab].focus();
 				},
 			},
-		}, customIcon(t.icon, 20)!),
+		}, t.icon()),
 	);
 	tabButtons.forEach((b, i) => attachTooltip(b, `Show the ${settingLabel(TABS[i].id)}`));
-	function show(i: number): void {
+	function show(i: number, announce = true): void {
 		tab = i;
 		tabButtons.forEach((b, j) => {
 			b.classList.toggle("is-active", j === i);
@@ -242,13 +249,13 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 			b.tabIndex = j === i ? 0 : -1;
 		});
 		panel.setAttribute("aria-label", settingLabel(TABS[i].id));
-		panel.replaceChildren(...TABS[i].rows);
+		panel.replaceChildren(...TABS[i].rows());
 		panel.scrollTop = 0;
+		if (announce) actions.tab(TABS[i].id);
 	}
 	tabRow.append(...tabButtons);
-	const body = panel;
-	show(0);
-	root.append(top, tabRow, body);
+	show(0, false);
+	root.append(top, tabRow, panel);
 
 	function doReset(): void {
 		state.reset();
@@ -277,6 +284,9 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 			refreshRatios();
 		},
 		refreshApply,
+		refreshWidths: () => {
+			if (TABS[tab].id === "panel widths") panel.replaceChildren(actions.widths());
+		},
 	};
 }
 

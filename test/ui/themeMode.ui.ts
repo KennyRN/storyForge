@@ -156,7 +156,7 @@ test.describe("the theme mode", () => {
 		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
 		await openSection(page, "colours");
 		await hex(page, "panel background").fill("101010");
-		await controls(page).getByRole("button", { name: "Apply type" }).click();
+		await controls(page).getByRole("button", { name: "Apply", exact: true }).click();
 		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("appearance-prose-font: Aleo");
 		const after = (await onDisk(page, PROJECT_MD)) ?? "";
 		const keys = (t: string) => new Set([...t.matchAll(/^([a-z0-9-]+):/gm)].map((m) => m[1]));
@@ -197,7 +197,7 @@ test.describe("the theme mode", () => {
 		await page.locator("[data-recent='0']").click();
 		await page.waitForFunction(() => !!window.__app?.editors);
 		await enter(page);
-		await expect(controls(page).getByRole("button", { name: "Apply type" })).toBeDisabled();
+		await expect(controls(page).getByRole("button", { name: "Apply", exact: true })).toBeDisabled();
 		expect((await lastState(page))?.["settings"]).toBe(false);
 		await menu(page, "theme-mode");
 		await expect.poll(async () => (await lastState(page))?.["settings"]).toBe(true);
@@ -238,27 +238,45 @@ test.describe("the theme mode", () => {
 		await expect(page.locator(".sf-notice")).toHaveCount(0);
 	});
 
-	test("Show sample notices raises one of each kind, marked as samples, and leaving clears them", async ({ page }) => {
+	test("the notices tab shows the four sample notices and a sample page with the five alerts and the banners on entering, with no button; leaving the tab or the mode puts the chapter back and clears them", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
-		await openSection(page, "colours");
-		await shot(page, "theme-mode-colours");
-		await controls(page).getByRole("button", { name: "Show sample notices" }).click();
-		await shot(page, "theme-mode-sample-notices");
+		await expect(controls(page).getByRole("button", { name: "Show sample notices" })).toHaveCount(0);
 		const notices = page.locator(".sf-notice:not(.sf-notice--more)");
+		await expect(notices).toHaveCount(0);
+		const chapter = await specimen(page).evaluate((e) => (e as HTMLElement).innerText);
+		await specimen(page).click();
+		await page.keyboard.type("QQ");
+		await openSection(page, "notices");
 		await expect(notices).toHaveCount(4);
 		for (const t of await notices.allInnerTexts()) expect(t).toContain("Sample notice");
+		await expect(specimen(page)).toContainText("A sample page");
+		await expect(layer(page).locator(".sf-callout, .sf-alert").first()).toBeVisible();
+		await expect(layer(page).getByRole("group", { name: "Sample banners" }).locator(".sf-editor-banner")).toHaveCount(3);
+		await shot(page, "theme-mode-notices-tab");
+		await openSection(page, "colours");
+		await expect(notices).toHaveCount(0);
+		await expect(layer(page).getByRole("group", { name: "Sample banners" })).toHaveCount(0);
+		const back = await specimen(page).evaluate((e) => (e as HTMLElement).innerText);
+		expect(back).toContain("How Sir Dade brought news from Ely"); // the chapter, with what was typed in it, is back
+		expect(back).toContain("QQ");
+		expect(back).not.toContain("A sample page");
+		expect(chapter).toContain("How Sir Dade brought news from Ely");
+		await openSection(page, "notices");
+		await expect(notices).toHaveCount(4);
 		await leave(page);
 		await expect(notices).toHaveCount(0);
 	});
 
-	test("two tabs, text styles and colours, with an icon each: they work by mouse and keyboard, the row stays put while the content scrolls, and the fonts sit at the top of text styles", async ({ page }) => {
+	test("four tabs, with an icon each: they work by mouse and keyboard, the row stays put while the content scrolls, and the fonts sit at the top of text styles", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
 		const tabs = controls(page).getByRole("tab");
-		await expect(tabs).toHaveCount(2);
+		await expect(tabs).toHaveCount(4);
 		await expect(tabs.nth(0)).toHaveAccessibleName("text styles");
 		await expect(tabs.nth(1)).toHaveAccessibleName("colours");
+		await expect(tabs.nth(2)).toHaveAccessibleName("notices");
+		await expect(tabs.nth(3)).toHaveAccessibleName("panel widths");
 		for (const t of await tabs.all()) {
 			await expect(t.locator("svg")).toHaveCount(1); // an icon alone
 			expect((await t.innerText()).trim()).toBe(""); // no text
@@ -276,7 +294,7 @@ test.describe("the theme mode", () => {
 		await expect(controls(page).getByRole("tab", { name: "text styles" })).toHaveAttribute("aria-selected", "true");
 		await expect(controls(page).getByRole("tab", { name: "text styles" })).toBeFocused();
 		await page.keyboard.press("ArrowLeft");
-		await expect(controls(page).getByRole("tab", { name: "colours" })).toHaveAttribute("aria-selected", "true");
+		await expect(controls(page).getByRole("tab", { name: "panel widths" })).toHaveAttribute("aria-selected", "true"); // wraps
 		await page.keyboard.press("ArrowRight");
 		await expect(controls(page).getByRole("tab", { name: "text styles" })).toHaveAttribute("aria-selected", "true");
 		// the tab row stays where it is while the content scrolls
@@ -284,8 +302,6 @@ test.describe("the theme mode", () => {
 		const y = (await controls(page).getByRole("tab", { name: "colours" }).boundingBox())!.y;
 		await controls(page).getByRole("tabpanel").evaluate((e) => (e.scrollTop = 400));
 		expect((await controls(page).getByRole("tab", { name: "colours" }).boundingBox())!.y).toBe(y);
-		// sample notices stay in the colours tab
-		await expect(controls(page).getByRole("button", { name: "Show sample notices" })).toHaveCount(1);
 	});
 
 	test("each colour row shows its descriptive name, the screen reader reads it, the tooltip is the internal name, and Copy theme still names the internal ones", async ({ page }) => {
@@ -293,20 +309,31 @@ test.describe("the theme mode", () => {
 		await enter(page);
 		await openSection(page, "colours");
 		const panel = controls(page).getByRole("tabpanel");
-		const cases: Array<[string, string]> = [["sur-panel-bg", "panel background"], ["txt-accent-hst", "text on the chosen history tab"], ["ntc-error-edg", "error notice edge and icon"], ["sur-editor-bqu", "block quote background"], ["cdx-ring", "Codex focus ring"]];
+		const cases: Array<[string, string]> = [["sur-panel-bg", "panel background"], ["txt-accent-hst", "text on the chosen history tab"], ["sur-button-std", "tool buttons"], ["sur-button-dsb", "tool buttons when disabled"], ["sur-editor-bqu", "block quote background"], ["cdx-ring", "Codex focus ring"]];
 		for (const [id, label] of cases) {
 			const box = panel.getByRole("textbox", { name: `${label} colour`, exact: true });
 			await expect(box).toHaveCount(1);
 			await expect(box).toHaveAttribute("title", id);
 			await expect(panel).toContainText(label);
 		}
-		for (const heading of ["surfaces", "lines and edges", "accent", "notices", "selection and find", "formatting", "buttons", "the Codex list"]) await expect(panel).toContainText(heading);
+		const headings = await panel.locator(".sf-tm-groupname").allInnerTexts();
+		expect(headings).toEqual(["background", "text", "accent", "selection and find", "formatting", "user interface", "the Codex list"]);
+		await openSection(page, "notices");
+		expect(await panel.locator(".sf-tm-groupname").allInnerTexts()).toEqual(["notices", "alerts"]);
+		for (const [id, label] of [["ntc-error-edg", "error notice edge and icon"], ["sur-editor-cau-edg", "caution alert edge"]]) await expect(panel.getByRole("textbox", { name: `${label} colour`, exact: true })).toHaveAttribute("title", id);
+		await openSection(page, "colours");
 		await expect(panel.getByText("sur-panel-bg", { exact: true })).toHaveCount(0); // the internal name is not drawn
 		await page.evaluate(() => { (window as unknown as { __copied?: string }).__copied = ""; navigator.clipboard.writeText = async (t: string) => void ((window as unknown as { __copied: string }).__copied = t); });
 		await controls(page).getByRole("button", { name: "Copy" }).click();
 		const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
 		expect(copied).toContain("### sur-panel-bg\n293136");
 		expect(copied).toContain("### cdx-ring");
+		// the colours tab's order, then the notices tab's
+		const ids = [...copied.matchAll(/^### ([a-z-]+)$/gm)].map((m) => m[1]).filter((id) => /^(sur|txt|acc|dec|cdx|ntc)-/.test(id));
+		expect(ids.indexOf("sur-panel-bg")).toBeLessThan(ids.indexOf("txt-body"));
+		expect(ids.indexOf("txt-body-emp-bld")).toBeLessThan(ids.indexOf("sur-raised-bg"));
+		expect(ids.indexOf("cdx-ring")).toBeLessThan(ids.indexOf("ntc-error"));
+		expect(ids.indexOf("ntc-success-edg")).toBeLessThan(ids.indexOf("sur-editor-note"));
 		expect(copied).not.toContain("panel background");
 	});
 
@@ -327,7 +354,7 @@ test.describe("the theme mode", () => {
 		expect(await bg(text as never)).toBe(clear);
 	});
 
-	test("the labels are the body size plus 4 px, the group headings 4 px more again, bold and in the text colour; the colour chips are the shared rounded box edged in the border colour", async ({ page }) => {
+	test("the labels are the body size plus 4 px, the group headings 4 px more again, bold and in the bold emphasis colour; the colour chips are the shared rounded box edged in the border colour", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
 		const px = (loc: ReturnType<Page["locator"]>) => loc.first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
@@ -338,7 +365,7 @@ test.describe("the theme mode", () => {
 		const heading = controls(page).locator(".sf-tm-groupname").first();
 		expect(await px(heading)).toBe(body + 8);
 		expect(await heading.evaluate((e) => getComputedStyle(e).fontWeight)).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ts-body-bold-weight").trim()));
-		expect(await heading.evaluate((e) => getComputedStyle(e).color)).toBe(await colourOf(page, "text"));
+		expect(await heading.evaluate((e) => getComputedStyle(e).color)).toBe(await colourOf(page, "emphasis-bold"));
 		// they follow the Body style: a larger body makes both larger
 		await page.evaluate(() => document.documentElement.style.setProperty("--ts-body-size", "20px"));
 		expect(await px(controls(page).locator(".sf-tm-regionid"))).toBe(24);
@@ -374,5 +401,58 @@ test.describe("the theme mode", () => {
 		expect(folderState(dir)).toEqual(before);
 		// and back in the app, the button is ready again for the real chapter
 		await expect(page.locator(".sf-chars-button")).not.toHaveClass(/is-off/);
+	});
+
+	test("the panel widths tab reuses Settings' widths controls: the storytelling row changes the specimen live, the other rows say 'not shown here', the dividers drag the sandbox's widths only, and nothing is stored until Apply", async ({ page }) => {
+		await openProject(page);
+		const realNav = () => page.evaluate(() => JSON.stringify({ v: (window.__app as any).nav.viewWidths, u: (window.__app as any).nav.widthUnit, l: (window.__app as any).nav.widthsLinked }));
+		const leftW = () => layer(page).locator(".sf-left").evaluate((e) => Math.round(e.getBoundingClientRect().width));
+		const before = await realNav();
+		const appLeft = () => page.locator(".sf-stage:not([data-theme-mode]) .sf-left").evaluate((e) => Math.round(e.getBoundingClientRect().width));
+		const appBefore = await appLeft();
+		await enter(page);
+		await openSection(page, "panel widths");
+		const table = controls(page).getByRole("table", { name: "side panel widths" });
+		await expect(table.locator("tr[data-view]")).toHaveCount(5);
+		await expect(table.locator("tr[data-view='storytelling'] .sf-width-notshown")).toHaveCount(0);
+		for (const v of ["series", "novel", "codex", "archive"]) await expect(table.locator(`tr[data-view='${v}'] .sf-width-notshown`)).toHaveText("not shown here");
+		await expect(table.locator("input[type=checkbox]").first()).toBeVisible(); // keep panels the same width
+		const win = await page.evaluate(() => innerWidth);
+		const slider = table.locator("tr[data-view='storytelling'] input[type=range]");
+		await slider.fill("30");
+		await expect.poll(async () => Math.abs((await leftW()) - win * 0.3) <= 1.5).toBe(true);
+		expect(await realNav()).toBe(before); // the sandbox only
+		// the specimen's divider moves it too, by key, and the slider follows
+		const bar = layer(page).getByRole("separator", { name: "Resize the left panel (a sample)" });
+		await bar.focus();
+		await page.keyboard.press("Shift+ArrowRight");
+		await expect.poll(async () => Math.abs((await leftW()) - (win * 0.3 + 48)) <= 1.5).toBe(true);
+		await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(30);
+		expect(await realNav()).toBe(before);
+		// leaving without Apply asks, and changes nothing in the app
+		await menu(page, "theme-mode");
+		await expect(page.getByRole("button", { name: "Leave" })).toBeVisible();
+		await page.getByRole("button", { name: "Leave" }).click();
+		await expect(layer(page)).toHaveCount(0);
+		expect(await realNav()).toBe(before);
+		expect(await appLeft()).toBe(appBefore);
+		// Apply writes the widths that changed, through the model's machine-settings route
+		await enter(page);
+		await openSection(page, "panel widths");
+		await slider.fill("30");
+		await controls(page).getByRole("button", { name: "Apply", exact: true }).click();
+		await expect.poll(realNav).not.toBe(before);
+		const after = JSON.parse(await realNav());
+		expect(after.v.storytelling.left).toBeCloseTo(30, 0);
+		for (const v of ["series", "novel", "codex", "archive"]) expect(after.v[v]).toEqual(JSON.parse(before).v[v]);
+		await leave(page); // Apply was the clean point
+		await expect.poll(async () => Math.abs((await appLeft()) - win * 0.3) <= 1.5).toBe(true);
+	});
+
+	test("Apply's tooltip says exactly what it saves", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await controls(page).getByRole("button", { name: "Apply", exact: true }).hover();
+		await expect(page.getByRole("tooltip")).toContainText("Apply these fonts and sizes to this project, and these panel widths to this computer. Colours are copied, not applied.");
 	});
 });

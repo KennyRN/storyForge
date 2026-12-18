@@ -27,7 +27,8 @@ export class SandboxState {
 	name = "Everforest Soft Dark";
 	colours: Record<string, string>;
 	private clean = "";
-	private applied: string[] = [];
+	/** Something else that counts as a change against the clean point (the sandbox's panel widths): a string that differs when it does. */
+	extra: () => string = () => "";
 
 	constructor(
 		readonly settings: ProjectSettings,
@@ -46,7 +47,7 @@ export class SandboxState {
 	}
 
 	private snapshot(): string {
-		return JSON.stringify({ n: this.name, c: this.colours, s: ALL_KEYS.map((k) => this.settings[k]) });
+		return JSON.stringify({ n: this.name, c: REGIONS.map((r) => this.colours[r.id]), s: ALL_KEYS.map((k) => this.settings[k]), x: this.extra() });
 	}
 	markClean(): void {
 		this.clean = this.snapshot();
@@ -70,13 +71,11 @@ export class SandboxState {
 		const hex = this.colours[region.id];
 		for (const p of region.purposes) {
 			root.style.setProperty(PREFIX + p, `#${hex}`);
-			this.applied.push(p);
 		}
 	}
 	/** Removes every purpose the sandbox set, however it is left. */
 	unpaint(root: HTMLElement = document.documentElement): void {
 		for (const region of REGIONS) for (const p of region.purposes) root.style.removeProperty(PREFIX + p);
-		this.applied = [];
 	}
 	/** Fonts and sizes, live. */
 	paintType(root: HTMLElement = document.documentElement): void {

@@ -73,6 +73,24 @@ export class SandboxModel extends AppModel {
 		this.touch("nav", "codex");
 	}
 
+	/** The panel widths start as the real window's (a copy: the sandbox's changes are its own until Apply). */
+	copyWidthsFrom(real: AppModel): void {
+		const n = this.nav, r = real.nav;
+		n.storyWidth = r.storyWidth;
+		n.libraryWidth = r.libraryWidth;
+		n.loreWidth = r.loreWidth;
+		n.viewWidths = structuredClone(r.viewWidths);
+		n.widthUnit = r.widthUnit;
+		n.widthsLinked = r.widthsLinked;
+		n.linkedViews = structuredClone(r.linkedViews);
+	}
+
+	/** The widths as one string, to tell whether any has changed. */
+	widthsKey(): string {
+		const n = this.nav;
+		return JSON.stringify([n.viewWidths, n.widthUnit, n.widthsLinked, n.linkedViews]);
+	}
+
 	/** Nothing in the specimen is saved, so nothing is remembered about where you were or which count shows after it (it still steps, in memory). */
 	override persistSoon(): void {}
 

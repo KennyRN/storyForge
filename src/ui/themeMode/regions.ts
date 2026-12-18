@@ -3,7 +3,7 @@
  * setting one or several of today's purposes (`--purpose-<name>`). The scheme-only names (`sur-scrim`, `dec-shadow`, `dec-shadow-mdl`) have no
  * row and are never copied. A region the specimen can't show still has its row, marked "not shown here", and is still copied.
  */
-export type RegionSection = "SURFACES" | "DECORATION" | "TEXT" | "ACCENT" | "NOTICES" | "EDITOR: SELECTION AND FIND" | "EDITOR DRESSING" | "BUTTONS" | "THE CODEX LIST";
+export type RegionSection = "background" | "text" | "accent" | "selection and find" | "formatting" | "user interface" | "the Codex list" | "notices" | "alerts";
 
 export interface Region {
 	/** Kenny's name, used as written (row label and Copy theme). */
@@ -23,39 +23,51 @@ const r = (id: string, section: RegionSection, purposes: string[], extra: Partia
 const NOT = { shown: false } as const;
 
 export const REGIONS: readonly Region[] = [
-	r("sur-panel-bg", "SURFACES", ["panel-bg"]),
-	r("sur-editor-bg", "SURFACES", ["editor-bg", "length-rail"]),
-	r("sur-raised-bg", "SURFACES", ["raised-bg"], { contrast: { text: "txt-body", on: "sur-raised-bg" } }),
-	r("sur-raised-hvr", "SURFACES", ["raised-hover"]),
-	r("dec-border", "DECORATION", ["border"]),
-	r("dec-drag", "DECORATION", ["decoration"]),
-	r("dec-border-err", "DECORATION", ["trouble"]),
-	r("txt-body", "TEXT", ["text"], { contrast: { text: "txt-body", on: "sur-editor-bg" } }),
-	r("txt-muted", "TEXT", ["text-muted"], { contrast: { text: "txt-muted", on: "sur-editor-bg" } }),
-	r("txt-stats", "TEXT", ["stats"], { contrast: { text: "txt-stats", on: "sur-panel-bg" } }),
-	r("txt-heading-sml", "TEXT", ["small-heading"], { contrast: { text: "txt-heading-sml", on: "sur-panel-bg" } }),
-	r("txt-heading-lib", "TEXT", ["library-header"], { ...NOT, contrast: { text: "txt-heading-lib", on: "sur-panel-bg" } }),
-	r("txt-data-lbl", "TEXT", ["data-label"], { ...NOT, contrast: { text: "txt-data-lbl", on: "sur-panel-bg" } }),
-	r("txt-data-val", "TEXT", ["data-value"], { ...NOT, contrast: { text: "txt-data-val", on: "sur-panel-bg" } }),
-	r("acc-base", "ACCENT", ["accent"]),
-	r("txt-accent", "ACCENT", ["text-on-accent"], { contrast: { text: "txt-accent", on: "acc-base" } }),
-	r("txt-accent-sc", "ACCENT", ["text-on-accent-shortcode"], { contrast: { text: "txt-accent-sc", on: "acc-base" } }),
-	r("txt-accent-hst", "ACCENT", ["text-on-accent-history"], { ...NOT, contrast: { text: "txt-accent-hst", on: "acc-base" } }),
-	r("acc-ring-fcs", "ACCENT", ["focus-ring"]),
-	r("acc-ring-heat", "ACCENT", ["heat-ring"], NOT),
+	// ---- the colours tab (decision 194: regrouped on screen; the internal names don't change)
+	r("sur-panel-bg", "background", ["panel-bg"]),
+	r("sur-editor-bg", "background", ["editor-bg", "length-rail"]),
+	r("txt-body", "text", ["text"], { contrast: { text: "txt-body", on: "sur-editor-bg" } }),
+	r("txt-muted", "text", ["text-muted"], { contrast: { text: "txt-muted", on: "sur-editor-bg" } }),
+	r("txt-stats", "text", ["stats"], { contrast: { text: "txt-stats", on: "sur-panel-bg" } }),
+	r("txt-heading-sml", "text", ["small-heading"], { contrast: { text: "txt-heading-sml", on: "sur-panel-bg" } }),
+	r("txt-heading-lib", "text", ["library-header"], { ...NOT, contrast: { text: "txt-heading-lib", on: "sur-panel-bg" } }),
+	r("txt-data-lbl", "text", ["data-label"], { ...NOT, contrast: { text: "txt-data-lbl", on: "sur-panel-bg" } }),
+	r("txt-data-val", "text", ["data-value"], { ...NOT, contrast: { text: "txt-data-val", on: "sur-panel-bg" } }),
+	r("acc-base", "accent", ["accent"]),
+	r("txt-accent", "accent", ["text-on-accent"], { contrast: { text: "txt-accent", on: "acc-base" } }),
+	r("txt-accent-sc", "accent", ["text-on-accent-shortcode"], { contrast: { text: "txt-accent-sc", on: "acc-base" } }),
+	r("txt-accent-hst", "accent", ["text-on-accent-history"], { ...NOT, contrast: { text: "txt-accent-hst", on: "acc-base" } }),
+	r("acc-ring-fcs", "accent", ["focus-ring"]),
+	r("acc-ring-heat", "accent", ["heat-ring"], NOT),
+	r("sur-editor-sel", "selection and find", ["selection"], { contrast: { text: "txt-body", on: "sur-editor-sel" } }),
+	r("sur-editor-isl", "selection and find", ["selection-inactive"], { contrast: { text: "txt-body", on: "sur-editor-isl" } }),
+	r("sur-editor-fmh", "selection and find", ["find-match"], { contrast: { text: "txt-body", on: "sur-editor-fmh" } }),
+	r("sur-editor-fmh-edg", "selection and find", ["find-match-outline"]),
+	r("sur-editor-cmh", "selection and find", ["find-current-fill"], { contrast: { text: "txt-body", on: "sur-editor-cmh" } }),
+	r("sur-editor-cmh-edg", "selection and find", ["find-current"]),
+	r("txt-body-emp-bld", "formatting", ["emphasis-bold"], { contrast: { text: "txt-body-emp-bld", on: "sur-editor-bg" } }),
+	r("txt-body-emp-itl", "formatting", ["emphasis-italic"], { contrast: { text: "txt-body-emp-itl", on: "sur-editor-bg" } }),
+	r("txt-body-emp-bit", "formatting", ["emphasis-bold-italic"], { contrast: { text: "txt-body-emp-bit", on: "sur-editor-bg" } }),
+	r("sur-editor-bqu", "formatting", ["quote-bg"], { startsAs: "sur-editor-bg" }),
+	r("sur-editor-bqu-edg", "formatting", ["quote-edge"]),
+	r("sur-editor-cde", "formatting", ["code-bg"], { contrast: { text: "txt-body", on: "sur-editor-cde" } }),
+	r("txt-link", "formatting", ["link"], { contrast: { text: "txt-link", on: "sur-editor-bg" } }),
+	r("txt-table-hdr", "formatting", ["table-head"], { contrast: { text: "txt-table-hdr", on: "sur-editor-bg" } }),
+	r("sur-raised-bg", "user interface", ["raised-bg"], { contrast: { text: "txt-body", on: "sur-raised-bg" } }),
+	r("sur-raised-hvr", "user interface", ["raised-hover"]),
+	r("dec-border", "user interface", ["border"]),
+	r("dec-drag", "user interface", ["decoration"]),
+	r("dec-border-err", "user interface", ["trouble"]),
+	r("sur-button-std", "user interface", ["chars"]),
+	r("sur-button-dsb", "user interface", ["chars-off"]),
+	r("cdx-main", "the Codex list", ["codex"], { contrast: { text: "cdx-main", on: "sur-panel-bg" } }),
+	r("cdx-icons-rst", "the Codex list", ["codex-rest"]),
+	r("cdx-ring", "the Codex list", ["codex-ring"]),
+	// ---- the notices tab: the four notices, then the five alerts (moved from formatting)
 	...(["error", "warning", "information", "success"] as const).flatMap((k) => [
-		r(`ntc-${k}`, "NOTICES", [`notice-${k}-fill`], { contrast: { text: "txt-body", on: `ntc-${k}` } }),
-		r(`ntc-${k}-edg`, "NOTICES", [`notice-${k}-edge`]),
+		r(`ntc-${k}`, "notices", [`notice-${k}-fill`], { contrast: { text: "txt-body", on: `ntc-${k}` } }),
+		r(`ntc-${k}-edg`, "notices", [`notice-${k}-edge`]),
 	]),
-	r("sur-editor-sel", "EDITOR: SELECTION AND FIND", ["selection"], { contrast: { text: "txt-body", on: "sur-editor-sel" } }),
-	r("sur-editor-isl", "EDITOR: SELECTION AND FIND", ["selection-inactive"], { contrast: { text: "txt-body", on: "sur-editor-isl" } }),
-	r("sur-editor-fmh", "EDITOR: SELECTION AND FIND", ["find-match"], { contrast: { text: "txt-body", on: "sur-editor-fmh" } }),
-	r("sur-editor-fmh-edg", "EDITOR: SELECTION AND FIND", ["find-match-outline"]),
-	r("sur-editor-cmh", "EDITOR: SELECTION AND FIND", ["find-current-fill"], { contrast: { text: "txt-body", on: "sur-editor-cmh" } }),
-	r("sur-editor-cmh-edg", "EDITOR: SELECTION AND FIND", ["find-current"]),
-	r("txt-body-emp-bld", "EDITOR DRESSING", ["emphasis-bold"], { contrast: { text: "txt-body-emp-bld", on: "sur-editor-bg" } }),
-	r("txt-body-emp-itl", "EDITOR DRESSING", ["emphasis-italic"], { contrast: { text: "txt-body-emp-itl", on: "sur-editor-bg" } }),
-	r("txt-body-emp-bit", "EDITOR DRESSING", ["emphasis-bold-italic"], { contrast: { text: "txt-body-emp-bit", on: "sur-editor-bg" } }),
 	...(
 		[
 			["note", "note"],
@@ -65,22 +77,14 @@ export const REGIONS: readonly Region[] = [
 			["cau", "caution"],
 		] as const
 	).flatMap(([short, long]) => [
-		r(`sur-editor-${short}`, "EDITOR DRESSING", [`alert-${long}-fill`], { contrast: { text: "txt-body", on: `sur-editor-${short}` } }),
-		r(`sur-editor-${short}-edg`, "EDITOR DRESSING", [`alert-${long}-edge`]),
+		r(`sur-editor-${short}`, "alerts", [`alert-${long}-fill`], { contrast: { text: "txt-body", on: `sur-editor-${short}` } }),
+		r(`sur-editor-${short}-edg`, "alerts", [`alert-${long}-edge`]),
 	]),
-	r("sur-editor-bqu", "EDITOR DRESSING", ["quote-bg"], { startsAs: "sur-editor-bg" }),
-	r("sur-editor-bqu-edg", "EDITOR DRESSING", ["quote-edge"]),
-	r("sur-editor-cde", "EDITOR DRESSING", ["code-bg"], { contrast: { text: "txt-body", on: "sur-editor-cde" } }),
-	r("txt-link", "EDITOR DRESSING", ["link"], { contrast: { text: "txt-link", on: "sur-editor-bg" } }),
-	r("txt-table-hdr", "EDITOR DRESSING", ["table-head"], { contrast: { text: "txt-table-hdr", on: "sur-editor-bg" } }),
-	r("sur-button-std", "BUTTONS", ["chars"]),
-	r("sur-button-dsb", "BUTTONS", ["chars-off"]),
-	r("cdx-main", "THE CODEX LIST", ["codex"], { contrast: { text: "cdx-main", on: "sur-panel-bg" } }),
-	r("cdx-icons-rst", "THE CODEX LIST", ["codex-rest"]),
-	r("cdx-ring", "THE CODEX LIST", ["codex-ring"]),
 ];
 
-export const REGION_SECTIONS: readonly RegionSection[] = ["SURFACES", "DECORATION", "TEXT", "ACCENT", "NOTICES", "EDITOR: SELECTION AND FIND", "EDITOR DRESSING", "BUTTONS", "THE CODEX LIST"];
+/** The colours tab's groups, in order; the notices tab's follow. */
+export const REGION_SECTIONS: readonly RegionSection[] = ["background", "text", "accent", "selection and find", "formatting", "user interface", "the Codex list"];
+export const NOTICE_SECTIONS: readonly RegionSection[] = ["notices", "alerts"];
 
 /** What the controls show for each region (decision 191): the descriptive name, lower case as Settings' labels are ("Codex" keeps its capital). The internal `id` stays the key in Copy theme and is each row's tooltip. */
 export const REGION_LABELS: Readonly<Record<string, string>> = {
@@ -136,22 +140,22 @@ export const REGION_LABELS: Readonly<Record<string, string>> = {
 	"sur-editor-cde": "code background",
 	"txt-link": "links",
 	"txt-table-hdr": "table headings",
-	"sur-button-std": "special-characters button",
-	"sur-button-dsb": "special-characters button, disabled",
+	"sur-button-std": "tool buttons",
+	"sur-button-dsb": "tool buttons when disabled",
 	"cdx-main": "Codex list",
 	"cdx-icons-rst": "Codex icons at rest",
 	"cdx-ring": "Codex focus ring",
 };
 export const SECTION_LABELS: Readonly<Record<RegionSection, string>> = {
-	SURFACES: "surfaces",
-	DECORATION: "lines and edges",
-	TEXT: "text",
-	ACCENT: "accent",
-	NOTICES: "notices",
-	"EDITOR: SELECTION AND FIND": "selection and find",
-	"EDITOR DRESSING": "formatting",
-	BUTTONS: "buttons",
-	"THE CODEX LIST": "the Codex list",
+	background: "background",
+	text: "text",
+	accent: "accent",
+	"selection and find": "selection and find",
+	formatting: "formatting",
+	"user interface": "user interface",
+	"the Codex list": "the Codex list",
+	notices: "notices",
+	alerts: "alerts",
 };
 
 /** Six hex digits, lower case, no `#`; `null` when the text isn't one. Accepts a leading `#` and either case; three-digit forms aren't accepted. */

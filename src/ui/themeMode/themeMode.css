@@ -44,7 +44,7 @@
 .sf-tm-size { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; }
 .sf-tm-size .sf-slider { flex: 1; min-width: 0; }
 .sf-tm-row > .sf-setting-label, .sf-tm-regionid { font-size: var(--ts-tm-label-size); } /* the body style plus 4px (typeStyles.css) */
-.sf-tm-groupname { padding: 14px 0 2px; font-size: var(--ts-tm-heading-size); font-weight: var(--ts-body-bold-weight); color: var(--purpose-text); } /* the label plus 4px, bold, the ordinary text colour */
+.sf-tm-groupname { padding: 14px 0 2px; font-size: var(--ts-tm-heading-size); font-weight: var(--ts-body-bold-weight); color: var(--purpose-emphasis-bold); } /* the label plus 4px, bold, in the bold emphasis colour (it follows that region as it changes) */
 .sf-tm-colour { display: grid; grid-template-columns: 8em 24px 1fr; gap: 3px 8px; align-items: center; padding: 4px 0; }
 .sf-tm-regionname { grid-column: 1 / -1; display: flex; flex-direction: column; }
 .sf-tm-notshown { }
@@ -55,3 +55,7 @@
 .sf-tm-ratio.is-low { color: var(--purpose-notice-warning-edge); }
 .sf-tm-colour.is-muted .sf-tm-regionname, .sf-tm-colour.is-muted .sf-field, .sf-tm-colour.is-muted .sf-tm-ratio { color: var(--purpose-text-muted); }
 .sf-tm-sample { padding: 6px 0; }
+
+.sf-tm-banners { display: flex; flex-direction: column; flex: none; }
+.sf-width-notshown { display: block; }
+.sf-width-row.is-muted .sf-width-view-label { color: var(--purpose-text-muted); }
