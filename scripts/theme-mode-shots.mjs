@@ -10,7 +10,6 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { guardedTyping } from "./lib/typingGuard.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const BUNDLE_ID = "io.github.kennyrn.storyforge";
@@ -98,9 +97,13 @@ const posScript = `on run argv
 	end tell
 	return "none"
 end run`;
-let typing;
+// Bring the test copy forward by its process id, only while it is the one storyForge running (the typing guard's own rule; no key is sent here, so it is not constructed).
+const bringToFront = () => {
+	if (run("pgrep", ["-ix", "storyforge"]).stdout.split("\n").filter(Boolean).length !== 1) fail("more than one storyForge is running");
+	osa(`tell application "System Events" to set frontmost of (first process whose unix id is ${child.pid}) to true`);
+};
 const realClick = (prefix) => {
-	typing.bringToFront();
+	bringToFront();
 	const pos = (osa(posScript, prefix).stdout || "").trim();
 	if (!/^\d+,\d+$/.test(pos)) return false;
 	spawnSync("sleep", ["0.3"]);
@@ -120,7 +123,6 @@ const child = spawn(binary, [], { env: { ...process.env, HOME: home }, stdio: "i
 const ended = new Promise((r) => child.once("exit", r));
 process.once("exit", () => child.kill("SIGKILL"));
 for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.once(sig, () => process.exit(1));
-typing = guardedTyping({ osa, fail, pid: () => child.pid });
 const windowNumber = () =>
 	spawnSync("osascript", ["-l", "JavaScript", "-e", `ObjC.import('CoreGraphics'); const l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly, 0))); const w = l.find((x) => x.kCGWindowOwnerPID === ${child.pid} && x.kCGWindowLayer === 0); w ? String(w.kCGWindowNumber) : ''`], { encoding: "utf8" }).stdout.trim();
 const shot = (name) => {
