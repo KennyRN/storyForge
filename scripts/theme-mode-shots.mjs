@@ -79,7 +79,6 @@ const press = (prefix) => (osa(pressScript, prefix).stdout || "").trim().startsW
 // A real click at the centre of the first element whose name starts with `prefix` (Kenny allowed it for this run; the test copy is brought to the front first).
 const posScript = `on run argv
 	tell application "System Events" to tell process "storyforge"
-		set frontmost to true
 		set els to entire contents of window 1
 		repeat with e in els
 			set n to ""
@@ -99,7 +98,9 @@ const posScript = `on run argv
 	end tell
 	return "none"
 end run`;
+let typing;
 const realClick = (prefix) => {
+	typing.bringToFront();
 	const pos = (osa(posScript, prefix).stdout || "").trim();
 	if (!/^\d+,\d+$/.test(pos)) return false;
 	spawnSync("sleep", ["0.3"]);
@@ -119,6 +120,7 @@ const child = spawn(binary, [], { env: { ...process.env, HOME: home }, stdio: "i
 const ended = new Promise((r) => child.once("exit", r));
 process.once("exit", () => child.kill("SIGKILL"));
 for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.once(sig, () => process.exit(1));
+typing = guardedTyping({ osa, fail, pid: () => child.pid });
 const windowNumber = () =>
 	spawnSync("osascript", ["-l", "JavaScript", "-e", `ObjC.import('CoreGraphics'); const l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly, 0))); const w = l.find((x) => x.kCGWindowOwnerPID === ${child.pid} && x.kCGWindowLayer === 0); w ? String(w.kCGWindowNumber) : ''`], { encoding: "utf8" }).stdout.trim();
 const shot = (name) => {
@@ -156,7 +158,6 @@ try {
 	await sleep(1200);
 	shot("5-sample-notices");
 	// The leaving dialog: change one hex by typing, under the typing guard, then press Close.
-	const typing = guardedTyping({ osa, fail, pid: () => child.pid });
 	typing.bringToFront();
 	const focused = osa(`tell application "System Events" to tell process "storyforge"
 		set els to entire contents of window 1
