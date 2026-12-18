@@ -101,6 +101,19 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
 	};
 }
 
+/**
+ * The theme mode's specimen (Brief 25 §2.5): the chapter editor's own extensions (the typing aids, the dressing, find and the links) over a
+ * piece of text that belongs to nobody. Editable, in memory only: it takes no `ProseSession`, imports no writer and no tracker, and reports
+ * nothing to either. An architecture test keeps it so.
+ */
+export function mountSpecimenEditor(parent: HTMLElement, body: string, options: { typing?: () => TypingEditorOptions; links?: EditorLinks } = {}): MountedEditor {
+	const view = new EditorView({
+		parent,
+		state: EditorState.create({ doc: body, extensions: [...common, ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : [])] }),
+	});
+	return { view, destroy: () => view.destroy() };
+}
+
 /** A read-only view of text that has no session (an archived note, a project made by a newer storyForge). */
 export function mountReadOnlyEditor(parent: HTMLElement, body: string, options: { onUpdate?: TextUpdate } = {}): MountedEditor {
 	const view = new EditorView({

@@ -1,0 +1,252 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import * as path from "node:path";
+import { openPreview, shot } from "./helpers";
+
+// Brief 25: the theme mode. It is a sandbox: nothing in the project changes except Apply's font and size keys.
+
+const PROJECT_MD = "_backstage/storyforge/project.md";
+const menu = (page: Page, id: string) => page.evaluate((i) => window.__preview.emit("menu", i), id);
+const lastState = (page: Page) => page.evaluate(() => window.__preview.menuStates[window.__preview.menuStates.length - 1]);
+const onDisk = (page: Page, p: string) => page.evaluate((q) => window.__preview.read(q).catch(() => null), p);
+const root = async (page: Page) => (await page.evaluate(() => window.__preview.root()))!;
+const layer = (page: Page) => page.locator("[data-theme-mode='open']");
+const controls = (page: Page) => page.getByRole("region", { name: "Theme mode controls" });
+const hex = (page: Page, name: string) => controls(page).getByRole("textbox", { name: `${name} colour`, exact: true });
+const cssVar = (page: Page, name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+const rgb = (h: string) => `rgb(${[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
+const colourOf = (page: Page, purpose: string) =>
+	page.evaluate((p) => {
+		const s = document.createElement("span");
+		s.style.cssText = `position:absolute;color:var(--purpose-${p})`;
+		document.body.append(s);
+		const c = getComputedStyle(s).color;
+		s.remove();
+		return c;
+	}, purpose);
+
+function folderState(dir: string): Map<string, string> {
+	const out = new Map<string, string>();
+	const walk = (d: string): void => {
+		for (const name of readdirSync(d)) {
+			const full = path.join(d, name);
+			if (statSync(full).isDirectory()) walk(full);
+			else out.set(path.relative(dir, full), createHash("sha1").update(readFileSync(full)).digest("hex"));
+		}
+	};
+	walk(dir);
+	return out;
+}
+
+async function openProject(page: Page, options: Parameters<typeof openPreview>[1] = {}): Promise<void> {
+	await openPreview(page, options);
+	await page.locator("[data-recent='0']").click();
+	await page.waitForFunction(() => !!window.__app?.editors);
+}
+async function enter(page: Page): Promise<void> {
+	await menu(page, "theme-mode");
+	await expect(layer(page)).toBeVisible();
+	await expect(controls(page)).toBeVisible();
+}
+async function openSection(page: Page, name: string): Promise<void> {
+	const d = controls(page).locator("details", { has: page.getByText(name, { exact: true }) });
+	if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator("summary").click();
+}
+async function leave(page: Page): Promise<void> {
+	await menu(page, "theme-mode");
+	const b = page.getByRole("button", { name: "Leave" });
+	if (await b.isVisible().catch(() => false)) await b.click();
+	await expect(layer(page)).toHaveCount(0);
+}
+const specimen = (page: Page) => layer(page).locator(".sf-slot--centre .cm-content");
+
+test.describe("the theme mode", () => {
+	test("entering, typing in the specimen, changing things, copying and leaving leave the project byte for byte as it was, and start no writing session", async ({ page }) => {
+		await openProject(page);
+		const dir = await root(page);
+		const before = folderState(dir);
+		await enter(page);
+		await specimen(page).click();
+		await page.keyboard.type(" zz");
+		await expect(specimen(page)).toContainText("zz");
+		await openSection(page, "colours");
+		await hex(page, "sur-panel-bg").fill("112233");
+		await openSection(page, "text styles");
+		await controls(page).getByRole("combobox", { name: "prose weight" }).selectOption("700");
+		await controls(page).getByRole("button", { name: "Copy" }).click();
+		await page.waitForTimeout(700);
+		await shot(page, "theme-mode-entered");
+		await specimen(page).click();
+		await page.keyboard.type("!"); // typed after the copy: nothing to save in the project either way
+		await hex(page, "sur-panel-bg").fill("223344"); // changed since the copy: leaving asks
+		await menu(page, "theme-mode");
+		await expect(page.getByRole("button", { name: "Leave" })).toBeVisible();
+		await page.getByRole("button", { name: "Leave" }).click();
+		await expect(layer(page)).toHaveCount(0);
+		await page.waitForTimeout(800);
+		expect(folderState(dir)).toEqual(before);
+		expect(await page.evaluate(() => window.__app?.running?.sessions?.live() ?? null)).toBeNull();
+	});
+
+	test("the open chapter and what was typed in it come back as they were", async ({ page }) => {
+		await openProject(page);
+		const real = page.locator(".sf-stage:not([data-theme-mode]) .sf-slot--centre .cm-content");
+		await real.click();
+		await page.keyboard.type(" QQQ");
+		const text = (await real.textContent())!;
+		await enter(page);
+		await expect(page.locator(".sf-stage:not([data-theme-mode])")).toBeHidden();
+		expect(await page.locator(".sf-stage:not([data-theme-mode])").evaluate((e) => (e as HTMLElement).inert)).toBe(true);
+		await menu(page, "theme-mode");
+		await expect(layer(page)).toHaveCount(0);
+		expect(await real.textContent()).toBe(text);
+		await expect(real).toContainText("QQQ");
+	});
+
+	test("a font, a size and a colour change the specimen as they change; an invalid hex keeps the last good colour and draws the red border", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await openSection(page, "text styles");
+		await openSection(page, "colours");
+		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
+		await expect.poll(() => cssVar(page, "--ts-prose-family")).toContain("Aleo");
+		const slider = controls(page).getByRole("slider", { name: "prose size" });
+		await slider.evaluate((s) => ((s as HTMLInputElement).value = "24", s.dispatchEvent(new Event("input", { bubbles: true }))));
+		await expect.poll(() => cssVar(page, "--ts-prose-size")).toBe("24px");
+		const box = hex(page, "txt-body");
+		await box.fill("#FF0000");
+		await expect.poll(() => colourOf(page, "text")).toBe(rgb("ff0000"));
+		await box.fill("ff00");
+		await expect(box).toHaveAttribute("aria-invalid", "true");
+		expect(await colourOf(page, "text")).toBe(rgb("ff0000")); // the last good colour stays
+		const border = await box.evaluate((e) => getComputedStyle(e).borderTopColor);
+		expect(border).toBe(await colourOf(page, "trouble"));
+		await box.fill("a7c080");
+		await expect(box).not.toHaveAttribute("aria-invalid", "true");
+	});
+
+	test("the sandbox's literals beat the colour settings, and nothing leaks: after leaving, no inline purpose is left and the app looks as it did", async ({ page }) => {
+		await openProject(page);
+		const probe = () =>
+			page.evaluate(() => {
+				const r = document.documentElement;
+				const css = getComputedStyle(r);
+				const names = [...document.styleSheets].flatMap((s) => [...s.cssRules]).flatMap((rule) => (rule instanceof CSSStyleRule ? [...rule.style].filter((n) => n.startsWith("--purpose-")) : []));
+				return { style: r.getAttribute("style"), values: [...new Set(names)].sort().map((n) => `${n}=${css.getPropertyValue(n).trim()}`), left: getComputedStyle(document.querySelector(".sf-left")!).backgroundColor };
+			});
+		const before = await probe();
+		await enter(page);
+		await openSection(page, "colours");
+		await hex(page, "cdx-main").fill("00ff00");
+		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("00ff00")); // inline wins over :root[data-codex-colour]
+		expect(await page.evaluate(() => [...document.documentElement.style].some((n) => n.startsWith("--purpose-")))).toBe(true);
+		await menu(page, "theme-mode");
+		await page.getByRole("button", { name: "Leave" }).click();
+		await expect(layer(page)).toHaveCount(0);
+		expect(await page.evaluate(() => [...document.documentElement.style].some((n) => n.startsWith("--purpose-")))).toBe(false);
+		expect(await probe()).toEqual(before);
+	});
+
+	test("Apply writes only the keys that changed, through the settings, and never a colour", async ({ page }) => {
+		await openProject(page);
+		const before = (await onDisk(page, PROJECT_MD)) ?? "";
+		await enter(page);
+		await openSection(page, "text styles");
+		await openSection(page, "colours");
+		await hex(page, "sur-panel-bg").fill("101010");
+		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
+		await controls(page).getByRole("button", { name: "Apply type" }).click();
+		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("appearance-prose-font: Aleo");
+		const after = (await onDisk(page, PROJECT_MD)) ?? "";
+		const keys = (t: string) => new Set([...t.matchAll(/^([a-z0-9-]+):/gm)].map((m) => m[1]));
+		const added = [...keys(after)].filter((k) => !keys(before).has(k));
+		expect(added).toContain("appearance-prose-font");
+		expect(added.filter((k) => /colour|panel|bg|text/.test(k))).toEqual([]);
+		expect(after).not.toMatch(/101010|panel/i);
+		await leave(page);
+		await expect.poll(() => cssVar(page, "--ts-prose-family")).toContain("Aleo");
+	});
+
+	test("the preset and leaving ask when there are changes, and don't when there aren't", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await controls(page).getByRole("button", { name: "Reset to Everforest Soft Dark" }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await menu(page, "theme-mode");
+		await expect(layer(page)).toHaveCount(0);
+		await enter(page);
+		await openSection(page, "colours");
+		await hex(page, "sur-panel-bg").fill("101010");
+		await controls(page).getByRole("button", { name: "Reset to Everforest Soft Dark" }).click();
+		await expect(page.getByRole("dialog", { name: "Reset to Everforest Soft Dark?" })).toBeVisible();
+		await page.getByRole("button", { name: "Keep editing" }).click();
+		expect(await colourOf(page, "panel-bg")).toBe(rgb("101010"));
+		await controls(page).getByRole("button", { name: "Reset to Everforest Soft Dark" }).click();
+		await page.getByRole("button", { name: "Reset", exact: true }).click();
+		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("293136"));
+		await controls(page).getByRole("button", { name: "Close" }).click();
+		await expect(layer(page)).toHaveCount(0); // reset to the entering values: nothing is changed against the clean point? (it asks only if it differs)
+	});
+
+	test("Apply is disabled in a read-only project, with its reason; Settings is off while the mode is open", async ({ page }) => {
+		await openPreview(page);
+		await page.evaluate(() => window.__preview.touch("_backstage/storyforge/project.md", "---\nformat-version: 99\n---\n"));
+		await page.reload();
+		await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
+		await page.locator("[data-recent='0']").click();
+		await page.waitForFunction(() => !!window.__app?.editors);
+		await enter(page);
+		await expect(controls(page).getByRole("button", { name: "Apply type" })).toBeDisabled();
+		expect((await lastState(page))?.["settings"]).toBe(false);
+		await menu(page, "theme-mode");
+		await expect.poll(async () => (await lastState(page))?.["settings"]).toBe(true);
+	});
+
+	test("a sample note opens in the right panel at 40 / 60 with the controls, and closes again; the panel is never under 288 px", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const tree = layer(page).getByRole("tree", { name: "Codex" });
+		const lore = layer(page).locator(".sf-slot--lore");
+		expect((await lore.boundingBox())!.width).toBeGreaterThanOrEqual(288);
+		await tree.getByRole("treeitem", { name: "Hereward", exact: true }).click();
+		const note = layer(page).locator(".sf-tm-notecard");
+		const card = layer(page).locator(".sf-tm-controlscard");
+		await expect(note.locator(".cm-content")).toContainText("Ely");
+		const [n, c] = [(await note.boundingBox())!.height, (await card.boundingBox())!.height];
+		expect(n / (n + c)).toBeGreaterThan(0.38);
+		expect(n / (n + c)).toBeLessThan(0.42);
+		await shot(page, "theme-mode-note");
+		await tree.getByRole("treeitem", { name: "Hereward", exact: true }).click();
+		await expect(note).toHaveCount(0);
+	});
+
+	test("Codex actions in the specimen do nothing: no notice, nothing created, the list unchanged", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const tree = layer(page).getByRole("tree", { name: "Codex" });
+		const names = () => tree.getByRole("treeitem").allInnerTexts();
+		const before = await names();
+		await layer(page).getByRole("button", { name: "New note" }).click();
+		const box = layer(page).getByRole("textbox", { name: "Name of the new note" });
+		if (await box.count()) {
+			await box.fill("Fresh");
+			await page.keyboard.press("Enter");
+		}
+		await page.waitForTimeout(600);
+		expect(await names()).toEqual(before);
+		await expect(page.locator(".sf-notice")).toHaveCount(0);
+	});
+
+	test("Show sample notices raises one of each kind, marked as samples, and leaving clears them", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await openSection(page, "colours");
+		await controls(page).getByRole("button", { name: "Show sample notices" }).click();
+		const notices = page.locator(".sf-notice:not(.sf-notice--more)");
+		await expect(notices).toHaveCount(4);
+		for (const t of await notices.allInnerTexts()) expect(t).toContain("Sample notice");
+		await leave(page);
+		await expect(notices).toHaveCount(0);
+	});
+});

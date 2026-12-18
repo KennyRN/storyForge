@@ -10,6 +10,7 @@ import { renderStart } from "./screens/start";
 import { maybeShowReconciliation } from "./screens/summary";
 import { handleMenu, syncMenuState } from "./menu";
 import { mountShell } from "./shell";
+import { leaveThemeModeNow, themeModeUndoRedo } from "./themeMode/themeMode";
 
 /** Builds the interface into `root` over a host (Tauri's, or the browser preview's). */
 export async function startApp(host: Host, root: HTMLElement): Promise<AppModel> {
@@ -60,6 +61,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 		// The controller touches every topic when it applies an outside change: only a different project (or none) redraws the stage.
 		if (running === shown) return;
 		shown = running;
+		leaveThemeModeNow(model); // a project closing or changing under the theme mode ends it
 		offStart?.();
 		offStart = null;
 		if (!running) {
@@ -82,6 +84,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 	// Edit ▸ Undo and Redo are app menu items (the native ones would not reach CodeMirror's own history): they act on what is focused.
 	await host.listen("menu", (id) => {
 		if (id !== "undo" && id !== "redo") return;
+		if (themeModeUndoRedo(id)) return;
 		if (model.editors?.[id]()) return;
 		if (undoRedoFocusedField(id)) return; // a plot note, synopsis or description: its own history
 		document.execCommand(id); // a rename or settings field

@@ -1,0 +1,54 @@
+/* The theme mode (Brief 25). The storytelling side's own frame over the sample project; the controls card sits in the right panel. Colours come from named purposes only
+   (the sandbox's literals are set inline on the page's root, as those purposes); no rule here names a font, a size or a weight of its own (the type styles do). */
+.sf-tm-layer { position: relative; }
+.sf-tm-lore { }
+.sf-tm-stack {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap);
+	box-sizing: border-box;
+	padding: 0 var(--gap) 0 var(--half-gap); /* the card's top is the title band's foot, its right the window's 28px, as the note's card */
+}
+.sf-tm-card {
+	background: var(--purpose-editor-bg);
+	border-radius: 10px;
+	overflow: hidden;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.sf-tm-notecard { flex: 4 1 0; }
+.sf-tm-controlscard { flex: 6 1 0; }
+.sf-tm-stack > .sf-tm-controlscard:only-child { flex: 1; }
+.sf-tm-note { flex: 1; min-height: 0; }
+.sf-tm-note .sf-editor-pane { height: 100%; }
+.sf-tm-note .sf-editor .cm-content { padding: 24px 20px 40px; }
+
+.sf-tm-controls { display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--purpose-text); }
+.sf-tm-top { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 8px; }
+.sf-tm-name { width: 100%; box-sizing: border-box; }
+.sf-tm-buttons { display: flex; gap: 6px; }
+.sf-tm-buttons .sf-button, .sf-tm-top .sf-button { white-space: nowrap; }
+.sf-tm-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
+.sf-tm-section { margin-top: 4px; }
+.sf-tm-section > summary { cursor: pointer; padding: 6px 0; list-style: none; }
+.sf-tm-section > summary::-webkit-details-marker { display: none; }
+.sf-tm-section > summary::before { content: "▸ "; color: var(--purpose-text-muted); }
+.sf-tm-section[open] > summary::before { content: "▾ "; }
+.sf-tm-row { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+.sf-tm-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sf-tm-line select { max-width: 100%; }
+.sf-tm-size { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; }
+.sf-tm-size .sf-slider { flex: 1; min-width: 0; }
+.sf-tm-groupname { padding: 10px 0 2px; }
+.sf-tm-colour { display: grid; grid-template-columns: 8em 22px 1fr; gap: 3px 8px; align-items: center; padding: 4px 0; }
+.sf-tm-regionname { grid-column: 1 / -1; display: flex; flex-direction: column; }
+.sf-tm-notshown { }
+.sf-tm-hex { width: 100%; box-sizing: border-box; }
+.sf-tm-swatch { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--purpose-border); box-sizing: border-box; }
+.sf-tm-ratio { color: var(--purpose-text-muted); }
+.sf-tm-ratio.is-low { color: var(--purpose-notice-warning-edge); }
+.sf-tm-colour.is-muted .sf-tm-regionname, .sf-tm-colour.is-muted .sf-field, .sf-tm-colour.is-muted .sf-tm-ratio { color: var(--purpose-text-muted); }
+.sf-tm-sample { padding: 6px 0; }

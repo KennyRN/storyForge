@@ -535,6 +535,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         &[
             &item(app, "flip-face", "Flip Side", Some("CmdOrCtrl+\\"))?,
             &item(app, "toggle-lore", "Show or Hide Context", Some("Alt+CmdOrCtrl+\\"))?,
+            &PredefinedMenuItem::separator(app)?,
+            &item(app, "theme-mode", "Theme Mode", None)?,
         ],
     )?;
     // The diagnostic page exists only in development builds: this item is compiled out of a release.
