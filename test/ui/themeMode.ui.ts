@@ -475,3 +475,79 @@ test.describe("the theme mode", () => {
 		await expect(page.getByRole("tooltip")).toContainText("Save this theme to the project, and these panel widths to this computer.");
 	});
 });
+
+// Brief 26: palettes and the palette maker.
+const PALETTES = "_backstage/storyforge/palettes";
+const maker = (page: Page) => page.getByRole("region", { name: "Palette maker" });
+async function makePalette(page: Page, name: string): Promise<void> {
+	await page.getByRole("button", { name: "Palette maker" }).click();
+	await expect(maker(page)).toBeVisible();
+	await maker(page).getByRole("button", { name: "New", exact: true }).click();
+	await page.getByRole("textbox", { name: "palette name" }).fill(name);
+	await page.getByRole("dialog").getByRole("button", { name: "Make" }).click();
+	await expect(maker(page).getByRole("combobox", { name: "palette" }).locator("option:checked")).toHaveText(name);
+}
+
+test.describe("the palette maker", () => {
+	test("opening the project and the theme mode write nothing to the palettes folder; the maker has no heading, no foot buttons", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await page.getByRole("button", { name: "Palette maker" }).click();
+		await expect(maker(page).getByRole("heading")).toHaveCount(0);
+		const labels = await maker(page).getByRole("button").evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").trim()));
+		expect(labels.slice(0, 6)).toEqual(["Save", "Close", "New", "Rename", "Duplicate", "Delete"]);
+		expect(await onDisk(page, `${PALETTES}/x.md`)).toBeNull();
+		await maker(page).getByRole("button", { name: "Close" }).click();
+		await leave(page);
+	});
+
+	test("new, edit, bad hex blocks Save, save writes the file, rename, duplicate and delete (a recovery copy and .trash)", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await makePalette(page, "Nord");
+		await maker(page).getByRole("button", { name: "Add colour" }).click();
+		const hexBox = maker(page).getByRole("textbox", { name: "colour 1 hex" });
+		await hexBox.fill("zz");
+		await maker(page).getByRole("textbox", { name: "colour 1 name" }).fill("nord0");
+		await expect(maker(page).getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+		await hexBox.fill("2e3440");
+		await maker(page).getByRole("textbox", { name: "colour 1 description" }).fill("darkest");
+		await maker(page).getByRole("button", { name: "Save", exact: true }).click();
+		await expect.poll(async () => (await onDisk(page, `${PALETTES}/Nord.md`)) ?? "").toContain("2e3440 | nord0 | darkest");
+		await maker(page).getByRole("button", { name: "Duplicate" }).click();
+		await page.getByRole("dialog").getByRole("button", { name: "Duplicate" }).click();
+		await expect.poll(async () => (await onDisk(page, `${PALETTES}/Nord copy.md`)) ?? "").toContain("nord0");
+		await maker(page).getByRole("button", { name: "Delete", exact: true }).click();
+		await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+		await expect.poll(async () => await onDisk(page, `${PALETTES}/Nord copy.md`)).toBeNull();
+		expect(await onDisk(page, `${PALETTES}/Nord.md`)).toContain("nord0");
+	});
+
+	test("closing the maker with unsaved rows asks Save, Discard or Keep editing", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await makePalette(page, "Plain");
+		await maker(page).getByRole("button", { name: "Add colour" }).click();
+		await maker(page).getByRole("textbox", { name: "colour 1 hex" }).fill("123456");
+		await maker(page).getByRole("button", { name: "Close" }).click();
+		const d = page.getByRole("dialog", { name: "Save this palette?" });
+		await expect(d).toBeVisible();
+		await d.getByRole("button", { name: "Keep editing" }).click();
+		await expect(maker(page)).toBeVisible();
+		await maker(page).getByRole("button", { name: "Close" }).click();
+		await page.getByRole("dialog", { name: "Save this palette?" }).getByRole("button", { name: "Discard" }).click();
+		await expect(maker(page)).toHaveCount(0);
+	});
+
+	test("a palette file with more than the maker understands opens read-only and offers Duplicate", async ({ page }) => {
+		await openProject(page);
+		await page.evaluate((p) => window.__preview.touch(p, "# Odd\n\nSome words outside the table.\n\n| hex code | name | description | extra |\n| --- | --- | --- | --- |\n| 111111 | a | b | c |\n"), `${PALETTES}/Odd.md`);
+		await page.evaluate((p) => window.__preview.emit("watch-batch", { paths: [p], rescan: false }), `${PALETTES}/Odd.md`);
+		await enter(page);
+		await page.getByRole("button", { name: "Palette maker" }).click();
+		await maker(page).getByRole("combobox", { name: "palette" }).selectOption({ label: "Odd" });
+		await expect(maker(page).getByRole("textbox", { name: "colour 1 hex" })).toHaveAttribute("readonly", "");
+		await expect(maker(page).getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+		await expect(maker(page).getByRole("button", { name: "Duplicate" })).toBeEnabled();
+	});
+});

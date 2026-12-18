@@ -113,3 +113,16 @@ Unit: reading a palette (any heading order and case, with and without `#`, no de
 5. **Delete:** recovery copy and `.trash/`, or the recovery copy alone? (§6)
 6. **What stays in Appearance** (§5), and **the Settings entry's icon** (§6).
 7. **Unsaved palette edits in the maker:** shown on the specimen as typed (the brief), but is closing the maker with unsaved rows a Save, Discard or Keep editing dialog too? I assume yes.
+
+## Rulings (decision 198) and as built
+
+Built on `theme-mode`, version 1.13.0 (no bump). No Rust change and no new guard rows: everything goes through the existing safe writers (`createFile`, `rename`, `updateText`, `retire`) under `_backstage/storyforge/`.
+
+- **Files:** `core/palette.ts` (read, write, problems, linked colours, the built-in palette), `app/themeLibrary.ts` (load, create, save, rename, delete for palettes and themes; compare-then-write; a delete keeps a recovery copy under `_sf-backup/recovery/_palettes/` or `_themes/` and retires the file to `.trash/`).
+- **Themes:** `theme-format: 1` and `palette: <name>` in the frontmatter; Copy gives the file's whole text. Palettes carry no version line. A palette holding more than the maker understands (extra columns, text outside the table) opens read-only with Duplicate; it is never overwritten.
+- **Choosing:** Save on the built-in theme writes only `theme: Everforest Soft Dark`; a project with no `theme` key draws as before and nothing is written at open. A theme file is named by its path. The chosen theme colours and types the whole app (`ui/themeRuntime.ts`).
+- **The theme mode's top row** is the theme selector, Save, Copy and Close (Reset and Apply are gone; panel widths are saved to this computer by Save). Closing or choosing another theme with unsaved changes asks Save, Discard or Keep editing.
+- **The palette maker** (palette tool button beside the special-characters button, and Settings ▸ Palettes): selector, Save, Close; New, Rename, Duplicate, Delete beneath; each row is chip, hex, name, then its description on a full-width line. No heading, no foot buttons. Unsaved rows ask Save, Discard or Keep editing. A bad hex is red and blocks Save. The palette tool button uses a stand-in icon (`kit/paletteIcon.ts`) until Kenny supplies one.
+- **Settings ▸ Appearance** keeps one page, "data and overviews". Retired Appearance controls and their tests were removed or converted (the Codex-colour, type-style and similar tests now seed the key through `seedProjectMd`).
+- **Not done:** decision 197's text-styles changes (the "default fonts" and "font choices" headings, moving notices-only styles): its text never reached me.
+- **Known, pre-existing:** creating `project.md` also writes `format-version`, `auto-focus` and `layout`. `tweaks3.ui.ts` "no padding before the first recorded week" fails on the current date (a history of more than five weeks), with or without this work.

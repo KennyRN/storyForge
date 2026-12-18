@@ -177,7 +177,12 @@ export function mountPaletteMaker(opts: PaletteMakerOptions): PaletteMaker {
 				flag();
 				hex.addEventListener("input", () => { r.hex = hex.value; paintChip(swatch, hex.value); flag(); changed(); });
 				name.addEventListener("input", () => { r.name = name.value; for (const el2 of Array.from(list.querySelectorAll<HTMLInputElement>(".sf-pm-name"))) el2.removeAttribute("aria-invalid"); rows.forEach((x, j) => { const k = x.name.trim().toLowerCase(); if (k && rows.filter((y) => y.name.trim().toLowerCase() === k).length > 1) list.querySelectorAll<HTMLInputElement>(".sf-pm-name")[j]?.setAttribute("aria-invalid", "true"); }); changed(); });
-				name.addEventListener("change", () => { rows.sort((a, b) => naturalCompare(a.name || "\uffff", b.name || "\uffff")); drawRows(); });
+				name.addEventListener("change", () => {
+					// Only redraw when the natural order actually changes, so tabbing on to the next box keeps its focus.
+					const before = rows.slice();
+					rows.sort((a, b) => naturalCompare(a.name || "\uffff", b.name || "\uffff"));
+					if (rows.some((x, j) => x !== before[j])) drawRows();
+				});
 				desc.addEventListener("input", () => { r.description = desc.value; changed(); });
 				const del = button({ label: "✕", kind: "quiet", tooltip: "Delete this colour", onClick: () => { rows.splice(i, 1); drawRows(); changed(); } });
 				del.setAttribute("aria-label", `Delete colour ${i + 1}`);
