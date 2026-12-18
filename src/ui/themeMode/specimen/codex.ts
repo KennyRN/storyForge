@@ -14,9 +14,9 @@ export const SPECIMEN_NOTES: readonly SpecimenNote[] = [
 	{
 		name: "Hereward",
 		type: "person",
-		body: `The knight Sir Dade could not praise enough: *“His better saw I never.”* He is the one **above them all** in [Ely](Ely.md), and the one the Duke wants at his own side.
+		body: `The knight Sir Dade could not praise enough: *‘His better saw I never.’* He is the one **above them all** in [Ely](Ely.md), and the one the Duke wants at his own side.
 
-> “When shall I have that fellow at my side?”
+> ‘When shall I have that fellow at my side?’
 
 > [!NOTE]
 > Named by Dade as the man who beat down the swords. The Duke thought as much.
@@ -41,7 +41,7 @@ export const SPECIMEN_NOTES: readonly SpecimenNote[] = [
 		body: `The Duke, later the King. He loved Dade, thinks of the Isle of Ely more than of *the celibacy of the clergy*, and means to ***keep Lent in Ely before he dies.***
 
 > [!IMPORTANT]
-> “I will make an abbot of every one of them.”
+> ‘I will make an abbot of every one of them.’
 `,
 	},
 	{

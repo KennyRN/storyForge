@@ -50,8 +50,7 @@ async function enter(page: Page): Promise<void> {
 	await expect(controls(page)).toBeVisible();
 }
 async function openSection(page: Page, name: string): Promise<void> {
-	const d = controls(page).locator("details", { has: page.getByText(name, { exact: true }) });
-	if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator("summary").click();
+	await controls(page).getByRole("tab", { name, exact: true }).click();
 }
 async function leave(page: Page): Promise<void> {
 	await menu(page, "theme-mode");
@@ -71,7 +70,7 @@ test.describe("the theme mode", () => {
 		await page.keyboard.type(" zz");
 		await expect(specimen(page)).toContainText("zz");
 		await openSection(page, "colours");
-		await hex(page, "sur-panel-bg").fill("112233");
+		await hex(page, "panel background").fill("112233");
 		await openSection(page, "text styles");
 		await shot(page, "theme-mode-text-styles");
 		await controls(page).getByRole("combobox", { name: "prose weight" }).selectOption("700");
@@ -80,7 +79,8 @@ test.describe("the theme mode", () => {
 		await shot(page, "theme-mode-entered");
 		await specimen(page).click();
 		await page.keyboard.type("!"); // typed after the copy: nothing to save in the project either way
-		await hex(page, "sur-panel-bg").fill("223344"); // changed since the copy: leaving asks
+		await openSection(page, "colours");
+		await hex(page, "panel background").fill("223344"); // changed since the copy: leaving asks
 		await menu(page, "theme-mode");
 		await expect(page.getByRole("button", { name: "Leave" })).toBeVisible();
 		await shot(page, "theme-mode-leaving-dialog");
@@ -109,14 +109,13 @@ test.describe("the theme mode", () => {
 	test("a font, a size and a colour change the specimen as they change; an invalid hex keeps the last good colour and draws the red border", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
-		await openSection(page, "text styles");
-		await openSection(page, "colours");
 		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
 		await expect.poll(() => cssVar(page, "--ts-prose-family")).toContain("Aleo");
 		const slider = controls(page).getByRole("slider", { name: "prose size" });
 		await slider.evaluate((s) => ((s as HTMLInputElement).value = "24", s.dispatchEvent(new Event("input", { bubbles: true }))));
 		await expect.poll(() => cssVar(page, "--ts-prose-size")).toBe("24px");
-		const box = hex(page, "txt-body");
+		await openSection(page, "colours");
+		const box = hex(page, "body text");
 		await box.fill("#FF0000");
 		await expect.poll(() => colourOf(page, "text")).toBe(rgb("ff0000"));
 		await box.fill("ff00");
@@ -140,7 +139,7 @@ test.describe("the theme mode", () => {
 		const before = await probe();
 		await enter(page);
 		await openSection(page, "colours");
-		await hex(page, "cdx-main").fill("00ff00");
+		await hex(page, "Codex list").fill("00ff00");
 		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("00ff00")); // inline wins over :root[data-codex-colour]
 		expect(await page.evaluate(() => [...document.documentElement.style].some((n) => n.startsWith("--purpose-")))).toBe(true);
 		await menu(page, "theme-mode");
@@ -154,10 +153,9 @@ test.describe("the theme mode", () => {
 		await openProject(page);
 		const before = (await onDisk(page, PROJECT_MD)) ?? "";
 		await enter(page);
-		await openSection(page, "text styles");
-		await openSection(page, "colours");
-		await hex(page, "sur-panel-bg").fill("101010");
 		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
+		await openSection(page, "colours");
+		await hex(page, "panel background").fill("101010");
 		await controls(page).getByRole("button", { name: "Apply type" }).click();
 		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("appearance-prose-font: Aleo");
 		const after = (await onDisk(page, PROJECT_MD)) ?? "";
@@ -179,7 +177,7 @@ test.describe("the theme mode", () => {
 		await expect(layer(page)).toHaveCount(0);
 		await enter(page);
 		await openSection(page, "colours");
-		await hex(page, "sur-panel-bg").fill("101010");
+		await hex(page, "panel background").fill("101010");
 		await controls(page).getByRole("button", { name: "Reset to Everforest Soft Dark" }).click();
 		await expect(page.getByRole("dialog", { name: "Reset to Everforest Soft Dark?" })).toBeVisible();
 		await page.getByRole("button", { name: "Keep editing" }).click();
@@ -252,5 +250,58 @@ test.describe("the theme mode", () => {
 		for (const t of await notices.allInnerTexts()) expect(t).toContain("Sample notice");
 		await leave(page);
 		await expect(notices).toHaveCount(0);
+	});
+
+	test("two tabs, text styles and colours, with an icon each: they work by mouse and keyboard, the row stays put while the content scrolls, and the fonts sit at the top of text styles", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const tabs = controls(page).getByRole("tab");
+		await expect(tabs).toHaveText(["text styles", "colours"]);
+		for (const t of await tabs.all()) await expect(t.locator("svg")).toHaveCount(1);
+		await expect(controls(page).getByRole("tab", { name: "text styles" })).toHaveAttribute("aria-selected", "true");
+		await expect(controls(page).getByRole("tabpanel")).toHaveAccessibleName("text styles");
+		const first = controls(page).getByRole("tabpanel").locator(".sf-tm-row").first();
+		await expect(first).toContainText("interface font");
+		await controls(page).getByRole("tab", { name: "colours" }).click();
+		await expect(controls(page).getByRole("tab", { name: "colours" })).toHaveAttribute("aria-selected", "true");
+		await expect(controls(page).getByRole("tabpanel")).toHaveAccessibleName("colours");
+		// by keyboard: ArrowLeft goes back (and wraps), the tab keeps focus
+		await controls(page).getByRole("tab", { name: "colours" }).focus();
+		await page.keyboard.press("ArrowLeft");
+		await expect(controls(page).getByRole("tab", { name: "text styles" })).toHaveAttribute("aria-selected", "true");
+		await expect(controls(page).getByRole("tab", { name: "text styles" })).toBeFocused();
+		await page.keyboard.press("ArrowLeft");
+		await expect(controls(page).getByRole("tab", { name: "colours" })).toHaveAttribute("aria-selected", "true");
+		await page.keyboard.press("ArrowRight");
+		await expect(controls(page).getByRole("tab", { name: "text styles" })).toHaveAttribute("aria-selected", "true");
+		// the tab row stays where it is while the content scrolls
+		await controls(page).getByRole("tab", { name: "colours" }).click();
+		const y = (await controls(page).getByRole("tab", { name: "colours" }).boundingBox())!.y;
+		await controls(page).getByRole("tabpanel").evaluate((e) => (e.scrollTop = 400));
+		expect((await controls(page).getByRole("tab", { name: "colours" }).boundingBox())!.y).toBe(y);
+		// sample notices stay in the colours tab
+		await expect(controls(page).getByRole("button", { name: "Show sample notices" })).toHaveCount(1);
+	});
+
+	test("each colour row shows its descriptive name, the screen reader reads it, the tooltip is the internal name, and Copy theme still names the internal ones", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await openSection(page, "colours");
+		const panel = controls(page).getByRole("tabpanel");
+		const cases: Array<[string, string]> = [["sur-panel-bg", "panel background"], ["txt-accent-hst", "text on the chosen history tab"], ["ntc-error-edg", "error notice edge and icon"], ["sur-editor-bqu", "block quote background"], ["cdx-ring", "Codex focus ring"]];
+		for (const [id, label] of cases) {
+			const box = panel.getByRole("textbox", { name: `${label} colour`, exact: true });
+			await expect(box).toHaveCount(1);
+			await expect(box).toHaveAttribute("title", id);
+			await expect(panel).toContainText(label);
+		}
+		for (const heading of ["surfaces", "lines and edges", "accent", "notices", "selection and find", "formatting", "buttons", "the Codex list"]) await expect(panel).toContainText(heading);
+		await expect(panel.getByText("sur-panel-bg", { exact: true })).toHaveCount(0); // the internal name is not drawn
+		await page.evaluate(() => { (window as unknown as { __copied?: string }).__copied = ""; navigator.clipboard.writeText = async (t: string) => void ((window as unknown as { __copied: string }).__copied = t); });
+		await controls(page).getByRole("button", { name: "Copy" }).click();
+		const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
+		expect(copied).toContain("### sur-panel-bg\n293136");
+		expect(copied).toContain("### cdx-ring");
+		expect(copied).not.toContain("panel background");
 	});
 });

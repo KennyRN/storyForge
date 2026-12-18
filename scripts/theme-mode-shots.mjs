@@ -143,51 +143,14 @@ try {
 	shot("2-note-open");
 	realClick("Hereward");
 	await sleep(600);
-	for (const [i, section] of ["text styles"].entries()) {
-		console.log("section", section, realClick(section));
-		await sleep(900);
-		if (i === 0) shot("3-section-text-styles");
-	}
-	// The card scrolls; closing the two sections above brings the colours into view without scrolling.
-	console.log("close fonts", realClick("fonts"), "close text styles", realClick("text styles"));
-	await sleep(500);
-	console.log("open colours", realClick("colours"));
+	shot("3-tab-text-styles");
+	console.log("colours tab", press("colours"));
 	await sleep(900);
-	shot("4-section-colours");
+	shot("4-tab-colours");
 	console.log("notices", press("Show sample notices"));
 	await sleep(1200);
 	shot("5-sample-notices");
-	// The leaving dialog: change one hex by typing, under the typing guard, then press Close.
-	typing.bringToFront();
-	const focused = osa(`tell application "System Events" to tell process "storyforge"
-		set els to entire contents of window 1
-		repeat with e in els
-			set n to ""
-			try
-				set n to (name of e) as string
-			end try
-			try
-				if n is "" or n is "missing value" then set n to (description of e) as string
-			end try
-			if n starts with "sur-panel-bg colour" then
-				set focused of e to true
-				return "found"
-			end if
-		end repeat
-		return "none"
-	end tell`).stdout.trim();
-	console.log("hex box focused", focused);
-	if (focused === "found") {
-		await sleep(300);
-		typing.key('keystroke "a" using command down');
-		typing.sendKeys("112233");
-		await sleep(700);
-		shot("6-hex-changed");
-		console.log("close", press("Close"));
-		await sleep(900);
-		shot("7-leaving-dialog");
-	}
-	} finally {
+} finally {
 	child.kill();
 	await Promise.race([ended, sleep(5000)]);
 	if (child.exitCode === null) child.kill("SIGKILL");

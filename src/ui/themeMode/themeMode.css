@@ -32,11 +32,9 @@
 .sf-tm-buttons { display: flex; gap: 6px; }
 .sf-tm-buttons .sf-button, .sf-tm-top .sf-button { white-space: nowrap; }
 .sf-tm-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
-.sf-tm-section { margin-top: 4px; }
-.sf-tm-section > summary { cursor: pointer; padding: 6px 0; list-style: none; }
-.sf-tm-section > summary::-webkit-details-marker { display: none; }
-.sf-tm-section > summary::before { content: "▸ "; color: var(--purpose-text-muted); }
-.sf-tm-section[open] > summary::before { content: "▾ "; }
+.sf-tm-tabs { flex: none; flex-wrap: nowrap; margin: 0; padding: 0 12px 8px; }
+.sf-tm-tab { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sf-tm-tab:hover, .sf-tm-tab.is-active { color: var(--purpose-editor-bg); } /* the card's own colour on the accent, as a selected row (the card is not a raised surface) */
 .sf-tm-row { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
 .sf-tm-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sf-tm-line select { max-width: 100%; flex: 1 1 96px; min-width: 0; }

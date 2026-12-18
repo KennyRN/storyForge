@@ -6,7 +6,8 @@ import { openDialog } from "../kit/dialog";
 import { el } from "../kit/dom";
 import { attachTooltip } from "../kit/tooltip";
 import { settingLabel } from "../screens/settingNames";
-import { REGIONS, REGION_SECTIONS, contrastFlag, contrastRatio, parseHex, type Region } from "./regions";
+import { navIcon } from "../kit/navIcons";
+import { REGIONS, REGION_LABELS, REGION_SECTIONS, SECTION_LABELS, contrastFlag, contrastRatio, parseHex, type Region } from "./regions";
 import type { SandboxState } from "./sandboxState";
 import { TYPE_ROWS, resolveRow, type TypeRow } from "./typeRows";
 
@@ -159,7 +160,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		}
 	};
 	const colourRow = (region: Region): HTMLElement => {
-		const input = el("input", { class: "sf-field sf-tm-hex", attrs: { type: "text", "aria-label": `${region.id} colour`, spellcheck: "false", maxlength: "7" } });
+		const input = el("input", { class: "sf-field sf-tm-hex", attrs: { type: "text", "aria-label": `${REGION_LABELS[region.id]} colour`, title: region.id, spellcheck: "false", maxlength: "7" } });
 		input.value = state.colours[region.id];
 		const swatch = el("span", { class: "sf-tm-swatch", attrs: { "aria-hidden": "true" } });
 		swatch.style.background = `#${state.colours[region.id]}`;
@@ -180,24 +181,57 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 			}
 		});
 		colourRows.set(region.id, { input, swatch, ratio, region });
-		const names = el("span", { class: "sf-tm-regionname" }, el("span", { class: "sf-tm-regionid", text: region.id }), region.shown ? null : el("span", { class: "sf-tm-notshown sf-muted", text: "not shown here" }));
+		const names = el("span", { class: "sf-tm-regionname" }, el("span", { class: "sf-tm-regionid", text: REGION_LABELS[region.id] }), region.shown ? null : el("span", { class: "sf-tm-notshown sf-muted", text: "not shown here" }));
 		const row = el("div", { class: `sf-tm-colour${region.shown ? "" : " is-muted"}` }, names, input, swatch, ratio);
 		return row;
 	};
 	const colourBlocks: HTMLElement[] = [];
 	for (const section of REGION_SECTIONS) {
-		colourBlocks.push(el("div", { class: "sf-tm-groupname sf-muted", text: settingLabel(section) }));
+		colourBlocks.push(el("div", { class: "sf-tm-groupname sf-muted", text: SECTION_LABELS[section] }));
 		for (const region of REGIONS.filter((r) => r.section === section)) colourBlocks.push(colourRow(region));
 		if (section === "NOTICES") colourBlocks.push(el("div", { class: "sf-tm-sample" }, button({ label: "Show sample notices", tooltip: "Raise one sample notice of each kind, in their real place", onClick: () => actions.showSampleNotices() })));
 	}
 
-	const section = (title: string, rows: HTMLElement[], open: boolean): HTMLElement => {
-		const d = el("details", { class: "sf-tm-section" }, el("summary", { class: "sf-small-heading", text: settingLabel(title) }), el("div", { class: "sf-tm-sectionbody" }, ...rows));
-		d.open = open;
-		return d;
-	};
-	const body = el("div", { class: "sf-tm-body sf-scroll" }, section("Fonts", fonts, true), section("Text styles", styles, false), section("Colours", colourBlocks, false));
-	root.append(top, body);
+	// ---- the two tabs (decision 191): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do.
+	const TABS = [
+		{ id: "text styles", icon: "keyboard" as const, rows: [...fonts, ...styles] },
+		{ id: "colours", icon: "dashboard" as const, rows: colourBlocks },
+	];
+	let tab = 0;
+	const tabRow = el("div", { class: "sf-settings-subtabs sf-tm-tabs", attrs: { role: "tablist", "aria-label": "Theme mode sections" } });
+	const panel = el("div", { class: "sf-tm-body sf-scroll", attrs: { id: "sf-tm-panel", role: "tabpanel" } });
+	const tabButtons = TABS.map((t, i) =>
+		el("button", {
+			class: "sf-settings-subtab sf-tm-tab",
+			dataset: { tab: t.id },
+			attrs: { type: "button", role: "tab", "aria-controls": "sf-tm-panel", "aria-label": settingLabel(t.id) },
+			on: {
+				click: () => show(i),
+				keydown: (e) => {
+					const next = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+					if (!next) return;
+					e.preventDefault();
+					show((i + next + TABS.length) % TABS.length);
+					tabButtons[tab].focus();
+				},
+			},
+		}, navIcon(t.icon, "18px"), el("span", { text: settingLabel(t.id) })),
+	);
+	function show(i: number): void {
+		tab = i;
+		tabButtons.forEach((b, j) => {
+			b.classList.toggle("is-active", j === i);
+			b.setAttribute("aria-selected", String(j === i));
+			b.tabIndex = j === i ? 0 : -1;
+		});
+		panel.setAttribute("aria-label", settingLabel(TABS[i].id));
+		panel.replaceChildren(...TABS[i].rows);
+		panel.scrollTop = 0;
+	}
+	tabRow.append(...tabButtons);
+	const body = panel;
+	show(0);
+	root.append(top, tabRow, body);
 
 	function doReset(): void {
 		state.reset();
