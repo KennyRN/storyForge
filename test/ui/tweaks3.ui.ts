@@ -30,44 +30,6 @@ const history = async (page: Page) => {
 const size = (page: Page) => page.evaluate(() => { const r = document.querySelector(".sf-history")!.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
 
 test.describe("§1.1 and §1.2 Settings", () => {
-	test("Body bold sits directly beneath Body, and every label and group heading is lowercase", async ({ page }) => {
-		await openWith(page);
-		await openSettingsDialog(page);
-		const dlg = page.getByRole("dialog");
-		expect(await dlg.locator(".sf-settings-tabs").getByRole("tab").allInnerTexts()).toEqual(["general", "appearance", "writing", "sessions", "backups"]); // the left-hand list too
-		const subs: Record<string, string[]> = { general: ["general", "sidebar widths"], appearance: ["interface", "library mode", "storytelling mode", "writing"], writing: [], sessions: [], backups: [] };
-		for (const [pg, list] of Object.entries(subs)) {
-			await dlg.locator(".sf-settings-tabs").getByRole("tab", { name: pg, exact: true }).click();
-			for (const s of list.length ? list : [""]) {
-				if (s) await dlg.locator(".sf-settings-subtabs").getByRole("tab", { name: s, exact: true }).click();
-				const options = await dlg.evaluate((d) => [...(d.querySelector('[role="tabpanel"]') ?? d).querySelectorAll("select option")].map((o) => o.textContent ?? ""));
-				for (const o of options.filter((x) => !/^(SN Pro|Aleo|Atkinson Hyperlegible Next|Courier Prime|Fraunces|Sofia Sans( Semi Condensed| Condensed)?)$/.test(x))) expect(o, `${pg}/${s} option: ${o}`).toBe(o.replace(/\b(?!PoV\b|Everforest\b|Tabler\b|SN Pro\b|Aleo\b|Fraunces\b|Atkinson Hyperlegible Next\b|Courier Prime\b|Sofia Sans\b|Semi Condensed\b|Condensed\b)([A-Z])/g, (c) => c.toLowerCase()));
-				const labels = await dlg.evaluate((d) => {
-					const panel = d.querySelector('[role="tabpanel"]') ?? d;
-					const text = [...panel.querySelectorAll(".sf-setting-label, .sf-grid-name")].map((e) => (e.textContent ?? "").trim());
-					const aria = [...panel.querySelectorAll("section.sf-settings-section, [role='radiogroup'], select, input[type='checkbox'], input[type='number']")].map((e) => e.getAttribute("aria-label") ?? "");
-					return [...text, ...aria].filter(Boolean);
-				});
-				for (const l of labels) expect(l, `${pg}/${s}: ${l}`).toBe(l.replace(/\b(?!PoV\b|Everforest\b|Tabler\b|SN Pro\b|Aleo\b|Fraunces\b|Atkinson Hyperlegible Next\b|Courier Prime\b|Sofia Sans\b)([A-Z])/g, (c) => c.toLowerCase()));
-			}
-		}
-		await dlg.locator(".sf-settings-tabs").getByRole("tab", { name: "appearance", exact: true }).click();
-		await dlg.locator(".sf-settings-subtabs").getByRole("tab", { name: "interface", exact: true }).click();
-		const names = await dlg.locator(".sf-grid-name").allTextContents();
-		expect(names.indexOf("body bold")).toBe(names.indexOf("body") + 1);
-		// Body bold's weight select is in the weight column, directly under Body's; its font column is empty (it follows the Interface font)
-		const x = async (label: string) => (await dlg.getByLabel(label, { exact: true }).boundingBox())!;
-		const bodyWeight = await x("body weight");
-		const boldWeight = await x("body bold weight");
-		expect(Math.abs(bodyWeight.x - boldWeight.x)).toBeLessThan(1);
-		expect(boldWeight.y).toBeGreaterThan(bodyWeight.y);
-		await expect(dlg.getByLabel("body bold font", { exact: true })).toHaveCount(0);
-		expect(await dlg.getByLabel("body bold weight", { exact: true }).locator("option").first().innerText()).toMatch(/^[a-z]/); // the choices are lowercase too
-		await dlg.locator(".sf-settings-subtabs").getByRole("tab", { name: "writing", exact: true }).click();
-		for (const l of ["selection colour", "bold colour", "italic colour", "bold italic colour"]) await expect(dlg.getByRole("radiogroup", { name: l, exact: true })).toBeVisible();
-		await dlg.locator(".sf-settings-subtabs").getByRole("tab", { name: "storytelling mode", exact: true }).click();
-		await expect(dlg.locator(".sf-grid-name", { hasText: "chapter length bar" })).toBeVisible();
-	});
 });
 
 test.describe("§1.3 the word count modal", () => {

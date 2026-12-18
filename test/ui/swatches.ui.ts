@@ -23,7 +23,7 @@ test.describe("a swatch that can't be chosen (decision 159)", () => {
 			expect(s).toEqual({ opacity: "0.6", content: "none" });
 		}
 		await dialog.getByRole("tab", { name: "appearance", exact: true }).click();
-		await dialog.locator(".sf-settings-subtabs").getByRole("tab", { name: "library mode", exact: true }).click();
+		await dialog.locator(".sf-settings-subtabs").getByRole("tab", { name: "data and overviews", exact: true }).click();
 		const colour = dialog.getByRole("radiogroup", { name: "rail colour", exact: true }).getByRole("radio").first();
 		await expect(colour).toBeDisabled();
 		const m = await colour.evaluate((e) => { const a = getComputedStyle(e, "::after"); const probe = document.createElement("i"); probe.style.color = "var(--purpose-raised-bg)"; document.body.append(probe); const bg = getComputedStyle(probe).color; probe.remove(); return { opacity: getComputedStyle(e).opacity, image: a.backgroundImage, bg, label: e.getAttribute("aria-label"), title: e.getAttribute("title") }; });
@@ -41,7 +41,7 @@ test.describe("a swatch that can't be chosen (decision 159)", () => {
 		await openSettingsDialog(page);
 		const dialog = page.getByRole("dialog");
 		await dialog.getByRole("tab", { name: "appearance", exact: true }).click();
-		await dialog.locator(".sf-settings-subtabs").getByRole("tab", { name: "library mode", exact: true }).click();
+		await dialog.locator(".sf-settings-subtabs").getByRole("tab", { name: "data and overviews", exact: true }).click();
 		for (const swatch of await dialog.locator(".sf-swatch").all()) {
 			await expect(swatch).toBeEnabled();
 			expect(await swatch.evaluate((e) => getComputedStyle(e, "::after").content)).toBe("none");

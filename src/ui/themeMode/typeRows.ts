@@ -1,3 +1,4 @@
+import { DEFAULT_PROJECT_SETTINGS } from "../../app/settings";
 import { APPEARANCE_BASE_PX, APPEARANCE_PARTS, APPEARANCE_SIZE_RANGE, APPEARANCE_SIZE_STEP, appearanceKey, typeKey, type AppearancePart, type ProjectSettings } from "../../app/settings";
 import { FAMILY_INFO, nearestWeight, type FontFamily } from "../../core/fontFamilies";
 import { FOLLOW, TYPE_STYLES, resolvedFont, styleOf, type StyleFont, type TypeStyleId } from "../../core/typeStyles";
@@ -157,14 +158,14 @@ export function parseThemeText(text: string, fallbackName: string, base: Project
 		const keys = rowKeys(row);
 		if (row.kind === "part") {
 			const baseFam = bases.interface;
-			settings[keys[0]] = f === baseFam ? FOLLOW : f;
+			settings[keys[0]] = f === baseFam && DEFAULT_PROJECT_SETTINGS[keys[0]] === FOLLOW ? FOLLOW : f;
 			settings[keys[1]] = Number(m[2]);
 			settings[keys[2]] = +(Number(m[3]) / APPEARANCE_BASE_PX).toFixed(4);
 		} else if (row.weightOnly) {
 			settings[keys[0]] = Number(m[2]);
 		} else {
 			const baseFam = bases[row.group];
-			settings[keys[0]] = f === baseFam ? FOLLOW : f;
+			settings[keys[0]] = f === baseFam && DEFAULT_PROJECT_SETTINGS[keys[0]] === FOLLOW ? FOLLOW : f; // the file names the resolved family: it reads as "follow" only where follow is that style's default
 			settings[keys[1]] = Number(m[2]);
 			settings[keys[2]] = Number(m[3]);
 		}

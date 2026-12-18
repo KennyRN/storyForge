@@ -56,3 +56,12 @@ export const DOC_END = chromium ? "Control+End" : "Meta+ArrowDown";
 export const LINE_START = chromium ? "Home" : "Meta+ArrowLeft";
 export const SELECT_WORD_RIGHT = chromium ? "Control+Shift+ArrowRight" : "Shift+Alt+ArrowRight";
 export const WORD_RIGHT = chromium ? "Control+ArrowRight" : "Alt+ArrowRight";
+
+/** Sets project.md's settings the way an outside change does (Fix 6): the file changes and the window is told. Settings that had a Settings control before decision 198 are seeded this way in tests now. */
+export async function seedProjectMd(page: Page, frontmatter: string): Promise<void> {
+	const path = "_backstage/storyforge/project.md";
+	await page.evaluate((a) => window.__preview.touch(a[0], `---\nformat-version: 1\n${a[1]}\n---\n`), [path, frontmatter]);
+	await page.evaluate((p) => window.__preview.emit("watch-batch", { paths: [p], rescan: false }), path);
+	await page.waitForTimeout(300);
+}
+

@@ -75,26 +75,6 @@ test.describe("the selection", () => {
 		expect(await line.evaluate((e) => getComputedStyle(e, "::selection").backgroundColor)).toBe(BLUE);
 	});
 
-	test("each choice applies with focus in every surface; an unknown or excluded value draws blue", async ({ page }) => {
-		await openProject(page);
-		const choices: Record<string, string> = { plum: PLUM, green: "rgb(72, 88, 78)", yellow: "rgb(85, 84, 74)", grey: "rgb(77, 89, 96)" };
-		const sel = page.locator(".sf-slot--centre .cm-selectionBackground");
-		await page.locator(".sf-slot--centre .cm-content").click();
-		for (const [name, rgb] of Object.entries(choices)) {
-			await outside(page, `---\nformat-version: 1\nselection-colour: ${name}\n---\n`);
-			await expect(page.locator("html")).toHaveAttribute("data-selection-colour", name);
-			await page.locator(".sf-slot--centre .cm-content").click();
-			await page.keyboard.press("ControlOrMeta+a");
-			await expect.poll(() => bg(sel)).toBe(rgb);
-		}
-		for (const bad of ["red", "orange", "text"]) {
-			await outside(page, `---\nformat-version: 1\nselection-colour: ${bad}\n---\n`);
-			await page.locator(".sf-slot--centre .cm-content").click();
-			await page.keyboard.press("ControlOrMeta+a");
-			await expect.poll(() => bg(sel)).toBe(BLUE);
-		}
-	});
-
 	test("page text and text boxes take the chosen colour through ::selection, and with the window not active it is bg2", async ({ page }) => {
 		await openProject(page);
 		const selectionOf = () => page.evaluate(() => getComputedStyle(document.querySelector(".sf-nav-lead") ?? document.body, "::selection").backgroundColor);
@@ -128,38 +108,6 @@ test.describe("find matches", () => {
 		expect(await current.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
 		expect(await current.evaluate((e) => getComputedStyle(e).outlineColor)).toBe("rgb(230, 152, 117)"); // orange
 		expect(await bg(others)).not.toBe(BLUE);
-	});
-});
-
-test.describe("Settings ▸ Appearance ▸ Text colours", () => {
-	test("five rows with a sample line; a choice is written as a role name and applied at once", async ({ page }) => {
-		await openProject(page);
-		await openSettingsDialog(page);
-		const d = page.getByRole("dialog");
-		await d.getByRole("tab", { name: "appearance", exact: true }).click();
-		await d.locator(".sf-settings-subtabs").getByRole("tab", { name: "writing", exact: true }).click();
-		const group = d.locator('section[aria-label="text colours"]');
-		await expect(group.getByRole("group", { name: "Sample of the text colours" })).toBeVisible();
-		for (const name of ["selection colour", "bold colour", "italic colour", "bold italic colour"]) await expect(group.getByRole("radiogroup", { name, exact: true })).toBeVisible();
-		// names its group first (decision 117): the Codex and data groups have swatches of the same names
-		await group.getByRole("radiogroup", { name: "selection colour", exact: true }).getByRole("radio", { name: "Green" }).click();
-		await expect.poll(() => page.evaluate((p) => window.__preview.read(p).catch(() => ""), SETTINGS)).toContain("selection-colour: green");
-		await expect(page.locator("html")).toHaveAttribute("data-selection-colour", "green");
-		await group.getByRole("radiogroup", { name: "bold colour", exact: true }).getByRole("radio", { name: "Aqua" }).click();
-		await expect(page.locator("html")).toHaveAttribute("data-bold-colour", "aqua");
-		expect(await page.evaluate((p) => window.__preview.read(p), SETTINGS)).toContain("bold-colour: aqua");
-		// the choices of each row: red and green are never offered
-		const names = async (n: string) => group.getByRole("radiogroup", { name: n, exact: true }).getByRole("radio").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-		expect(await names("selection colour")).toEqual(["Plum", "Blue", "Green", "Yellow", "Grey"]);
-		// unnamed squares: no visible name, the name kept for the screen reader and as a tooltip; the chosen one has a ring
-		const swatch = group.getByRole("radiogroup", { name: "italic colour", exact: true }).getByRole("radio", { name: "Text colour" });
-		expect(((await swatch.textContent()) ?? "").trim()).toBe("");
-		await expect(swatch).toHaveAttribute("title", "Text colour");
-		expect(await swatch.evaluate((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height])).toEqual([24, 24]);
-		await group.getByRole("radiogroup", { name: "italic colour", exact: true }).getByRole("radio", { name: "Orange" }).click(); // the default: nothing to write
-		const chosen = group.getByRole("radiogroup", { name: "italic colour", exact: true }).getByRole("radio", { checked: true });
-		await expect.poll(() => chosen.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid"); // waits for the focus ring to be drawn after the click (decision 108)
-		expect(await names("italic colour")).toEqual(["Text colour", "Yellow", "Aqua", "Blue", "Orange", "Purple"]);
 	});
 });
 

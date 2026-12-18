@@ -30,43 +30,12 @@ test("Settings opens on General's first sub-page; General has general and sideba
 	await expect(sub(page, "general")).toHaveAttribute("aria-selected", "true");
 });
 
-test("each Appearance style is one row of three columns aligned to the top: name, options (font and weight on one line, the size, the colours) and the preview", async ({ page }) => {
-	await openProject(page);
-	await openSettingsDialog(page);
-	await dialog(page).getByRole("tab", { name: "appearance", exact: true }).click();
-	const y = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!;
-	const d = dialog(page);
-	const name = d.locator(".sf-grid-name", { hasText: /^small heading$/ });
-	const options = d.getByLabel("small heading font", { exact: true }).locator("xpath=ancestor::div[contains(@class,'sf-grid-options')]");
-	const prev = d.getByRole("img", { name: "Sample of the small heading style" });
-	const [n, o, p] = [await y(name), await y(options), await y(prev)];
-	expect(Math.abs(n.y - o.y)).toBeLessThan(10); // the name's text sits beside the first line of the options
-	expect(Math.abs(p.y - o.y)).toBeLessThan(10);
-	expect(p.x).toBeGreaterThan(o.x + o.width - 1); // the preview beside the whole stack
-	const font = await y(d.getByLabel("small heading font", { exact: true }));
-	const weight = await y(d.getByLabel("small heading weight", { exact: true }));
-	const size = await y(d.getByLabel("small heading size (px)", { exact: true }));
-	const swatches = await y(d.getByRole("radiogroup", { name: "small heading colour", exact: true }));
-	expect(Math.abs(font.y - weight.y)).toBeLessThan(2); // font and weight on one line
-	expect(size.y).toBeGreaterThan(font.y + font.height - 1);
-	expect(swatches.y).toBeGreaterThan(size.y + size.height - 1);
-	expect(Math.abs(swatches.x - font.x)).toBeLessThan(8);
-	// no row for the dialog heading any more
-	await expect(d.getByLabel("dialog heading font", { exact: true })).toHaveCount(0);
-});
-
 test("the rail has the bar's own corner radius, in the app and in the preview", async ({ page }) => {
 	await openProject(page);
 	await flipFace(page);
 	await page.getByRole("tab", { name: "novel" }).click();
 	const radii = await page.locator(".sf-bar--chapter").first().evaluate((b) => [getComputedStyle(b.querySelector(".sf-bar-fill")!).borderTopLeftRadius, getComputedStyle(b.querySelector(".sf-bar-frame")!).borderTopLeftRadius]);
 	expect(radii[1]).toBe(radii[0]);
-	await openSettingsDialog(page);
-	await dialog(page).getByRole("tab", { name: "appearance", exact: true }).click();
-	await sub(page, "library mode").click();
-	const demo = dialog(page).getByRole("img", { name: "Sample of the data bar style" });
-	const dr = await demo.evaluate((e) => [getComputedStyle(e.querySelector(".sf-bar-demo-fill")!).borderTopLeftRadius, getComputedStyle(e.querySelector(".sf-bar-demo-rail")!).borderTopLeftRadius]);
-	expect(dr[1]).toBe(dr[0]);
 });
 
 test("the novel tab's plot note, synopsis and read-only chapter text draw no focus ring; the series description keeps its own", async ({ page }) => {
@@ -109,7 +78,7 @@ test("Settings' left-hand list has Kenny's icons (Backups: the Back Up shield) b
 test("no page of Settings has a header inside it, and Writing has four sub-pages", async ({ page }) => {
 	await openProject(page);
 	await openSettingsDialog(page);
-	const subs: Record<string, string[]> = { General: ["general", "sidebar widths"], Appearance: ["interface", "library mode", "storytelling mode", "writing"], Writing: ["typing behaviours", "names", "shortcodes", "special characters"], Sessions: [], Backups: [] };
+	const subs: Record<string, string[]> = { General: ["general", "sidebar widths"], Appearance: ["data and overviews"], Palettes: [], Writing: ["typing behaviours", "names", "shortcodes", "special characters"], Sessions: [], Backups: [] };
 	for (const [top, list] of Object.entries(subs)) {
 		await dialog(page).locator(".sf-settings-tabs").getByRole("tab", { name: top.toLowerCase(), exact: true }).click();
 		if (top === "Writing") expect(await dialog(page).locator(".sf-settings-subtabs").getByRole("tab").allInnerTexts()).toEqual(list);

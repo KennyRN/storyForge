@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { SHIFT_TAB, TAB, flipFace, openPreview, openSettingsDialog } from "./helpers";
+import { SHIFT_TAB, TAB, flipFace, openPreview, openSettingsDialog, seedProjectMd } from "./helpers";
 
 // Brief 11, commit 4: the Codex list refined (docs/look-2.md, decisions 62 and 65), on both sides. The fixture's Codex: Cast
 // (Jane, Sam), Places (a folder that is also the note Harbour, and whose own order also lists Harbour), Windows, and others.
@@ -124,37 +124,25 @@ const resolved = (page: Page, token: string) => page.evaluate((t) => { const d =
 const read = (page: Page, p: string): Promise<string | null> => page.evaluate((x) => window.__preview.read(x).catch(() => null), p);
 
 test.describe("the Codex colour setting", () => {
-	test("each choice recolours the whole list on both sides at once, and is written to project.md only when changed", async ({ page }) => {
+	test("each choice recolours the whole list on both sides at once (the stored key is read; nothing is written by the app)", async ({ page }) => {
 		await openProject(page);
 		expect(await read(page, PROJECT)).toBeNull(); // opening writes nothing
-		const setting = (choice: string) => page.getByRole("radiogroup", { name: "codex colour" }).getByRole("radio", { name: new RegExp(`^${choice}$`, "i") });
-		const openSettings = async () => { await openSettingsDialog(page); await page.getByRole("dialog").getByRole("tab", { name: "appearance", exact: true }).click(); await page.getByRole("dialog").getByRole("tab", { name: "storytelling mode", exact: true }).click(); await expect(page.getByRole("radiogroup", { name: "codex colour" })).toBeVisible(); };
-		await openSettings();
-		await expect(setting("Text")).toHaveAttribute("aria-checked", "true");
+		let last = "";
 		for (const choice of ["yellow", "green", "aqua", "blue", "purple", "orange", "grey"]) {
-			await setting(choice).click();
-			await expect(setting(choice)).toHaveAttribute("aria-checked", "true");
+			last = `---\nformat-version: 1\ncodex-colour: ${choice}\n---\n`;
+			await seedProjectMd(page, `codex-colour: ${choice}`); // the Codex colour was a Settings swatch until decision 198; it is a stored key still
 			const want = await resolved(page, tokens[choice]);
-			// the storytelling list, then (after closing the dialog and flipping) the library list: both read the same page colour
-			expect(await tree(page).evaluate((e) => getComputedStyle(e).color)).toBe(want);
+			await expect.poll(() => tree(page).evaluate((e) => getComputedStyle(e).color)).toBe(want);
 			expect(await tree(page).locator(".sf-codex-name").first().evaluate((e) => getComputedStyle(e).color)).toBe(want);
 			expect(await tree(page).locator("svg").first().evaluate((e) => getComputedStyle(e).color)).toBe(want);
-			await expect.poll(() => page.getByRole("button", { name: "New folder" }).evaluate((e) => getComputedStyle(e).color)).toBe(rests[choice]); // at rest (after its colour transition); the Codex colour on hover
-			await expect.poll(() => read(page, PROJECT)).toContain(`codex-colour: ${choice}`);
+			await expect.poll(() => page.getByRole("button", { name: "New folder" }).evaluate((e) => getComputedStyle(e).color)).toBe(rests[choice]); // at rest (after its colour transition)
 		}
-		// grey is chosen: the library side's list wears it too
-		await page.getByRole("button", { name: "Done" }).click();
+		expect(await read(page, PROJECT)).toBe(last); // only what the test itself wrote
 		await flipFace(page);
 		await page.getByRole("tab", { name: "codex" }).click();
 		const grey = await resolved(page, tokens.grey);
-		expect(await tree(page).evaluate((e) => getComputedStyle(e).color)).toBe(grey);
+		expect(await tree(page).evaluate((e) => getComputedStyle(e).color)).toBe(grey); // the library side's list wears it too
 		expect(await tree(page).locator("svg").first().evaluate((e) => getComputedStyle(e).color)).toBe(grey);
-		await expect.poll(() => page.getByRole("button", { name: "New folder" }).evaluate((e) => getComputedStyle(e).color)).toBe(rests.grey);
-		// and back to the default
-		await openSettings();
-		await setting("Text").click();
-		await expect.poll(() => read(page, PROJECT)).toContain("codex-colour: text");
-		expect(await tree(page).evaluate((e) => getComputedStyle(e).color)).toBe(await resolved(page, tokens.text));
 	});
 
 	test("an unknown value falls back to the default and the file is not rewritten", async ({ page }) => {
@@ -173,9 +161,7 @@ test.describe("the Codex colour setting", () => {
 test.describe("decision 67", () => {
 	test("the keyboard focus ring stays visible on a highlighted row with green chosen: it is not the highlight's colour", async ({ page }) => {
 		await openProject(page);
-		await openSettingsDialog(page); await page.getByRole("dialog").getByRole("tab", { name: "appearance", exact: true }).click(); await page.getByRole("dialog").getByRole("tab", { name: "storytelling mode", exact: true }).click();
-		await page.getByRole("radiogroup", { name: "codex colour", exact: true }).getByRole("radio", { name: /^Green$/ }).click(); // names its group first (decision 117): the Selection colour group has a Green too
-		await page.getByRole("button", { name: "Done" }).click();
+		await seedProjectMd(page, "codex-colour: green");
 		await row(page, "Sam").click(); // selected: highlighted
 		await expect(page.locator(".sf-slot--lore .cm-content")).toBeFocused(); // the note has opened and taken its focus; only then is the row focused
 		await row(page, "Sam").focus();

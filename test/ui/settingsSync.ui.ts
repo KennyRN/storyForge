@@ -61,16 +61,15 @@ test("changing a setting that was changed elsewhere says so, quietly, and keeps 
 	await openSettingsDialog(page);
 	const dialog = page.getByRole("dialog");
 	await dialog.getByRole("tab", { name: "appearance", exact: true }).click();
-	await dialog.getByRole("tab", { name: "storytelling mode", exact: true }).click();
-	await outside(page, "---\nformat-version: 1\ncodex-colour: green\nstory-kind: standalone\n---\n");
-	// names its group first (decision 117): the Selection colour group has a Green too
-	await expect(dialog.getByRole("radiogroup", { name: "codex colour", exact: true }).getByRole("radio", { name: "Green", exact: true })).toBeChecked();
+	await dialog.getByRole("tab", { name: "data and overviews", exact: true }).click();
+	await outside(page, "---\nformat-version: 1\ndata-colour: aqua\nstory-kind: standalone\n---\n");
+	await expect(dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "Aqua", exact: true })).toBeChecked();
 	// Elsewhere again, before the window has heard (no batch emitted): the window still holds green.
-	await page.evaluate((p) => window.__preview.touch(p, "---\nformat-version: 1\ncodex-colour: blue\nstory-kind: series\n---\n"), SETTINGS);
-	await dialog.getByRole("radiogroup", { name: "codex colour" }).getByRole("radio", { name: "Yellow", exact: true }).click();
-	await expect(page.getByRole("status").filter({ hasText: "elsewhere" })).toContainText("Changed “Codex colour” to yellow. It had been changed to blue elsewhere; that change is replaced.");
+	await page.evaluate((p) => window.__preview.touch(p, "---\nformat-version: 1\ndata-colour: purple\nstory-kind: series\n---\n"), SETTINGS);
+	await dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "Yellow", exact: true }).click();
+	await expect(page.getByRole("status").filter({ hasText: "elsewhere" })).toContainText("Changed “Data colour” to yellow. It had been changed to purple elsewhere; that change is replaced.");
 	const disk = (await onDisk(page))!;
-	expect(disk).toContain("codex-colour: yellow");
+	expect(disk).toContain("data-colour: yellow");
 	expect(disk).toContain("story-kind: series"); // the other outside change is kept
 });
 

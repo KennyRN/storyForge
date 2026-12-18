@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { flipFace, openPreview, openSettingsDialog } from "./helpers";
+import { flipFace, openPreview, openSettingsDialog, seedProjectMd } from "./helpers";
 
 // Brief 13, commit 5 (decision 84): the Codex list's spacing on the storytelling side. The library side's codex tab is unchanged.
 
@@ -10,12 +10,8 @@ async function openProject(page: Page): Promise<void> {
 	await page.waitForTimeout(500);
 }
 const setCodexSize = async (page: Page, rem: string) => {
-	await openSettingsDialog(page);
-	await page.getByRole("dialog").getByRole("tab", { name: "appearance", exact: true }).click();
-	await page.getByRole("dialog").getByRole("tab", { name: "storytelling mode", exact: true }).click();
-	await page.getByRole("dialog").getByLabel("codex list size (rem)").fill(rem);
-	await expect.poll(() => page.evaluate(() => window.__preview.read("_backstage/storyforge/project.md").catch(() => ""))).toContain("appearance-codex-size");
-	await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+	await seedProjectMd(page, `appearance-codex-size: ${rem}`); // the size was a Settings control until decision 198; it is a stored key still
+	await expect.poll(() => page.locator(".sf-codex-tree").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeCloseTo(16 * Number(rem), 0);
 };
 /** Measures the first folder (Cast, with Jane and Sam inside), the folder-and-location row (Harbour), and a plain note. */
 const measure = (page: Page) =>
