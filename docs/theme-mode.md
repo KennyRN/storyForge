@@ -258,3 +258,20 @@ Names used exactly as written, in Appendix A's sections and order. "Rows" is wha
 - **The chapter length bar's rail follows `sur-editor-bg`**, with no new region.
 - **Notices:** a "Show sample notices" button in the controls card's notices section raises one notice of each kind through the real notice component, in its real place and stack. Each is marked as a sample (in its text and to the screen reader), dismissable, cleared on leaving; real notices still appear as normal. With the button the `ntc-` rows count as shown.
 - **Mock-ups** in `docs/theme-mode-mockups/` (2x PNGs over a screenshot of the real storytelling side in the preview, `_base-storytelling.png`; only the new parts drawn): `1-no-note.png`, `2-split-note-open.png` (intended 40 / 60; the picture's is about 37 / 63), `3-sections-open.png`, `4-leaving-dialog.png`. **They are quick static mock-ups, not the real components:** the colour rows show a few regions only (all of them are in §17), the note's text is a placeholder, and the right panel is 262 px wide because the preview window is 1280 px (the app's own minimum is 288 px).
+
+## 19. The stats, and the picker and clipboard try-out (decision 187)
+
+**The stats panel can take its figures from a model it is given, with no change to `faces/stats.ts`.** Read from the code, not tried:
+- Everything it reads comes through the model: `getBookWordStats(project, book)` (the `wordcount.md` history, from the project's index, plus the live chapter totals), `sessionContext(model)` (`readSessions(project)`, from the index, and `running.settings.values`), `project.wordCount(path)`, `running.sessions?.live()` (optional chaining: absent means no session and "0m"), `running.settings.values.showSessionReadout`, and `model.nav`.
+- So a sandbox `AppModel` whose `running` holds the sample project (with a `wordcount.md` history and session files in it) and settings values, and **no `sessions` recorder**, feeds it as it is.
+- **Things the sandbox model needs, none a change to the stats panel:**
+  1. **`setStatsCount` and `persistSoon`:** `setStatsCount` calls `persistSoon()`, which writes the machine settings. The sandbox model overrides `persistSoon` to do nothing (in-memory), so cycling the count writes nothing.
+  2. **Dates:** today's and the week's figures use the real clock (`todayISOInEngland()`), so the sample history is generated relative to the day the mode is entered, or "today" would read 0.
+  3. **The history button** calls `openHistoryDialog(model)`, which reads the same sample data, so it should open as it is. It would show the specimen's own numbers.
+- **Unverified until built:** that `readSessions` finds session files placed in the in-memory project, and the `sessions` path format.
+
+**The picker and clipboard try-out: not done.**
+- I built a throwaway try-out for this Mac's architecture only (a debug build, uncommitted, on a scratch branch, with a small probe: a colour input, a copy button, and a status line). It was never committed. The probe is saved outside the repository.
+- **The screen is locked** (`CGSSessionScreenIsLocked` is true), so the window never appeared and nothing could be driven. A locked screen is refused and never worked around, so I stopped.
+- **Clean-up:** I ended the test copy, which was the only storyForge running (yours was quit), and removed its temporary home. No `caffeinate` of mine remains. The one sleep assertion left is `powerd`'s own. The scratch branch is deleted. **The try-out build is left in the (untracked) build folder** so a retry needs no rebuild; I'll delete it when the check is done.
+- **The Windows runner check: not done.** It would need a throwaway workflow that builds a probe and then something that clicks in WebView2, and nothing in the repository can drive WebView2's colour picker or clipboard. I haven't pushed a workflow for it. What I can say is §11: both are web features that need no Tauri permission. **Kenny's Windows friend could press a probe button, if wanted.**
