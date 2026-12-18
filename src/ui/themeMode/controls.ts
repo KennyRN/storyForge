@@ -6,7 +6,9 @@ import { openDialog } from "../kit/dialog";
 import { el } from "../kit/dom";
 import { attachTooltip } from "../kit/tooltip";
 import { settingLabel } from "../screens/settingNames";
-import { navIcon } from "../kit/navIcons";
+import { ICON_PAINT_BRUSH_FILLED, ICON_TEXT_STYLE } from "../../core/icons";
+import { customIcon } from "../kit/customIcon";
+import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
 import { REGIONS, REGION_LABELS, REGION_SECTIONS, SECTION_LABELS, contrastFlag, contrastRatio, parseHex, type Region } from "./regions";
 import type { SandboxState } from "./sandboxState";
 import { TYPE_ROWS, resolveRow, type TypeRow } from "./typeRows";
@@ -24,6 +26,21 @@ export interface ControlsActions {
 	changed(what: "type" | "colour"): void;
 	showSampleNotices(): void;
 }
+
+/** A colour chip: the app's rounded-box shape (the special-characters button's own path), filled with the region's colour and edged in the border colour so a dark chip shows on the card. */
+function chip(hex: string): SVGElement {
+	const ns = "http://www.w3.org/2000/svg";
+	const svg = document.createElementNS(ns, "svg");
+	svg.setAttribute("viewBox", "0 0 24 24");
+	svg.setAttribute("aria-hidden", "true");
+	svg.classList.add("sf-tm-swatch");
+	const path = document.createElementNS(ns, "path");
+	path.setAttribute("d", SQUARE_ROUNDED_PATH);
+	svg.append(path);
+	paintChip(svg, hex);
+	return svg;
+}
+const paintChip = (svg: Element, hex: string): void => void ((svg.firstElementChild as SVGElement).style.fill = `#${hex}`);
 
 const ratioText = (r: number): string => `${(Math.floor(r * 10) / 10).toFixed(1)}:1`;
 
@@ -149,7 +166,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	const styles = TYPE_ROWS.filter((r) => r.kind !== "base").map(typeRow);
 
 	// ---- colours
-	const colourRows = new Map<string, { input: HTMLInputElement; swatch: HTMLElement; ratio: HTMLElement; region: Region }>();
+	const colourRows = new Map<string, { input: HTMLInputElement; swatch: Element; ratio: HTMLElement; region: Region }>();
 	const refreshRatios = (): void => {
 		for (const { ratio, region } of colourRows.values()) {
 			if (!region.contrast) continue;
@@ -162,15 +179,14 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	const colourRow = (region: Region): HTMLElement => {
 		const input = el("input", { class: "sf-field sf-tm-hex", attrs: { type: "text", "aria-label": `${REGION_LABELS[region.id]} colour`, title: region.id, spellcheck: "false", maxlength: "7" } });
 		input.value = state.colours[region.id];
-		const swatch = el("span", { class: "sf-tm-swatch", attrs: { "aria-hidden": "true" } });
-		swatch.style.background = `#${state.colours[region.id]}`;
+		const swatch = chip(state.colours[region.id]);
 		const ratio = el("span", { class: "sf-tm-ratio" });
 		input.addEventListener("input", () => {
 			const hex = parseHex(input.value);
 			if (!hex) return void input.setAttribute("aria-invalid", "true"); // the specimen keeps the last good colour
 			input.removeAttribute("aria-invalid");
 			state.colours[region.id] = hex;
-			swatch.style.background = `#${hex}`;
+			paintChip(swatch, hex);
 			actions.changed("colour");
 			refreshRatios();
 		});
@@ -187,15 +203,15 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	};
 	const colourBlocks: HTMLElement[] = [];
 	for (const section of REGION_SECTIONS) {
-		colourBlocks.push(el("div", { class: "sf-tm-groupname sf-muted", text: SECTION_LABELS[section] }));
+		colourBlocks.push(el("div", { class: "sf-tm-groupname", text: SECTION_LABELS[section] }));
 		for (const region of REGIONS.filter((r) => r.section === section)) colourBlocks.push(colourRow(region));
 		if (section === "NOTICES") colourBlocks.push(el("div", { class: "sf-tm-sample" }, button({ label: "Show sample notices", tooltip: "Raise one sample notice of each kind, in their real place", onClick: () => actions.showSampleNotices() })));
 	}
 
 	// ---- the two tabs (decision 191): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do.
 	const TABS = [
-		{ id: "text styles", icon: "keyboard" as const, rows: [...fonts, ...styles] },
-		{ id: "colours", icon: "dashboard" as const, rows: colourBlocks },
+		{ id: "text styles", icon: ICON_TEXT_STYLE, rows: [...fonts, ...styles] },
+		{ id: "colours", icon: ICON_PAINT_BRUSH_FILLED, rows: colourBlocks },
 	];
 	let tab = 0;
 	const tabRow = el("div", { class: "sf-settings-subtabs sf-tm-tabs", attrs: { role: "tablist", "aria-label": "Theme mode sections" } });
@@ -215,8 +231,9 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 					tabButtons[tab].focus();
 				},
 			},
-		}, navIcon(t.icon, "18px"), el("span", { text: settingLabel(t.id) })),
+		}, customIcon(t.icon, 20)!),
 	);
+	tabButtons.forEach((b, i) => attachTooltip(b, `Show the ${settingLabel(TABS[i].id)}`));
 	function show(i: number): void {
 		tab = i;
 		tabButtons.forEach((b, j) => {
@@ -240,7 +257,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		for (const { input, swatch, region } of colourRows.values()) {
 			input.value = state.colours[region.id];
 			input.removeAttribute("aria-invalid");
-			swatch.style.background = `#${state.colours[region.id]}`;
+			paintChip(swatch, state.colours[region.id]);
 		}
 		actions.changed("type");
 		actions.changed("colour");
@@ -255,7 +272,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 			for (const r of rowControls) r.redraw();
 			for (const { input, swatch, region } of colourRows.values()) {
 				input.value = state.colours[region.id];
-				swatch.style.background = `#${state.colours[region.id]}`;
+				paintChip(swatch, state.colours[region.id]);
 			}
 			refreshRatios();
 		},

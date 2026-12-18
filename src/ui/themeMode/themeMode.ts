@@ -2,6 +2,8 @@ import { setSetting, type ProjectSettings } from "../../app/settings";
 import { loadCodexTypesIntoRegistry } from "../../core/tagRegistry";
 import { applyAppearance } from "../appearance";
 import { mountSpecimenEditor, mountReadOnlyEditor, openFind, openFindReplace, undo, redo, type MountedEditor } from "../editor/editor";
+import { claimWriting } from "../editor/lastWriting";
+import { mountCharactersButton } from "../context/charactersButton";
 import { mountChapterLengthBar } from "../faces/chapterLengthBar";
 import { mountStorytellingFace } from "../faces/storytelling";
 import { openDialog } from "../kit/dialog";
@@ -203,6 +205,10 @@ async function enter(real: AppModel): Promise<void> {
 	fill(centre, pane);
 	specimen = mountSpecimenEditor(editorHost, SPECIMEN_CHAPTER_BODY, { typing: () => sandbox.typingOptions(), links: sandbox.codexLinksFor(sample.project.entry(`Codex/Hereward.md`)?.path ?? "Codex/Hereward.md", false) });
 
+	// The special-characters button, in the right panel's bottom row as on the storytelling side: it puts a character into the specimen's editor only.
+	const releaseWriting = claimWriting(specimen.view);
+	const offCharacters = mountCharactersButton(lore.querySelector<HTMLElement>(".sf-context-row")!, sandbox);
+
 	// ---- show: the real window stays mounted underneath, hidden and inert
 	stage.hidden = true;
 	stage.inert = true;
@@ -224,6 +230,8 @@ async function enter(real: AppModel): Promise<void> {
 			offNav();
 			offLength();
 			disposeFace();
+			offCharacters();
+			releaseWriting();
 			note?.destroy();
 			specimen?.destroy();
 			specimen = null;

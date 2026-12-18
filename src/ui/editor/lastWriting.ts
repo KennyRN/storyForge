@@ -17,6 +17,8 @@ export const INSERTION_EVENT = "input.type";
 export type WritingState = { ok: true } | { ok: false; reason: string };
 
 let last: EditorView | null = null;
+/** While the theme mode is open it claims the button for its own specimen editor: no other editor can take the place or be written in (decision 192, 5). */
+let claim: EditorView | null = null;
 /** Before any editor has been focused: the open chapter, if it has one. */
 let fallback: () => EditorView | null = () => null;
 const listeners = new Set<() => void>();
@@ -25,6 +27,7 @@ const notify = (): void => listeners.forEach((l) => l());
 /** Registers an editor as a place the author writes. Nothing to undo: a destroyed editor is simply no longer in the page. */
 export function trackWriting(view: EditorView): void {
 	const here = (): void => {
+		if (claim && view !== claim) return;
 		if (last === view) return;
 		last = view;
 		notify();
@@ -36,9 +39,24 @@ export function trackWriting(view: EditorView): void {
 
 /** An editor was just opened for the author (it is focused if it can be): it is where they are. */
 export function arriveWriting(view: EditorView): void {
+	if (claim) return;
 	if (last === view) return;
 	last = view;
 	notify();
+}
+
+/**
+ * The theme mode takes the button for its specimen editor, and only that one: while it holds the claim the button's target is that view whatever else
+ * is focused or opened, so a character can't reach the hidden real chapter. The returned function gives the button back exactly as it was (the real
+ * place was never touched).
+ */
+export function claimWriting(view: EditorView): () => void {
+	claim = view;
+	notify();
+	return () => {
+		if (claim === view) claim = null;
+		notify();
+	};
 }
 
 export function setWritingFallback(fn: () => EditorView | null): void {
@@ -70,7 +88,7 @@ export const writingTestHooks = import.meta.env.PROD
 
 /** The editor a character would go into now, and whether it can: not covered by an overview, not read-only, not gone. */
 export function writingState(): { view: EditorView | null; state: WritingState } {
-	const view = last ?? fallback();
+	const view = claim ?? last ?? fallback();
 	if (!view) return { view: null, state: { ok: false, reason: "Open a chapter to put a character in." } };
 	if (!view.dom.isConnected) return { view: null, state: { ok: false, reason: "The place you were writing in has closed." } };
 	if (view.dom.closest("[inert]")) return { view, state: { ok: false, reason: "Close the overview to put a character in." } };

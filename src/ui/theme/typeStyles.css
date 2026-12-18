@@ -80,4 +80,8 @@
 	--ap-chapter-weight: 300;
 	--ap-chapter-size: 22px;
 	--ap-chapter-var: normal;
+
+	/* The theme mode's labels are offsets from the Body style they used (decision 192): they scale with it, and no rule names a size. */
+	--ts-tm-label-size: calc(var(--ts-body-size) + 4px);
+	--ts-tm-heading-size: calc(var(--ts-body-size) + 8px);
 }

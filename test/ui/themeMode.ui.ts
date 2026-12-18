@@ -256,8 +256,13 @@ test.describe("the theme mode", () => {
 		await openProject(page);
 		await enter(page);
 		const tabs = controls(page).getByRole("tab");
-		await expect(tabs).toHaveText(["text styles", "colours"]);
-		for (const t of await tabs.all()) await expect(t.locator("svg")).toHaveCount(1);
+		await expect(tabs).toHaveCount(2);
+		await expect(tabs.nth(0)).toHaveAccessibleName("text styles");
+		await expect(tabs.nth(1)).toHaveAccessibleName("colours");
+		for (const t of await tabs.all()) {
+			await expect(t.locator("svg")).toHaveCount(1); // an icon alone
+			expect((await t.innerText()).trim()).toBe(""); // no text
+		}
 		await expect(controls(page).getByRole("tab", { name: "text styles" })).toHaveAttribute("aria-selected", "true");
 		await expect(controls(page).getByRole("tabpanel")).toHaveAccessibleName("text styles");
 		const first = controls(page).getByRole("tabpanel").locator(".sf-tm-row").first();
@@ -303,5 +308,71 @@ test.describe("the theme mode", () => {
 		expect(copied).toContain("### sur-panel-bg\n293136");
 		expect(copied).toContain("### cdx-ring");
 		expect(copied).not.toContain("panel background");
+	});
+
+	test("the tab icons are hover icons: plain and muted at rest, the app's block on hover and when chosen", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const bg = (t: ReturnType<typeof controls>) => t.evaluate((e) => getComputedStyle(e).backgroundColor);
+		const [text, colours] = [controls(page).getByRole("tab", { name: "text styles" }), controls(page).getByRole("tab", { name: "colours" })];
+		const clear = "rgba(0, 0, 0, 0)";
+		expect(await bg(colours as never)).toBe(clear); // not chosen, not hovered: no block
+		expect(await bg(text as never)).not.toBe(clear); // chosen: the block stays
+		await colours.hover();
+		expect(await bg(colours as never)).not.toBe(clear);
+		await page.mouse.move(5, 5);
+		await colours.focus();
+		await page.keyboard.press("Enter");
+		await expect(colours).toHaveAttribute("aria-selected", "true");
+		expect(await bg(text as never)).toBe(clear);
+	});
+
+	test("the labels are the body size plus 4 px, the group headings 4 px more again, bold and in the text colour; the colour chips are the shared rounded box edged in the border colour", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const px = (loc: ReturnType<Page["locator"]>) => loc.first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+		const body = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ts-body-size")));
+		expect(await px(controls(page).locator(".sf-tm-row > .sf-setting-label"))).toBe(body + 4); // "interface font" is the first row
+		await openSection(page, "colours");
+		expect(await px(controls(page).locator(".sf-tm-regionid"))).toBe(body + 4);
+		const heading = controls(page).locator(".sf-tm-groupname").first();
+		expect(await px(heading)).toBe(body + 8);
+		expect(await heading.evaluate((e) => getComputedStyle(e).fontWeight)).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ts-body-bold-weight").trim()));
+		expect(await heading.evaluate((e) => getComputedStyle(e).color)).toBe(await colourOf(page, "text"));
+		// they follow the Body style: a larger body makes both larger
+		await page.evaluate(() => document.documentElement.style.setProperty("--ts-body-size", "20px"));
+		expect(await px(controls(page).locator(".sf-tm-regionid"))).toBe(24);
+		expect(await px(heading)).toBe(28);
+		// the chips
+		const chipPath = controls(page).locator(".sf-tm-swatch path").first();
+		const d = await chipPath.getAttribute("d");
+		expect(d).toMatch(/^M12 2c-\.218/);
+		expect(await chipPath.evaluate((e) => getComputedStyle(e).stroke)).toBe(await colourOf(page, "border"));
+		expect(await chipPath.evaluate((e) => getComputedStyle(e).fill)).toBe(rgb("293136"));
+	});
+
+	test("the special-characters button is in the right panel's bottom row and inserts into the specimen only: the hidden real chapter and the project are untouched", async ({ page }) => {
+		await openProject(page);
+		const dir = await root(page);
+		const real = page.locator(".sf-stage:not([data-theme-mode]) .sf-slot--centre .cm-content");
+		const realText = await real.textContent();
+		const before = folderState(dir);
+		await enter(page);
+		const button = layer(page).locator(".sf-context-row .sf-chars-button");
+		await expect(button).toBeVisible();
+		await expect(button).not.toHaveClass(/is-off/);
+		await expect(button.locator("svg path")).toHaveCount(1);
+		await specimen(page).click(); // the specimen has the caret
+		await button.click();
+		const ash = page.getByRole("group", { name: "Special characters" }).getByRole("button", { name: "ash", exact: true });
+		await ash.click();
+		await expect(specimen(page)).toContainText("æ");
+		expect(await real.textContent()).toBe(realText);
+		await page.waitForTimeout(800);
+		await leave(page);
+		expect(await real.textContent()).toBe(realText);
+		expect(folderState(dir)).toEqual(before);
+		// and back in the app, the button is ready again for the real chapter
+		await expect(page.locator(".sf-chars-button")).not.toHaveClass(/is-off/);
 	});
 });
