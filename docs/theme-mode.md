@@ -252,3 +252,9 @@ Names used exactly as written, in Appendix A's sections and order. "Rows" is wha
 - **A second colour that the brief's rule "each region has its own value" would need:** the `--purpose-codex` text colour is also used for the Codex highlight's *background* (the highlight is the Codex colour, with the panel's colour on it). So `cdx-main` sets both the text and the highlight fill. That is one colour doing two jobs, as Appendix A says, and not a second colour.
 
 **Not in Appendix A but set by it:** `sur-button-std` is the chars icon at rest and open; hover is "the brightest background", which today is the same bg4, so there's no separate hover region.
+
+## 18. Decision 186 and the mock-ups
+
+- **The chapter length bar's rail follows `sur-editor-bg`**, with no new region.
+- **Notices:** a "Show sample notices" button in the controls card's notices section raises one notice of each kind through the real notice component, in its real place and stack. Each is marked as a sample (in its text and to the screen reader), dismissable, cleared on leaving; real notices still appear as normal. With the button the `ntc-` rows count as shown.
+- **Mock-ups** in `docs/theme-mode-mockups/` (2x PNGs over a screenshot of the real storytelling side in the preview, `_base-storytelling.png`; only the new parts drawn): `1-no-note.png`, `2-split-note-open.png` (intended 40 / 60; the picture's is about 37 / 63), `3-sections-open.png`, `4-leaving-dialog.png`. **They are quick static mock-ups, not the real components:** the colour rows show a few regions only (all of them are in §17), the note's text is a placeholder, and the right panel is 262 px wide because the preview window is 1280 px (the app's own minimum is 288 px).
