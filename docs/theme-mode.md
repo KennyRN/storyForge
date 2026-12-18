@@ -169,3 +169,27 @@ Seven entries, written fresh, a few lines each, each carrying some of the dressi
 ## 14. Where the files go
 
 `src/ui/themeMode/specimen/` (the prose, the Codex entries and the project builder), bundled. The attribution (Kingsley, 1866, public domain; no Project Gutenberg name) goes in `Code Attributions.md` under a "Specimen text" heading.
+
+## 15. Decision 184: the changes to Appendix A, and the purposes they need
+
+**The message held only the changes, not Appendix A itself.** The base list of names (the `sur-`, `dec-`, `txt-`, `acc-`, `ntc-`, `cdx-` rows and their mapping to today's purposes) is still missing, so §5's table is still by purpose name and I can't yet say which regions are "to confirm". Please paste Appendix A whole.
+
+What the changes need, against `purposes.css` as it stands. Each new purpose starts at today's value, so nothing changes in the app.
+
+| Region (Kenny's name) | Today | New purpose needed? |
+|---|---|---|
+| `ntc-<kind>` and `ntc-<kind>-edg` (error, warning, information, success) | `notice-<kind>-fill` and `-edge` | No: both exist, eight in all |
+| `sur-editor-fmh` and `-edg` (find match) | `find-match`, `find-match-outline` | No |
+| `sur-editor-cmh` and `-edg` (current match) | the same fill as `find-match`, with `find-current` as the outline | **Yes:** `find-current-fill`, starting at bg2. The edge is the existing `find-current` |
+| `txt-body-emp-bld`, `-itl`, `-bit` | `emphasis-bold`, `-italic`, `-bold-italic` | No |
+| `sur-editor-bqu` (block-quote fill) | none: quotes have no fill today | **Yes:** `quote-bg`, starting at `editor-bg`'s value, so quotes look as now. The dressing's quote rule has to read it. A change to `editor.css`, display only |
+| `sur-editor-bqu-edg` | `quote-edge` | No |
+| `txt-accent-sc` (chosen shortcode option), `txt-accent-hst` (chosen history tab) | the text on the accent is `text-on-accent`; the brief says these two are exceptions starting at bg1 | **Yes, two:** `text-on-accent-shortcode` and `text-on-accent-history`. **Not yet found in the CSS where today's exceptions are**, so I can't confirm "today's bg1" |
+| `cdx-highlight-fg` | dropped | No: text and icons on the Codex highlight stay `panel-bg` |
+| `cdx-ring` | `codex-ring`, which becomes the text colour when the Codex colour is green | **Changes:** it takes its own literal, starting at green. In the sandbox the green rule doesn't apply because the sandbox sets literals. **In the app the rule stays** unless Kenny wants it gone there too; the brief only speaks of the theme mode and Copy theme |
+| `sur-scrim`, `dec-shadow`, `dec-shadow-mdl` | `scrim`, `shadow` (the modal's deeper shadow is a separate literal) | `dec-shadow-mdl` has **no purpose**: the modal's shadow is written out. Named for the scheme only, so none is added and it isn't a row or copied |
+| Named regions the specimen can't show | various | A row marked "not shown here", and included in Copy theme at its current value |
+
+**Questions:**
+1. **`cdx-ring`:** does dropping the green-to-text switch apply to the app too, or only to the theme mode and Copy theme? The two would otherwise disagree for a green Codex colour.
+2. **"Today's bg1" for the two accent exceptions:** where are they drawn? I'll find them at the build, but if you know them, say.
