@@ -10,7 +10,9 @@ import { renderStart } from "./screens/start";
 import { maybeShowReconciliation } from "./screens/summary";
 import { handleMenu, syncMenuState } from "./menu";
 import { mountShell } from "./shell";
-import { leaveThemeModeNow, themeModeUndoRedo } from "./themeMode/themeMode";
+import { isThemeModeOpen, leaveThemeModeNow, themeModeUndoRedo } from "./themeMode/themeMode";
+import { ThemeLibrary } from "../app/themeLibrary";
+import { applyChosenTheme } from "./themeRuntime";
 
 /** Builds the interface into `root` over a host (Tauri's, or the browser preview's). */
 export async function startApp(host: Host, root: HTMLElement): Promise<AppModel> {
@@ -48,9 +50,59 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 	window.addEventListener("focus", markWindow);
 	window.addEventListener("blur", markWindow);
 	markWindow();
-	const applyLook = (): void => (applyCodexColour(), applyDataColour(), applyTextColours(), applyAppearance(model.running?.settings.values));
-	model.subscribe(["settings", "project"], applyLook);
+	const applyLook = (): void => {
+		applyCodexColour(), applyDataColour(), applyTextColours(), applyAppearance(model.running?.settings.values);
+		// The chosen theme (Brief 26) colours and sets the type of the whole app; the theme mode paints its own sandbox while it is open and puts this back on leaving.
+		if (!isThemeModeOpen()) applyChosenTheme(model.themeLib, model.running?.settings.values);
+	};
+	// The project's palettes and themes: loaded once the project is open, re-read when the two folders change (an outside edit applies live). Reading never writes.
+	let libProject: unknown = null;
+	let syncing = false;
+	const syncThemes = async (): Promise<boolean> => {
+		if (syncing) return false;
+		syncing = true;
+		try {
+			const project = model.running?.opened.project ?? null;
+			if (!project) {
+				libProject = null;
+				if (model.themeLib) model.themeLib = null;
+				return false;
+			}
+			if (project !== libProject || !model.themeLib) {
+				libProject = project;
+				const lib = new ThemeLibrary(project);
+				await lib.load();
+				model.themeLib = lib;
+				model.touch("settings");
+				return true;
+			} else if (model.themeLib.changed()) {
+				await model.themeLib.load();
+				model.touch("settings");
+				return true;
+			}
+			return false;
+		} catch (e) {
+			console.error("storyForge: palettes and themes could not be read", e);
+			return false;
+		} finally {
+			syncing = false;
+		}
+	};
+	/** Said once per change: palette rows that were skipped, and a chosen theme whose file can't be found. Neither writes anything. */
+	const sayThemeProblems = (): void => {
+		const lib = model.themeLib;
+		const settings = model.running?.settings.values;
+		if (!lib || !settings) return;
+		for (const p of lib.palettes) {
+			if (!p.skipped.length) continue;
+			const first = p.skipped.slice(0, 2).join("; ");
+			model.notices.notify({ kind: "warning", text: `${p.skipped.length} ${p.skipped.length === 1 ? "row" : "rows"} of the palette “${p.palette.name}” ${p.skipped.length === 1 ? "was" : "were"} skipped (${first}${p.skipped.length > 2 ? "; …" : ""}). The file is left as it is.`, key: `palette-skipped:${p.path}` });
+		}
+		if (settings.theme && settings.theme.toLowerCase() !== "everforest soft dark" && !lib.findTheme(settings.theme)) model.notices.notify({ kind: "warning", text: `The theme “${settings.theme}” named in this project can’t be found, so Everforest Soft Dark is drawn.`, key: "theme-notfound" });
+	};
+	model.subscribe(["settings", "project"], () => (applyLook(), void syncThemes().then((loaded) => loaded && sayThemeProblems())));
 	applyLook();
+	void syncThemes();
 
 	let shown: unknown = undefined;
 	let shell: { dispose(): void } | null = null;

@@ -65,3 +65,31 @@
 .sf-width-compact-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .sf-width-compact-cell .sf-width-colhead { display: flex; justify-content: center; color: var(--purpose-text-muted); }
 .sf-width-compact-cell .sf-width-cell, .sf-width-compact-cell .sf-width-slider { width: 100%; }
+
+/* ---- Brief 26: the theme selector, the palette tool button, the picker, a linked row and the palette maker */
+.sf-tm-makerbutton { order: -1; margin-right: 8px; padding: 2px 4px; color: var(--purpose-codex-rest); }
+.sf-tm-makerbutton:hover { color: var(--purpose-accent); }
+.sf-tm-selector { width: 100%; }
+.sf-tm-link { font-size: var(--ts-hint-size); }
+.sf-tm-link.is-missing { color: var(--purpose-notice-warning-edge); }
+.sf-tm-swatch--pick { cursor: pointer; }
+.sf-tm-swatch--pick:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 2px; border-radius: 6px; }
+.sf-tm-picker { position: fixed; z-index: 1000; width: 260px; overflow-y: auto; padding: 8px; border-radius: 10px; background: var(--purpose-raised-bg); box-shadow: var(--floating-shadow); display: flex; flex-direction: column; }
+.sf-tm-pick { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px; cursor: pointer; color: var(--purpose-text-muted); font-family: var(--ts-body-family); font-size: var(--ts-body-size); }
+.sf-tm-pick:hover, .sf-tm-pick:focus-visible, .sf-tm-pick.is-selected { background: var(--purpose-accent); color: var(--purpose-raised-bg); }
+.sf-tm-pick .sf-tm-swatch { flex: none; }
+.sf-tm-pick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-tm-pick-hex { font-family: var(--font-code); }
+.sf-tm-picker-empty { margin: 4px 6px; }
+.sf-pm { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
+.sf-pm-actions { flex-wrap: wrap; }
+.sf-pm-note { margin: 0; }
+.sf-pm-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.sf-pm-row { display: flex; flex-direction: column; gap: 4px; }
+.sf-pm-line { display: flex; align-items: center; gap: 6px; }
+.sf-pm-line .sf-tm-hex { width: 76px; flex: none; }
+.sf-pm-name { flex: 1; min-width: 0; }
+.sf-pm-desc { width: 100%; }
+.sf-pm-problems { margin: 0; color: var(--purpose-text); }
+.sf-pm-ask { display: flex; flex-direction: column; gap: 8px; min-width: 280px; }
+.sf-pm input[aria-invalid="true"] { border-color: var(--purpose-trouble); }

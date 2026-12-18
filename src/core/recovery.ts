@@ -87,6 +87,13 @@ export function recoverFieldText(project: Project, what: string, text: string, n
 	return createFirstFree(project, (n) => recoveryName(`${RECOVERY_ROOT}/${FIELDS_RECOVERY_FOLDER}`, what, now, n), text);
 }
 
+export const PALETTES_RECOVERY_FOLDER = "_palettes";
+export const THEMES_RECOVERY_FOLDER = "_themes";
+/** A palette or theme file the author deleted (Brief 26, decision 198): its exact text, kept at `recovery/_palettes/` or `_themes/` before the file is retired to `.trash/`. */
+export function recoverDeletedFile(project: Project, kind: "palette" | "theme", name: string, text: string, now = new Date()): Promise<RecoveryResult> {
+	return createFirstFree(project, (n) => recoveryName(`${RECOVERY_ROOT}/${kind === "palette" ? PALETTES_RECOVERY_FOLDER : THEMES_RECOVERY_FOLDER}`, name, now, n), text);
+}
+
 /** The visible name of the copy of a leftover temporary file: `<folder>/<name> (leftover <stamp>).md`, ` 2`, ` 3`... on a clash. */
 export function leftoverRecoveryPath(folder: string, name: string, now: Date, n = 1): string {
 	return `${folder}/${safeName(name)} (leftover ${recoveryStamp(now)})${n > 1 ? ` ${n}` : ""}.md`;

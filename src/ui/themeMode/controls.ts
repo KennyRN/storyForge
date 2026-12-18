@@ -2,7 +2,6 @@ import { APPEARANCE_SIZE_RANGE, APPEARANCE_SIZE_STEP, appearanceKey, typeKey, ty
 import { FAMILY_INFO, FONT_FAMILIES, nearestWeight, type FontFamily } from "../../core/fontFamilies";
 import { FOLLOW, styleOf, type StyleFont, type TypeStyleId } from "../../core/typeStyles";
 import { button } from "../kit/button";
-import { openDialog } from "../kit/dialog";
 import { el } from "../kit/dom";
 import { attachTooltip } from "../kit/tooltip";
 import { settingLabel } from "../screens/settingNames";
@@ -17,11 +16,17 @@ import { TYPE_ROWS, resolveRow, type TypeRow } from "./typeRows";
 export const SAMPLE_NOTICE_KINDS = ["error", "warning", "information", "success"] as const;
 
 export interface ControlsActions {
-	/** Why Apply can't write, or null. */
-	applyBlocked(): string | null;
-	apply(): void;
+	/** Why Save can't write, or null. */
+	saveBlocked(): string | null;
+	save(): void;
 	copy(): void;
 	close(): void;
+	/** The selector's entries (built-in themes, then the project's, then palettes that have no theme yet) and the one chosen. */
+	themeChoices(): { value: string; label: string; group: string }[];
+	chosenTheme(): string;
+	chooseTheme(value: string): void;
+	/** Opens the palette picker on a region's chip; `chosen` is called with the palette colour's name. */
+	pickColour(regionId: string, anchor: HTMLElement): void;
 	/** The sandbox changed: repaint the page. */
 	changed(what: "type" | "colour"): void;
 	/** The tab shown changed (the notices tab shows its samples while it is open). */
@@ -47,7 +52,7 @@ function chip(hex: string): SVGElement {
 }
 const paintChip = (svg: Element, hex: string): void => void ((svg.firstElementChild as SVGElement).style.fill = `#${hex}`);
 
-const APPLY_TIP = "Apply these fonts and sizes to this project, and these panel widths to this computer. Colours are copied, not applied.";
+const SAVE_TIP = "Save this theme to the project, and these panel widths to this computer.";
 
 const ratioText = (r: number): string => `${(Math.floor(r * 10) / 10).toFixed(1)}:1`;
 
@@ -60,38 +65,29 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	const settings = state.settings as unknown as Record<string, unknown>;
 	const root = el("div", { class: "sf-tm-controls", attrs: { role: "region", "aria-label": "Theme mode controls" } });
 
-	// ---- the top, always visible
-	const name = el("input", { class: "sf-field sf-tm-name", attrs: { type: "text", "aria-label": "theme name", value: state.name, spellcheck: "false" } });
-	name.value = state.name;
-	name.addEventListener("input", () => (state.name = name.value));
-	const apply = button({ label: "Apply", tooltip: APPLY_TIP, onClick: () => actions.apply() });
+	// ---- the top, always visible: the theme selector, then Save, Copy and Close (Brief 26)
+	const selector = el("select", { class: "sf-field sf-tm-name sf-tm-selector", attrs: { "aria-label": "theme", title: "The theme this project uses" } });
+	const fillSelector = (): void => {
+		const choices = actions.themeChoices();
+		const groups = [...new Set(choices.map((c) => c.group))];
+		selector.replaceChildren(...groups.map((g) => el("optgroup", { attrs: { label: g } }, ...choices.filter((c) => c.group === g).map((c) => el("option", { text: c.label, attrs: { value: c.value } })))));
+		selector.value = actions.chosenTheme();
+	};
+	selector.addEventListener("change", () => {
+		const wanted = selector.value;
+		selector.value = actions.chosenTheme(); // stays until the choice is made (it may ask first)
+		actions.chooseTheme(wanted);
+	});
+	const save = button({ label: "Save", tooltip: SAVE_TIP, onClick: () => actions.save() });
 	const copy = button({ label: "Copy", tooltip: "Copy this theme as Markdown", onClick: () => actions.copy() });
 	const close = button({ label: "Close", tooltip: "Leave the theme mode", onClick: () => actions.close() });
-	const reset = button({
-		label: "Reset to Everforest Soft Dark",
-		tooltip: "Put every font, size and colour in the sandbox back to the app’s defaults",
-		kind: "quiet",
-		onClick: () => {
-			if (!state.dirty) return doReset();
-			const body = el("p", { text: "This puts every font, size and colour back to the defaults. What you have changed here and not applied or copied will be lost." });
-			const dialog = openDialog({
-				title: "Reset to Everforest Soft Dark?",
-				key: "theme-reset",
-				body,
-				buttons: [
-					{ label: "Keep editing", kind: "primary" },
-					{ label: "Reset", onClick: () => (doReset(), void 0) },
-				],
-			});
-			void dialog;
-		},
-	});
 	const refreshApply = (): void => {
-		const why = actions.applyBlocked();
-		apply.disabled = !!why;
-		attachTooltip(apply, why ? `${APPLY_TIP} (${why})` : APPLY_TIP);
+		const why = actions.saveBlocked();
+		save.disabled = !!why;
+		attachTooltip(save, why ? `${SAVE_TIP} (${why})` : SAVE_TIP);
 	};
-	const top = el("div", { class: "sf-tm-top" }, name, el("div", { class: "sf-tm-buttons" }, apply, copy, close), reset);
+	const top = el("div", { class: "sf-tm-top" }, selector, el("div", { class: "sf-tm-buttons" }, save, copy, close));
+	fillSelector();
 
 	// ---- fonts and sizes
 	const fontOption = (value: string, text: string): HTMLOptionElement => el("option", { text: settingLabel(text), attrs: { value } });
@@ -173,7 +169,14 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	const styles = TYPE_ROWS.filter((r) => r.kind !== "base").map(typeRow);
 
 	// ---- colours
-	const colourRows = new Map<string, { input: HTMLInputElement; swatch: Element; ratio: HTMLElement; region: Region }>();
+	const colourRows = new Map<string, { input: HTMLInputElement; swatch: Element; ratio: HTMLElement; link: HTMLElement; region: Region }>();
+	const showLink = (id: string, link: HTMLElement): void => {
+		const name = state.links[id];
+		const gone = state.missing(id);
+		link.textContent = name ? (gone ? `${name} is gone from the palette; the stored colour is used` : name) : "";
+		link.classList.toggle("is-missing", gone);
+		link.hidden = !name;
+	};
 	const refreshRatios = (): void => {
 		for (const { ratio, region } of colourRows.values()) {
 			if (!region.contrast) continue;
@@ -188,11 +191,27 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		input.value = state.colours[region.id];
 		const swatch = chip(state.colours[region.id]);
 		const ratio = el("span", { class: "sf-tm-ratio" });
+		const link = el("span", { class: "sf-tm-link sf-muted" });
+		showLink(region.id, link);
+		swatch.setAttribute("role", "button");
+		swatch.setAttribute("tabindex", "0");
+		swatch.setAttribute("aria-label", `Choose ${REGION_LABELS[region.id]} from the palette`);
+		swatch.classList.add("sf-tm-swatch--pick");
+		attachTooltip(swatch as unknown as HTMLElement, "Choose a colour from the palette");
+		const pick = (): void => actions.pickColour(region.id, swatch as unknown as HTMLElement);
+		swatch.addEventListener("click", pick);
+		swatch.addEventListener("keydown", (e) => {
+			if ((e as KeyboardEvent).key === "Enter" || (e as KeyboardEvent).key === " ") {
+				e.preventDefault();
+				pick();
+			}
+		});
 		input.addEventListener("input", () => {
 			const hex = parseHex(input.value);
 			if (!hex) return void input.setAttribute("aria-invalid", "true"); // the specimen keeps the last good colour
 			input.removeAttribute("aria-invalid");
-			state.colours[region.id] = hex;
+			state.setHex(region.id, hex); // typing a hex unlinks the region
+			showLink(region.id, link);
 			paintChip(swatch, hex);
 			actions.changed("colour");
 			refreshRatios();
@@ -203,9 +222,9 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 				input.removeAttribute("aria-invalid");
 			}
 		});
-		colourRows.set(region.id, { input, swatch, ratio, region });
+		colourRows.set(region.id, { input, swatch, ratio, link, region });
 		const names = el("span", { class: "sf-tm-regionname" }, el("span", { class: "sf-tm-regionid", text: REGION_LABELS[region.id] }), region.shown ? null : el("span", { class: "sf-tm-notshown sf-muted", text: "not shown here" }));
-		const row = el("div", { class: `sf-tm-colour${region.shown ? "" : " is-muted"}` }, names, input, swatch, ratio);
+		const row = el("div", { class: `sf-tm-colour${region.shown ? "" : " is-muted"}` }, names, input, swatch, ratio, link);
 		return row;
 	};
 	const blocksFor = (sections: readonly RegionSection[]): HTMLElement[] =>
@@ -257,29 +276,18 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	show(0, false);
 	root.append(top, tabRow, panel);
 
-	function doReset(): void {
-		state.reset();
-		name.value = state.name;
-		for (const r of rowControls) r.redraw();
-		for (const { input, swatch, region } of colourRows.values()) {
-			input.value = state.colours[region.id];
-			input.removeAttribute("aria-invalid");
-			paintChip(swatch, state.colours[region.id]);
-		}
-		actions.changed("type");
-		actions.changed("colour");
-		refreshRatios();
-	}
-
 	refreshRatios();
 	refreshApply();
 	return {
 		element: root,
 		refresh: () => {
+			fillSelector();
 			for (const r of rowControls) r.redraw();
-			for (const { input, swatch, region } of colourRows.values()) {
+			for (const { input, swatch, link, region } of colourRows.values()) {
 				input.value = state.colours[region.id];
+				input.removeAttribute("aria-invalid");
 				paintChip(swatch, state.colours[region.id]);
+				showLink(region.id, link);
 			}
 			refreshRatios();
 		},

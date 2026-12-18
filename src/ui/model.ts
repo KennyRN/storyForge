@@ -3,6 +3,7 @@
  * controller (open, create, watcher, backups, closing) and the notices, and tells regions which topic
  * changed so each redraws only its own subtree. Editors are never redrawn by a topic.
  */
+import type { ThemeLibrary } from "../app/themeLibrary";
 import { clampPx, convertUnit, displayWidths, DEFAULT_LEFT_WIDTH_PX, DEFAULT_LORE_WIDTH_PX, DEFAULT_WIDTH_UNIT, fromPx, rangeIn, toPx, type Panel, type PanelWidths, type Range, type WidthUnit } from "./panelWidths";
 import type { AppController, CoverTarget, OpenOutcome, Running } from "../app/appLife";
 import type { MachineProjectState, StatsCount, ViewWidths } from "../app/settings";
@@ -118,6 +119,8 @@ export class AppModel {
 	readonly notices = new NoticeCenter();
 	/** Set by the shell once the slots exist. */
 	editors: EditorHost | null = null;
+	/** The project's palettes and themes (Brief 26), loaded after open and re-read when the two folders change; null with no project. Reading never writes. */
+	themeLib: ThemeLibrary | null = null;
 	nav: Nav = { face: "storytelling", forgeTab: "novel", centreView: "chapter", book: null, libraryBook: null, lastChapters: {}, windowsNamesSeen: [], chapter: null, collapsedCodex: new Set(), ...initialWidths(machineDefaults(), windowWidth()), loreHidden: false, cardTiers: {}, statsCount: "day" };
 	selection: Selection | null = null;
 	private persistTimer: ReturnType<typeof setTimeout> | undefined;

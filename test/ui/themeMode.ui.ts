@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
 import { openPreview, shot } from "./helpers";
 
-// Brief 25: the theme mode. It is a sandbox: nothing in the project changes except Apply's font and size keys.
+// Brief 25: the theme mode. It is a sandbox: nothing in the project changes except what Save writes (decision 198).
 
 const PROJECT_MD = "_backstage/storyforge/project.md";
 const menu = (page: Page, id: string) => page.evaluate((i) => window.__preview.emit("menu", i), id);
@@ -54,7 +54,7 @@ async function openSection(page: Page, name: string): Promise<void> {
 }
 async function leave(page: Page): Promise<void> {
 	await menu(page, "theme-mode");
-	const b = page.getByRole("button", { name: "Leave" });
+	const b = page.getByRole("button", { name: "Discard" });
 	if (await b.isVisible().catch(() => false)) await b.click();
 	await expect(layer(page)).toHaveCount(0);
 }
@@ -82,9 +82,9 @@ test.describe("the theme mode", () => {
 		await openSection(page, "colours");
 		await hex(page, "panel background").fill("223344"); // changed since the copy: leaving asks
 		await menu(page, "theme-mode");
-		await expect(page.getByRole("button", { name: "Leave" })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Discard" })).toBeVisible();
 		await shot(page, "theme-mode-leaving-dialog");
-		await page.getByRole("button", { name: "Leave" }).click();
+		await page.getByRole("button", { name: "Discard" }).click();
 		await expect(layer(page)).toHaveCount(0);
 		await page.waitForTimeout(800);
 		expect(folderState(dir)).toEqual(before);
@@ -143,53 +143,57 @@ test.describe("the theme mode", () => {
 		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("00ff00")); // inline wins over :root[data-codex-colour]
 		expect(await page.evaluate(() => [...document.documentElement.style].some((n) => n.startsWith("--purpose-")))).toBe(true);
 		await menu(page, "theme-mode");
-		await page.getByRole("button", { name: "Leave" }).click();
+		await page.getByRole("button", { name: "Discard" }).click();
 		await expect(layer(page)).toHaveCount(0);
 		expect(await page.evaluate(() => [...document.documentElement.style].some((n) => n.startsWith("--purpose-")))).toBe(false);
 		expect(await probe()).toEqual(before);
 	});
 
-	test("Apply writes only the keys that changed, through the settings, and never a colour", async ({ page }) => {
+	test("Save writes the theme file, the chosen-theme key and the colours' links, never the old colour or type keys; Copy gives the file's text", async ({ page }) => {
 		await openProject(page);
 		const before = (await onDisk(page, PROJECT_MD)) ?? "";
 		await enter(page);
 		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
 		await openSection(page, "colours");
 		await hex(page, "panel background").fill("101010");
-		await controls(page).getByRole("button", { name: "Apply", exact: true }).click();
-		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("appearance-prose-font: Aleo");
+		await controls(page).getByRole("button", { name: "Save", exact: true }).click();
+		const THEME = "_backstage/storyforge/themes/Everforest Soft Dark (modified).md";
+		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("theme: themes/Everforest Soft Dark (modified).md");
 		const after = (await onDisk(page, PROJECT_MD)) ?? "";
 		const keys = (t: string) => new Set([...t.matchAll(/^([a-z0-9-]+):/gm)].map((m) => m[1]));
-		const added = [...keys(after)].filter((k) => !keys(before).has(k));
-		expect(added).toContain("appearance-prose-font");
-		expect(added.filter((k) => /colour|panel|bg|text/.test(k))).toEqual([]);
-		expect(after).not.toMatch(/101010|panel/i);
-		await leave(page);
+		// One new key of Save's own; the file's creation also writes the marker and the two keys the settings code always writes with it (unchanged behaviour); no appearance or colour keys.
+		expect([...keys(after)].filter((k) => !keys(before).has(k) && !["format-version", "auto-focus", "layout"].includes(k))).toEqual(["theme"]);
+		const file = (await onDisk(page, THEME)) ?? "";
+		expect(file).toMatch(/^---\ntheme-format: 1\npalette: Everforest Soft Dark\n---\n\n# Everforest Soft Dark \(modified\)/);
+		expect(file).toContain("### sur-panel-bg\n101010\n");
+		expect(file).toContain("### Prose\nAleo,");
+		await expect(controls(page).getByRole("combobox", { name: "theme" })).toHaveValue(`file:${THEME}`);
+		await leave(page); // saving was the clean point
 		await expect.poll(() => cssVar(page, "--ts-prose-family")).toContain("Aleo");
+		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("101010")); // the chosen theme colours the whole app
 	});
 
-	test("the preset and leaving ask when there are changes, and don't when there aren't", async ({ page }) => {
+	test("choosing a theme from the selector asks when there are unsaved changes (Save, Discard or Keep editing), and not when there aren't", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
-		await controls(page).getByRole("button", { name: "Reset to Everforest Soft Dark" }).click();
-		await expect(page.getByRole("dialog")).toHaveCount(0);
-		await menu(page, "theme-mode");
-		await expect(layer(page)).toHaveCount(0);
-		await enter(page);
+		const selector = controls(page).getByRole("combobox", { name: "theme" });
+		await expect(selector).toHaveValue("builtin");
 		await openSection(page, "colours");
 		await hex(page, "panel background").fill("101010");
-		await controls(page).getByRole("button", { name: "Reset to Everforest Soft Dark" }).click();
-		await expect(page.getByRole("dialog", { name: "Reset to Everforest Soft Dark?" })).toBeVisible();
+		await expect(selector.locator("option:checked")).toHaveText(/\(modified\)/);
+		await selector.selectOption("builtin");
+		await expect(page.getByRole("dialog", { name: "Save this theme before changing?" })).toBeVisible();
 		await page.getByRole("button", { name: "Keep editing" }).click();
 		expect(await colourOf(page, "panel-bg")).toBe(rgb("101010"));
-		await controls(page).getByRole("button", { name: "Reset to Everforest Soft Dark" }).click();
-		await page.getByRole("button", { name: "Reset", exact: true }).click();
+		await selector.selectOption("builtin");
+		await page.getByRole("button", { name: "Discard" }).click();
 		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("293136"));
+		await expect(selector).toHaveValue("builtin");
 		await controls(page).getByRole("button", { name: "Close" }).click();
-		await expect(layer(page)).toHaveCount(0); // reset to the entering values: nothing is changed against the clean point? (it asks only if it differs)
+		await expect(layer(page)).toHaveCount(0); // nothing changed since: no question
 	});
 
-	test("Apply is disabled in a read-only project, with its reason; Settings is off while the mode is open", async ({ page }) => {
+	test("Save is disabled in a read-only project, with its reason; Settings is off while the mode is open", async ({ page }) => {
 		await openPreview(page);
 		await page.evaluate(() => window.__preview.touch("_backstage/storyforge/project.md", "---\nformat-version: 99\n---\n"));
 		await page.reload();
@@ -197,7 +201,7 @@ test.describe("the theme mode", () => {
 		await page.locator("[data-recent='0']").click();
 		await page.waitForFunction(() => !!window.__app?.editors);
 		await enter(page);
-		await expect(controls(page).getByRole("button", { name: "Apply", exact: true })).toBeDisabled();
+		await expect(controls(page).getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 		expect((await lastState(page))?.["settings"]).toBe(false);
 		await menu(page, "theme-mode");
 		await expect.poll(async () => (await lastState(page))?.["settings"]).toBe(true);
@@ -403,7 +407,7 @@ test.describe("the theme mode", () => {
 		await expect(page.locator(".sf-chars-button")).not.toHaveClass(/is-off/);
 	});
 
-	test("the panel widths tab is two Settings sliders (left and right) that change the specimen live, the dividers drag the sandbox's widths only, and nothing is stored until Apply", async ({ page }) => {
+	test("the panel widths tab is two Settings sliders (left and right) that change the specimen live, the dividers drag the sandbox's widths only, and nothing is stored until Save", async ({ page }) => {
 		await openProject(page);
 		const realNav = () => page.evaluate(() => JSON.stringify({ v: (window.__app as any).nav.viewWidths, u: (window.__app as any).nav.widthUnit, l: (window.__app as any).nav.widthsLinked }));
 		const leftW = () => layer(page).locator(".sf-left").evaluate((e) => Math.round(e.getBoundingClientRect().width));
@@ -429,23 +433,23 @@ test.describe("the theme mode", () => {
 		await expect.poll(async () => Math.abs((await leftW()) - (win * 0.3 + 48)) <= 1.5).toBe(true);
 		await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(30);
 		expect(await realNav()).toBe(before);
-		// leaving without Apply asks, and changes nothing in the app
+		// leaving without Save asks, and changes nothing in the app
 		await menu(page, "theme-mode");
-		await expect(page.getByRole("button", { name: "Leave" })).toBeVisible();
-		await page.getByRole("button", { name: "Leave" }).click();
+		await expect(page.getByRole("button", { name: "Discard" })).toBeVisible();
+		await page.getByRole("button", { name: "Discard" }).click();
 		await expect(layer(page)).toHaveCount(0);
 		expect(await realNav()).toBe(before);
 		expect(await appLeft()).toBe(appBefore);
-		// Apply writes the widths that changed, through the model's machine-settings route
+		// Save writes the widths that changed, through the model's machine-settings route
 		await enter(page);
 		await openSection(page, "panel widths");
 		await slider.fill("30");
-		await controls(page).getByRole("button", { name: "Apply", exact: true }).click();
+		await controls(page).getByRole("button", { name: "Save", exact: true }).click();
 		await expect.poll(realNav).not.toBe(before);
 		const after = JSON.parse(await realNav());
 		expect(after.v.storytelling.left).toBeCloseTo(30, 0);
 		for (const v of ["series", "novel", "codex", "archive"]) expect(after.v[v]).toEqual(JSON.parse(before).v[v]);
-		await leave(page); // Apply was the clean point
+		await leave(page); // Save was the clean point
 		await expect.poll(async () => Math.abs((await appLeft()) - win * 0.3) <= 1.5).toBe(true);
 	});
 
@@ -464,10 +468,10 @@ test.describe("the theme mode", () => {
 		expect(await tabs.nth(1).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)"); // colour only, as the library's
 	});
 
-	test("Apply's tooltip says exactly what it saves", async ({ page }) => {
+	test("Save's tooltip says exactly what it saves", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
-		await controls(page).getByRole("button", { name: "Apply", exact: true }).hover();
-		await expect(page.getByRole("tooltip")).toContainText("Apply these fonts and sizes to this project, and these panel widths to this computer. Colours are copied, not applied.");
+		await controls(page).getByRole("button", { name: "Save", exact: true }).hover();
+		await expect(page.getByRole("tooltip")).toContainText("Save this theme to the project, and these panel widths to this computer.");
 	});
 });

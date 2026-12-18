@@ -7,6 +7,7 @@ import { mountCharactersButton } from "../context/charactersButton";
 import { mountChapterLengthBar } from "../faces/chapterLengthBar";
 import { mountStorytellingFace } from "../faces/storytelling";
 import { openDialog } from "../kit/dialog";
+import { button } from "../kit/button";
 import { el, fill } from "../kit/dom";
 import type { AppModel } from "../model";
 import { buildControls, SAMPLE_NOTICE_KINDS, type TabId } from "./controls";
@@ -21,7 +22,18 @@ import { SandboxModel } from "./sandboxModel";
 import { SandboxState } from "./sandboxState";
 import { buildSampleProject, SPECIMEN_NOVEL, SPECIMEN_SERIES } from "./sampleProject";
 import { SPECIMEN_CHAPTER_BODY } from "./specimen/prose";
-import { ALL_KEYS, changedKeys, copyThemeText } from "./typeRows";
+import { ALL_KEYS, copyThemeText } from "./typeRows";
+import { mountPaletteMaker, type PaletteMaker } from "../screens/paletteMaker";
+import { BUILTIN_PALETTE, BUILTIN_PALETTE_NAME, type Palette } from "../../core/palette";
+import { FileConflictError, NameProblemError } from "../../app/themeLibrary";
+import { DEFAULT_PROJECT_SETTINGS } from "../../app/settings";
+import { DEFAULT_COLOURS } from "../theme/themeModeDefaults";
+import { builtinTheme, chosenTheme, loadThemeFile, type LoadedTheme } from "../themeRuntime";
+import { REGIONS } from "./regions";
+import { paletteIcon } from "../kit/paletteIcon";
+import { attachTooltip } from "../kit/tooltip";
+import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
+import { REGION_LABELS } from "./regions";
 import { settingName } from "../screens/settingNames";
 
 /**
@@ -36,6 +48,9 @@ interface Open {
 	layer: HTMLElement;
 	stage: HTMLElement;
 	specimen: MountedEditor | null;
+	maker: PaletteMaker | null;
+	/** Saves the theme and the panel widths; true when it went through. */
+	save(): Promise<boolean>;
 	dispose(): void;
 }
 let current: Open | null = null;
@@ -76,20 +91,22 @@ export function leaveThemeModeNow(model: AppModel): void {
 	if (!current) return;
 	current.dispose();
 	current = null;
-	model.touch("nav");
+	model.touch("nav", "settings"); // the settings touch draws the chosen theme (or the plain look) again
 }
 
 function requestLeave(model: AppModel): void {
 	const open = current;
 	if (!open) return;
+	if (open.maker?.dirty()) return open.maker.requestClose(() => requestLeave(model));
 	if (!open.state.dirty) return leaveThemeModeNow(model);
 	openDialog({
 		title: "Leave the theme mode?",
 		key: "theme-leave",
-		body: el("p", { text: "Fonts, sizes, panel widths and colours that you haven’t applied or copied will be lost." }),
+		body: el("p", { text: "This theme has changes that you haven’t saved or copied: fonts, sizes, panel widths or colours." }),
 		buttons: [
 			{ label: "Keep editing", kind: "primary" },
-			{ label: "Leave", onClick: () => leaveThemeModeNow(model) },
+			{ label: "Discard", onClick: () => leaveThemeModeNow(model) },
+			{ label: "Save", onClick: async () => ((await open.save()) ? leaveThemeModeNow(model) : false) },
 		],
 	});
 }
@@ -103,11 +120,18 @@ async function enter(real: AppModel): Promise<void> {
 	if (!stage || !stage.parentElement) return;
 	const sample = await buildSampleProject();
 	// The sandbox's working copy of the project's settings: what the components read, live.
-	const values = structuredClone(running.settings.values) as ProjectSettings;
+	const startTheme = chosenTheme(real.themeLib, running.settings.values.theme, running.settings.values);
+	const values = structuredClone(startTheme ? startTheme.settings : running.settings.values) as ProjectSettings;
 	const sandbox = new SandboxModel(sample, values, real);
 	loadCodexTypesIntoRegistry(sample.project); // the Codex types are one registry for the page: the real project's is put back on leaving
 	sandbox.copyWidthsFrom(real);
-	const state = new SandboxState(values, SandboxState.measure());
+	const state = new SandboxState(values, startTheme ? { ...startTheme.colours } : SandboxState.measure());
+	if (startTheme) adopt(state, startTheme);
+	else if (looksCustomised(values, state.colours)) {
+		// A project with no theme whose old colour and type keys aren't the defaults starts as an unsaved "(modified)" holding them; nothing is written until Save.
+		state.builtin = false;
+		state.name = `${BUILTIN_PALETTE_NAME} (modified)`;
+	}
 	state.extra = () => sandbox.widthsKey(); // a changed width counts as a change for the leaving dialog
 	state.markClean();
 	let specimen: MountedEditor | null = null;
@@ -136,10 +160,20 @@ async function enter(real: AppModel): Promise<void> {
 	window.addEventListener("resize", widths);
 
 	// ---- the controls, and what they do
+	const ensureModified = (): void => {
+		// Changing the built-in theme makes it the author's own, unsaved: saving creates "Everforest Soft Dark (modified)" (the built-in is never overwritten).
+		if (state.builtin) {
+			state.builtin = false;
+			state.name = `${BUILTIN_PALETTE_NAME} (modified)`;
+			controls?.refresh();
+		}
+	};
 	const repaint = (what: "type" | "colour"): void => {
+		ensureModified();
 		if (what === "type") state.paintType();
 		else state.paint();
 		sandbox.touch("settings", "codex", "stats");
+		controls?.refreshApply();
 	};
 	/** The sandbox's panel widths, written to this computer through the model's own routes (the machine settings), only the ones that changed. Returns how many. */
 	const applyWidths = (): number => {
@@ -161,26 +195,44 @@ async function enter(real: AppModel): Promise<void> {
 		}
 		return count;
 	};
-	const apply = async (): Promise<void> => {
-		const keys = changedKeys(state.settings, running.settings.values);
-		const widthsChanged = sandbox.widthsKey() !== keyOf(real);
-		if (!keys.length && !widthsChanged) return void real.notices.notify({ kind: "information", text: "Nothing to apply: the project already has these fonts, sizes and widths.", key: "theme-apply", ms: 4000 });
+	const themeText = (): string => copyThemeText(state.name, state.colours, state.settings, REGIONS, { palette: state.palette.name, links: state.links });
+	/** Where a theme file is named in `project.md`: its path inside the backstage folder. */
+	const storedName = (path: string): string => path.replace(/^_backstage\/storyforge\//, "");
+
+	/** Save (Brief 26): the theme file (colours, links, type), the chosen-theme key, and the panel widths to this computer. */
+	const save = async (): Promise<boolean> => {
+		const lib = real.themeLib;
+		if (!lib) return false;
 		try {
-			for (const key of keys) {
-				const value = state.settings[key];
-				real.reportReplaced(await setSetting(running.opened.project, running.settings, key as never, value as never), value);
+			const widthsChanged = sandbox.widthsKey() !== keyOf(real);
+			let stored: string;
+			let what: string;
+			if (state.builtin && !state.themeDirty) {
+				// The built-in itself: choosing it writes only the key (decision 198); nothing else is created.
+				stored = BUILTIN_PALETTE_NAME;
+				what = `“${BUILTIN_PALETTE_NAME}”`;
+			} else {
+				const text = themeText();
+				const path = await lib.saveTheme(state.name, text, state.file);
+				stored = storedName(path);
+				state.file = lib.themes.find((t) => t.path === path) ?? null;
+				what = `the theme “${state.name}”`;
 			}
+			real.reportReplaced(await setSetting(running.opened.project, running.settings, "theme", stored as never), stored);
 			const widthCount = widthsChanged ? applyWidths() : 0;
 			state.markClean();
 			real.touch("settings");
-			const what = [keys.length ? `${keys.length} ${keys.length === 1 ? "font or size" : "fonts and sizes"}` : "", widthCount ? `${widthCount} panel ${widthCount === 1 ? "width" : "widths"}` : ""].filter(Boolean).join(" and ");
-			real.notices.notify({ kind: "success", text: `Applied ${what || "nothing"}.`, key: "theme-apply", ms: 5000 });
+			controls.refresh();
+			real.notices.notify({ kind: "success", text: `Saved ${what}${widthCount ? ` and ${widthCount} panel ${widthCount === 1 ? "width" : "widths"}` : ""}.`, key: "theme-save", ms: 5000 });
+			return true;
 		} catch (e) {
-			real.notices.notify({ kind: "error", text: `Could not apply: ${(e as Error)?.message ?? String(e)}`, key: "theme-apply" });
+			const text = e instanceof FileConflictError ? "Could not save the theme: its file changed outside storyForge, so nothing was written. Choose it again from the list to reload it." : e instanceof NameProblemError ? `Could not save the theme: ${e.message}. A theme is never overwritten by another with the same name; choose that one from the list to change it.` : `Could not save the theme: ${(e as Error)?.message ?? String(e)}`;
+			real.notices.notify({ kind: "error", text, key: "theme-save" });
+			return false;
 		}
 	};
 	const copy = async (): Promise<void> => {
-		const text = copyThemeText(state.name, state.colours, state.settings);
+		const text = themeText();
 		let ok = false;
 		try {
 			await navigator.clipboard.writeText(text);
@@ -200,23 +252,149 @@ async function enter(real: AppModel): Promise<void> {
 		}
 		if (ok) {
 			state.markClean();
+			controls.refreshApply();
 			real.notices.notify({ kind: "success", text: "Theme copied.", key: "theme-copy", ms: 3000 });
 		} else real.notices.notify({ kind: "error", text: "Could not copy the theme to the clipboard.", key: "theme-copy" });
 	};
+
+	// ---- the selector: built-in, this project's themes, palettes that have no theme yet
+	const currentValue = (): string => (state.file ? `file:${state.file.path}` : state.builtin ? "builtin" : `new:${state.name}`);
+	const themeChoices = (): { value: string; label: string; group: string }[] => {
+		const lib = real.themeLib;
+		const out: { value: string; label: string; group: string }[] = [{ value: "builtin", label: BUILTIN_PALETTE_NAME, group: "Built in" }];
+		for (const t of lib?.themes ?? []) out.push({ value: `file:${t.path}`, label: t.name, group: "This project" });
+		const cur = currentValue();
+		if (cur.startsWith("new:")) out.push({ value: cur, label: `${state.name} (unsaved)`, group: "Unsaved" });
+		for (const pf of lib?.palettes ?? []) if (!lib?.themeNamed(pf.palette.name) && cur !== `new:${pf.palette.name}`) out.push({ value: `new:${pf.palette.name}`, label: pf.palette.name, group: "New theme from a palette" });
+		return out;
+	};
+	const switchTo = (value: string): void => {
+		const lib = real.themeLib;
+		if (value === "builtin") adopt(state, builtinTheme(running.settings.values));
+		else if (value.startsWith("file:")) {
+			const file = lib?.themes.find((t) => t.path === value.slice(5));
+			if (!file) return;
+			adopt(state, loadThemeFile(file, lib, running.settings.values));
+		} else if (value.startsWith("new:")) {
+			const name = value.slice(4);
+			const pal = lib?.paletteNamed(name)?.palette;
+			if (!pal || state.name === name) return;
+			// A new theme takes its palette's name and starts from the colours on show, unlinked.
+			state.name = name;
+			state.palette = pal;
+			state.links = {};
+			state.fallback = {};
+			state.file = null;
+			state.builtin = false;
+			repaintAll();
+			controls.refresh();
+			return;
+		}
+		state.markClean();
+		repaintAll();
+		controls.refresh();
+		notifyMissing();
+	};
+	const repaintAll = (): void => {
+		state.paintType();
+		state.paint();
+		sandbox.touch("settings", "codex", "stats");
+		controls?.refreshApply();
+	};
+	const chooseTheme = (value: string): void => {
+		if (value === currentValue()) return;
+		if (!state.dirty) return switchTo(value);
+		openDialog({
+			title: "Save this theme before changing?",
+			key: "theme-switch",
+			body: el("p", { text: `“${state.name}” has changes that you haven’t saved or copied.` }),
+			buttons: [
+				{ label: "Keep editing", kind: "primary" },
+				{ label: "Discard", onClick: () => switchTo(value) },
+				{ label: "Save", onClick: async () => ((await save()) ? switchTo(value) : false) },
+			],
+		});
+	};
+	const notifyMissing = (): void => {
+		const gone = REGIONS.filter((r) => state.missing(r.id));
+		if (gone.length) real.notices.notify({ kind: "warning", text: `${gone.length} ${gone.length === 1 ? "colour is" : "colours are"} linked to a name that is no longer in the palette “${state.palette.name}”. The stored ${gone.length === 1 ? "colour is" : "colours are"} used.`, key: "theme-missing" });
+	};
+
+	// ---- the palette picker on a region's chip
+	let picker: HTMLElement | null = null;
+	const closePicker = (): void => {
+		picker?.remove();
+		picker = null;
+		document.removeEventListener("pointerdown", outside, true);
+		document.removeEventListener("keydown", pickerKeys, true);
+	};
+	const outside = (e: Event): void => void (picker && !picker.contains(e.target as Node) && closePicker());
+	const pickerKeys = (e: KeyboardEvent): void => {
+		if (e.key === "Escape") {
+			e.stopPropagation();
+			closePicker();
+		}
+	};
+	const pickColour = (regionId: string, anchor: HTMLElement): void => {
+		closePicker();
+		const swatch = (hex: string): SVGElement => {
+			const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+			svg.setAttribute("viewBox", "0 0 24 24");
+			svg.setAttribute("aria-hidden", "true");
+			svg.classList.add("sf-tm-swatch");
+			const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+			path.setAttribute("d", SQUARE_ROUNDED_PATH);
+			path.style.fill = `#${hex}`;
+			svg.append(path);
+			return svg;
+		};
+		const list = el("div", { class: "sf-tm-picker", attrs: { role: "listbox", "aria-label": `Palette colours for ${REGION_LABELS[regionId]}` } });
+		if (!state.palette.colours.length) list.append(el("p", { class: "sf-muted sf-tm-picker-empty", text: `The palette “${state.palette.name}” has no colours yet.` }));
+		for (const c of state.palette.colours) {
+			const row = el("button", { class: `sf-tm-pick${state.links[regionId] === c.name ? " is-selected" : ""}`, attrs: { type: "button", role: "option", "aria-selected": String(state.links[regionId] === c.name), "aria-label": `${c.name} ${c.hex}`, ...(c.description ? { title: c.description } : {}) } }, swatch(c.hex), el("span", { class: "sf-tm-pick-name", text: c.name }), el("span", { class: "sf-tm-pick-hex", text: c.hex }));
+			row.addEventListener("click", () => {
+				closePicker();
+				ensureModified();
+				state.link(regionId, c.name);
+				state.paintRegion(REGIONS.find((r) => r.id === regionId)!);
+				sandbox.touch("settings", "codex", "stats");
+				controls.refresh();
+			});
+			list.append(row);
+		}
+		document.body.append(list);
+		const box = anchor.getBoundingClientRect();
+		const h = Math.min(list.offsetHeight, window.innerHeight - 24);
+		list.style.maxHeight = `${h}px`;
+		const top = box.bottom + 6 + h > window.innerHeight - 12 ? Math.max(12, box.top - 6 - h) : box.bottom + 6;
+		list.style.top = `${top}px`;
+		list.style.left = `${Math.max(12, Math.min(box.left, window.innerWidth - list.offsetWidth - 12))}px`;
+		picker = list;
+		(list.querySelector<HTMLElement>(".is-selected") ?? list.querySelector<HTMLElement>(".sf-tm-pick"))?.focus();
+		document.addEventListener("pointerdown", outside, true);
+		document.addEventListener("keydown", pickerKeys, true);
+	};
+
 	const controls = buildControls(state, {
-		applyBlocked: () => (running.readOnlyReason ? "this project is read-only" : running.settings.readOnly || running.settings.frozen ? "this project’s settings can’t be changed" : null),
-		apply: () => void apply(),
+		saveBlocked: () => (running.readOnlyReason ? "this project is read-only" : running.settings.readOnly || running.settings.frozen ? "this project’s settings can’t be changed" : null),
+		save: () => void save(),
 		copy: () => void copy(),
 		close: () => requestLeave(real),
 		changed: repaint,
 		tab: (id: TabId) => (id === "notices" ? showSamples() : hideSamples()),
 		widths: () => widthsSettings(sandbox, { compact: true }),
+		themeChoices,
+		chosenTheme: currentValue,
+		chooseTheme,
+		pickColour,
 	});
+	let maker: PaletteMaker | null = null;
 	const redrawStack = (): void => {
 		const path = sandbox.notePath;
 		note?.destroy();
 		note = null;
-		if (!path) return fill(stack, el("div", { class: "sf-tm-card sf-tm-controlscard" }, controls.element));
+		const controlsCard = el("div", { class: "sf-tm-card sf-tm-controlscard" }, maker ? maker.element : controls.element);
+		if (!path) return fill(stack, controlsCard);
 		fill(noteHost);
 		sample.project.readText(path).then((text) => {
 			if (sandbox.notePath !== path) return;
@@ -226,7 +404,7 @@ async function enter(real: AppModel): Promise<void> {
 			fill(noteHost, pane);
 			note = mountReadOnlyEditor(host, text.replace(/^---[\s\S]*?---\n/, ""));
 		});
-		fill(stack, el("div", { class: "sf-tm-card sf-tm-notecard" }, noteHost), el("div", { class: "sf-tm-card sf-tm-controlscard" }, controls.element));
+		fill(stack, el("div", { class: "sf-tm-card sf-tm-notecard" }, noteHost), controlsCard);
 	};
 	const offNav = sandbox.subscribe("nav", redrawStack);
 	const offWidths = sandbox.subscribe("nav", () => (widths(), controls.refreshWidths()));
@@ -273,6 +451,46 @@ async function enter(real: AppModel): Promise<void> {
 	const releaseWriting = claimWriting(specimen.view);
 	const offCharacters = mountCharactersButton(lore.querySelector<HTMLElement>(".sf-context-row")!, sandbox);
 
+	// ---- the palette maker: a tool button beside the special-characters button (the theme mode only); it takes the controls card's place while open.
+	const livePalette = (draft: Palette | null): void => {
+		// The specimen follows the palette as it is edited: linked regions take the new colours at once. Only the theme's own palette matters.
+		if (!draft || draft.name.toLowerCase() !== state.palette.name.toLowerCase()) return;
+		if (JSON.stringify(draft.colours) === JSON.stringify(state.palette.colours)) return;
+		state.repalette({ name: state.palette.name, colours: draft.colours });
+		state.paint();
+		sandbox.touch("settings", "codex", "stats");
+		controls.refresh();
+	};
+	const showMaker = (): void => {
+		if (maker) return;
+		maker = mountPaletteMaker({
+			lib: () => real.themeLib,
+			notify: (n) => real.notices.notify(n),
+			writeBlocked: () => (running.readOnlyReason ? "this project is read-only" : null),
+			onLive: livePalette,
+			onFilesChanged: () => {
+				const named = real.themeLib?.paletteNamed(state.palette.name);
+				if (named && !state.builtin || named && state.palette.name !== BUILTIN_PALETTE_NAME) livePalette(named.palette);
+				controls.refresh();
+			},
+			initial: state.palette.name,
+			onClose: () => hideMaker(),
+		});
+		redrawStack();
+	};
+	const hideMaker = (): void => {
+		if (!maker) return;
+		const m = maker;
+		maker = null;
+		m.dispose();
+		redrawStack();
+		controls.refresh();
+	};
+	const makerButton = button({ iconElement: paletteIcon("20px"), kind: "quiet", tooltip: "Palettes: make and edit colour palettes", name: "Palette maker", onClick: () => (maker ? maker.requestClose(hideMaker) : showMaker()) });
+	makerButton.classList.add("sf-tm-makerbutton");
+	lore.querySelector<HTMLElement>(".sf-context-row")!.append(makerButton);
+	notifyMissing();
+
 	// ---- show: the real window stays mounted underneath, hidden and inert
 	stage.hidden = true;
 	stage.inert = true;
@@ -284,6 +502,10 @@ async function enter(real: AppModel): Promise<void> {
 	const open: Open = {
 		sandbox,
 		state,
+		get maker() {
+			return maker;
+		},
+		save,
 		layer,
 		stage,
 		get specimen() {
@@ -297,6 +519,10 @@ async function enter(real: AppModel): Promise<void> {
 			offLength();
 			disposeFace();
 			offCharacters();
+			makerButton.remove();
+			closePicker();
+			maker?.dispose();
+			maker = null;
 			releaseWriting();
 			note?.destroy();
 			specimen?.destroy();
@@ -316,3 +542,21 @@ async function enter(real: AppModel): Promise<void> {
 }
 
 export { ALL_KEYS };
+
+/** A loaded theme becomes the sandbox's state (same settings object, so the sandbox model keeps reading it). */
+function adopt(state: SandboxState, t: LoadedTheme): void {
+	for (const k of ALL_KEYS) (state.settings as unknown as Record<string, unknown>)[k] = structuredClone((t.settings as unknown as Record<string, unknown>)[k]);
+	state.colours = { ...t.colours };
+	state.links = { ...t.links };
+	state.fallback = { ...t.fallback };
+	state.palette = t.palette;
+	state.file = t.file;
+	state.builtin = t.builtin;
+	state.name = t.name;
+}
+
+/** Whether a project's old colour and type keys differ from Everforest Soft Dark's. */
+function looksCustomised(settings: ProjectSettings, colours: Readonly<Record<string, string>>): boolean {
+	if (ALL_KEYS.some((k) => JSON.stringify(settings[k]) !== JSON.stringify(DEFAULT_PROJECT_SETTINGS[k]))) return true;
+	return REGIONS.some((r) => (colours[r.id] ?? "") !== DEFAULT_COLOURS[r.id]);
+}

@@ -61,10 +61,20 @@ export function changedKeys(sandbox: ProjectSettings, stored: ProjectSettings): 
 
 export { APPEARANCE_PARTS, APPEARANCE_SIZE_RANGE, APPEARANCE_SIZE_STEP, FAMILY_INFO, FOLLOW, TYPE_STYLES };
 
-/** The theme as Markdown (§3.6): the first draft of the Forge Family theme format. Bare hex without `#`, so Obsidian doesn't read them as tags; sizes in pixels; LF line endings, ending with a newline. */
-export function copyThemeText(name: string, colours: Readonly<Record<string, string>>, settings: ProjectSettings, regions: readonly Region[] = REGIONS): string {
-	const out: string[] = [`# ${name.trim() || "Theme"}`, "", "## Colours", ""];
-	for (const region of regions) out.push(`### ${region.id}`, colours[region.id] ?? "", "");
+/** What a theme file adds to Copy's text (Brief 26): the palette it links to, and which regions are linked to which palette colour. */
+export interface ThemeFileExtras {
+	palette: string;
+	links?: Readonly<Record<string, string | undefined>>;
+}
+
+/** The theme as Markdown (§3.6; decisions 196 to 198): with `extras` it is the theme *file*, frontmatter included, and Copy gives exactly that text. Bare hex without `#`, so Obsidian doesn't read them as tags; linked colours as `hex (name)`; sizes in pixels; LF line endings, ending with a newline. */
+export function copyThemeText(name: string, colours: Readonly<Record<string, string>>, settings: ProjectSettings, regions: readonly Region[] = REGIONS, extras?: ThemeFileExtras): string {
+	const out: string[] = extras ? ["---", "theme-format: 1", `palette: ${extras.palette}`, "---", ""] : [];
+	out.push(`# ${name.trim() || "Theme"}`, "", "## Colours", "");
+	for (const region of regions) {
+		const link = extras?.links?.[region.id];
+		out.push(`### ${region.id}`, link ? `${colours[region.id] ?? ""} (${link})` : (colours[region.id] ?? ""), "");
+	}
 	out.push("## Type", "");
 	for (const row of TYPE_ROWS) {
 		const look = resolveRow(settings, row);
@@ -74,4 +84,90 @@ export function copyThemeText(name: string, colours: Readonly<Record<string, str
 		out.push("");
 	}
 	return out.join("\n").replace(/\n+$/, "\n");
+}
+
+export interface ParsedTheme {
+	name: string;
+	/** The palette the theme names (frontmatter), or "" when it names none. */
+	palette: string;
+	format: number;
+	/** Each region the file holds, with its link if any. A region the file lacks isn't here (it starts at Everforest's value). */
+	colours: Record<string, { hex: string; link?: string }>;
+	/** The type values the file held, as the settings keys they set. A style it lacks isn't here. */
+	settings: Partial<Record<keyof ProjectSettings, unknown>>;
+	/** Regions whose value wasn't a usable hex. */
+	badColours: string[];
+}
+
+/** Reads a theme file. Forgiving: unknown sections and lines are ignored; nothing is ever rewritten because it was read. */
+export function parseThemeText(text: string, fallbackName: string, base: ProjectSettings): ParsedTheme {
+	let body = text.replace(/\r\n?/g, "\n");
+	let palette = "";
+	let format = 1;
+	const fm = /^---\n([\s\S]*?)\n---\n?/.exec(body);
+	if (fm) {
+		body = body.slice(fm[0].length);
+		for (const line of fm[1].split("\n")) {
+			const m = /^([A-Za-z-]+):\s*(.*?)\s*$/.exec(line);
+			if (!m) continue;
+			if (m[1] === "palette") palette = m[2].replace(/^["']|["']$/g, "");
+			if (m[1] === "theme-format" && Number.isFinite(Number(m[2]))) format = Number(m[2]);
+		}
+	}
+	const lines = body.split("\n");
+	const name = lines.map((l) => /^#\s+(.+?)\s*$/.exec(l)?.[1]).find(Boolean) ?? fallbackName;
+	const sections: Record<string, string> = {};
+	let section = "";
+	let key: string | null = null;
+	for (const l of lines) {
+		const h2 = /^##\s+(.+?)\s*$/.exec(l);
+		const h3 = /^###\s+(.+?)\s*$/.exec(l);
+		if (h3) { key = h3[1]; continue; }
+		if (h2) { section = h2[1].toLowerCase(); key = null; continue; }
+		if (key && l.trim() && !(section + "/" + key in sections)) sections[section + "/" + key] = l.trim();
+	}
+	const colours: ParsedTheme["colours"] = {};
+	const badColours: string[] = [];
+	for (const region of REGIONS) {
+		const raw = sections["colours/" + region.id];
+		if (raw === undefined) continue;
+		const m = /^#?([0-9a-fA-F]{6})(?:\s*\((.+)\))?$/.exec(raw);
+		if (!m) { badColours.push(region.id); continue; }
+		colours[region.id] = { hex: m[1].toLowerCase(), ...(m[2]?.trim() ? { link: m[2].trim() } : {}) };
+	}
+	const settings: ParsedTheme["settings"] = {};
+	const families = Object.keys(FAMILY_INFO) as FontFamily[];
+	const family = (s: string): FontFamily | null => families.find((f) => f.toLowerCase() === s.trim().toLowerCase()) ?? null;
+	const baseFont = (id: "interface" | "writing"): FontFamily => {
+		const raw = sections["type/" + (id === "interface" ? "Interface font" : "Writing font")];
+		return (raw && family(raw)) || (base[id === "interface" ? "typeInterfaceFont" : "typeWritingFont"] as FontFamily);
+	};
+	const bases = { interface: baseFont("interface"), writing: baseFont("writing") };
+	for (const row of TYPE_ROWS) {
+		const raw = sections["type/" + row.copyName];
+		if (raw === undefined) continue;
+		if (row.kind === "base") {
+			const f = family(raw);
+			if (f) settings[rowKeys(row)[0]] = f;
+			continue;
+		}
+		const m = /^(.+?),\s*(\d+),\s*([\d.]+)\s*px/.exec(raw);
+		const f = m && family(m[1]);
+		if (!m || !f) continue;
+		const keys = rowKeys(row);
+		if (row.kind === "part") {
+			const baseFam = bases.interface;
+			settings[keys[0]] = f === baseFam ? FOLLOW : f;
+			settings[keys[1]] = Number(m[2]);
+			settings[keys[2]] = +(Number(m[3]) / APPEARANCE_BASE_PX).toFixed(4);
+		} else if (row.weightOnly) {
+			settings[keys[0]] = Number(m[2]);
+		} else {
+			const baseFam = bases[row.group];
+			settings[keys[0]] = f === baseFam ? FOLLOW : f;
+			settings[keys[1]] = Number(m[2]);
+			settings[keys[2]] = Number(m[3]);
+		}
+	}
+	return { name, palette, format, colours, settings, badColours };
 }

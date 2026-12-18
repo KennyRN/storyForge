@@ -5,6 +5,8 @@ import type { AutomaticBackupFrequency } from "../../core/backup";
 import { APPEARANCE_BASE_PX, APPEARANCE_PARTS, APPEARANCE_SIZE_RANGE, APPEARANCE_SIZE_STEP, APPEARANCE_SIZE_STEP_SHIFT, CHAPTER_BAR_COLOURS, CODEX_COLOURS, DATA_COLOURS, EMPHASIS_COLOURS, LABEL_COLOURS, RAIL_COLOURS, SELECTION_COLOURS, SESSION_LIMITS, appearanceKey, typeKey, setSetting, type AppearancePart, type ChapterBarColour, type CodexColour, type DataColour, type EmphasisColour, type LabelColour, type RailColour, type SelectionColour, type ProjectSettings, type StoryKind } from "../../app/settings";
 import { FAMILY_INFO, FONT_FAMILIES, isFontFamily, nearestWeight, type FontFamily } from "../../core/fontFamilies";
 import { px, sampleStyle, styleLook } from "../appearance";
+import { paletteIcon } from "../kit/paletteIcon";
+import { mountPaletteMaker, type PaletteMaker } from "./paletteMaker";
 import { getCodexView } from "../../core/codex";
 import { FOLLOW, styleOf, resolvedFont, type TypeStyle, type TypeStyleId } from "../../core/typeStyles";
 import { getBookChapters, numberedChapterTitle, readBookFrontmatter } from "../../core/book";
@@ -27,15 +29,18 @@ const LABEL_COLOUR_NAMES: Record<LabelColour, string> = { text: "Text colour", m
 const RAIL_COLOUR_NAMES: Record<RailColour, string> = { bg1: "Background 1", bg2: "Background 2 (the default)", bg3: "Background 3", bg4: "Background 4" };
 const PART_SAMPLES: Record<AppearancePart, string> = { codex: "Cast · Jane Harbour · Ælfric", novel: "Book 1: The Harbour Wakes", series: "The Lantern Cycle", chapter: "Chapter 1: The Storm" };
 const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-const PAGES = ["General", "Appearance", "Writing", "Sessions", "Backups"] as const;
+const PAGES = ["General", "Appearance", "Palettes", "Writing", "Sessions", "Backups"] as const;
 type Page = (typeof PAGES)[number];
 /** General and Appearance are single entries with sub-pages across the top of their panes (round two; General's in round five: "this Mac" says those settings are kept on this Mac). */
-const APPEARANCE_PAGES = ["interface", "library mode", "storytelling mode", "writing"] as const;
+/** Appearance keeps the five swatches the theme's colour regions don't cover; colours and type live in the theme mode (decision 198). */
+const APPEARANCE_PAGES = ["data and overviews"] as const;
 const GENERAL_PAGES = ["general", "sidebar widths"] as const;
 const WRITING_PAGES = ["typing behaviours", "names", "shortcodes", "special characters"] as const;
 const SUB_PAGES: Partial<Record<Page, readonly string[]>> = { General: GENERAL_PAGES, Appearance: APPEARANCE_PAGES, Writing: WRITING_PAGES };
 /** Each entry of the left-hand list has Kenny's icon (volcanicMole's Rounded Settings, Layout Dashboard, Keyboard and Clipboard Data, and the Back Up shield). */
 const SETTINGS_ICONS: Partial<Record<Page, NavIconName>> = { General: "settings", Appearance: "dashboard", Writing: "keyboard", Sessions: "clipboard", Backups: "backup" };
+/** Pages whose icon is drawn by something other than a nav icon: the palette maker's stand-in (decision 198). */
+const CUSTOM_ICON_PAGES: readonly Page[] = ["Palettes"];
 const FREQUENCIES: Record<AutomaticBackupFrequency, string> = { "every-open": "Every time the project opens", daily: "Once a day", weekly: "Once a week" };
 
 /**
@@ -388,6 +393,7 @@ export function openSettings(model: AppModel): void {
 	const styles = (...ids: TypeStyleId[]): HTMLElement[][] => ids.map((id) => typeStyle(styleOf(id)));
 
 	let page: Page = "General";
+	let maker: PaletteMaker | null = null; // the Palettes page's one maker, kept for the dialog's life
 	let subPage: string = GENERAL_PAGES[0]; // the sub-page of the page shown (General or Appearance); the first when a page is chosen
 	const body = el("div", { class: "sf-settings" });
 	// Which control an event came from, for the synchronous part of its handler (change() reads it): a change, a click or Return in a box.
@@ -441,7 +447,12 @@ export function openSettings(model: AppModel): void {
 		};
 		const windowsNamesRow = (): HTMLElement => el("div", { class: "sf-setting-row" }, el("span", { class: "sf-setting-label", text: settingLabel("Names Windows can't use") }), button({ label: "Show…", kind: "quiet", onClick: () => openWindowsNames(model) }));
 		const pick = (m: Record<string, HTMLElement[]>): HTMLElement[] => m[subPage] ?? []; // the sub-page of General or Appearance
-		const pages: Record<Page, HTMLElement[]> = {
+		const paletteMakerPage = (): HTMLElement => {
+		// One maker for the dialog's life: a redraw puts the same element back, so rows being edited are never lost.
+		maker ??= mountPaletteMaker({ lib: () => model.themeLib, notify: (n) => model.notices.notify(n), writeBlocked: () => (running.readOnlyReason ?? (settings.readOnly || settings.frozen ? "settings can’t be changed" : null)) });
+		return maker.element;
+	};
+	const pages: Record<Page, HTMLElement[]> = {
 			General: pick({
 				general: [
 					section("Interface", [
@@ -457,16 +468,20 @@ export function openSettings(model: AppModel): void {
 				"sidebar widths": [section("Sidebar widths", [widthsSettings(model)])],
 			}),
 			Appearance: pick({
-				interface: grid(baseFont("Interface"), ...styles("body", "bodyBold"), typeStyle(styleOf("smallHeading"), { extra: [smallHeadingColour()] }), ...styles("hint")),
-				"library mode": grid(
-					...styles("title"), typeStyle(styleOf("libraryHeader"), { extra: [libraryHeaderColour()] }),
-					typeStyle(styleOf("placed"), { extra: [placedColour()] }), typeStyle(styleOf("unplaced"), { extra: [unplacedColour()] }),
-					typeStyle(styleOf("dataLabel"), { preview: dataPreview(), extra: [dataLabelColour()] }), typeStyle(styleOf("data"), { omit: true, extra: [dataValueColour()] }),
-					typeStyle(styleOf("barName"), { extra: [barColour(), railColour()] }),
-				),
-				"storytelling mode": grid(...(["series", "novel", "chapter"] as const).map((p) => appearancePart(p)), appearancePart("codex", [codexColour()]), gridRow("Chapter length bar", [line(chapterBarColour())], null, true)),
-				writing: [...grid(baseFont("Writing"), ...styles("prose", "reading", "fields")), section("Text colours", textColours())],
+				"data and overviews": [
+					section("Data and overviews", [
+						el("p", { class: "sf-muted", text: "Colours and type are chosen in the theme mode (View ▸ Theme Mode). These are the colours it doesn’t cover." }),
+						...([
+							["Bar colour", barColour()],
+							["Rail colour", railColour()],
+							["Chapter length bar colour", chapterBarColour()],
+							["Placed colour", placedColour()],
+							["Unplaced colour", unplacedColour()],
+						] as const).map(([label, control]) => el("div", { class: "sf-setting-row sf-setting-row--colour" }, el("span", { class: "sf-setting-label", text: settingLabel(label) }), control)),
+					]),
+				],
 			}),
+			Palettes: [paletteMakerPage()],
 			Writing: pick(Object.fromEntries(Object.entries(typingSection({ settings: settings.values, off, change, check, notify: (text) => model.notices.notify({ kind: "warning", text }) })).map(([k, v]) => [k, [section("Typing", v)]]))),
 			Sessions: [
 				section("Sessions", [
@@ -505,7 +520,7 @@ export function openSettings(model: AppModel): void {
 					class: `sf-settings-tab${active ? " is-active" : ""}`,
 					dataset: { page: p },
 					attrs: { type: "button", role: "tab", "aria-selected": String(active), "aria-controls": "sf-settings-page", tabindex: active ? "0" : "-1" },
-					...(SETTINGS_ICONS[p] ? {} : { text: settingLabel(p) }),
+					...(SETTINGS_ICONS[p] || CUSTOM_ICON_PAGES.includes(p) ? {} : { text: settingLabel(p) }),
 					on: {
 						click: () => (p !== page && (subPage = SUB_PAGES[p]?.[0] ?? ""), (page = p), redraw()),
 						keydown: (e) => {
@@ -518,7 +533,7 @@ export function openSettings(model: AppModel): void {
 							body.querySelector<HTMLElement>(".sf-settings-tab.is-active")?.focus();
 						},
 					},
-				}, ...(SETTINGS_ICONS[p] ? [navIcon(SETTINGS_ICONS[p]!, "32px"), el("span", { class: "sf-settings-tab-label", text: settingLabel(p) })] : [])), // Kenny's icons, drawn as in the Navigate menu
+				}, ...(SETTINGS_ICONS[p] ? [navIcon(SETTINGS_ICONS[p]!, "32px"), el("span", { class: "sf-settings-tab-label", text: settingLabel(p) })] : CUSTOM_ICON_PAGES.includes(p) ? [paletteIcon("32px"), el("span", { class: "sf-settings-tab-label", text: settingLabel(p) })] : [])), // Kenny's icons, drawn as in the Navigate menu
 			);
 		});
 		const subList = SUB_PAGES[page] ?? [];
@@ -618,11 +633,11 @@ export function openSettings(model: AppModel): void {
 		heldBack = false;
 		setTimeout(redraw, 0);
 	});
-	openDialog({
+	const dialog = openDialog({
 		title: "Settings",
 		key: "settings",
 		body,
-		buttons: [{ label: "Done", kind: "primary" }],
+		buttons: [{ label: "Done", kind: "primary", onClick: () => ((maker as PaletteMaker | null)?.dirty() ? ((maker as PaletteMaker).requestClose(() => dialog.close()), false) : undefined) }], // unsaved palette rows ask first (Save, Discard or Keep editing)
 		focus: (panel) => panel.querySelector<HTMLElement>(".sf-settings-tab.is-active"),
 		onClose: () => (unsubscribe(), clearTimeout(holdTimer), window.removeEventListener("pointerup", release, true), window.removeEventListener("pointercancel", release, true), window.removeEventListener("blur", release)),
 	});

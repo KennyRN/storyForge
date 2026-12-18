@@ -120,6 +120,8 @@ const typeFields = (): Record<string, { file: string; plugin: string; valid: (v:
 
 export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 	storyKind: StoryKind;
+	/** The chosen theme (Brief 26): a built-in's name, or a theme file's path inside the backstage folder. Null (no key) means the built-in and writes nothing. */
+	theme: string | null;
 	/** The colour of the Codex list on both sides: text, icons, folder lines, the strip and the highlight. */
 	codexColour: CodexColour;
 	/** The colour of the data bars (chapter, series and the novel's progress segments). */
@@ -180,6 +182,7 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 
 export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	storyKind: "series",
+	theme: null,
 	...(typeDefaults() as unknown as TypeStyleKeys),
 	appearanceCodexFont: APPEARANCE_DEFAULTS.codex.font,
 	appearanceCodexWeight: APPEARANCE_DEFAULTS.codex.weight,
@@ -248,6 +251,7 @@ const FIELDS: Record<Key, { file: string; plugin: string; valid: (v: unknown) =>
 	appearanceChapterWeight: { file: "appearance-chapter-weight", plugin: "-", valid: isWeight },
 	appearanceChapterSize: { file: "appearance-chapter-size", plugin: "-", valid: (v) => isRemIn(v, APPEARANCE_SIZE_RANGE.chapter) },
 	...(typeFields() as Record<keyof TypeStyleKeys, { file: string; plugin: string; valid: (v: unknown) => boolean }>),
+	theme: { file: "theme", plugin: "-", valid: (v) => v === null || (typeof v === "string" && v.trim().length > 0 && v.length < 300) },
 	storyKind: { file: "story-kind", plugin: "-", valid: (v) => v === "series" || v === "standalone" },
 	codexColour: { file: "codex-colour", plugin: "-", valid: (v) => typeof v === "string" && (CODEX_COLOURS as readonly string[]).includes(v) },
 	dataColour: { file: "data-colour", plugin: "-", valid: (v) => typeof v === "string" && (DATA_COLOURS as readonly string[]).includes(v) },
