@@ -5,7 +5,7 @@ import { codePoints, spokenName } from "../characterNames";
 describe("what a special character is called", () => {
 	it("the starting set and the Old English group have proper names", () => {
 		expect([...DEFAULT_SPECIAL_CHARACTERS, ...OLD_ENGLISH_GROUP].map(spokenName)).toEqual([
-			"ash", "capital ash", "ethel", "capital ethel",
+			"ash", "capital ash", "ethel", "capital ethel", "right arrow", "left arrow", "up arrow", "down arrow", "not equal to",
 			"eth", "capital eth", "thorn", "capital thorn", "wynn", "capital wynn", "yogh", "capital yogh",
 		]);
 	});

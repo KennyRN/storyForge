@@ -1,6 +1,6 @@
 /**
  * What a special character is called out loud (docs/typing-aids.md §7, decision 46 ruling 9): the starting set has
- * proper names (ash, ethel, eth, thorn, wynn, yogh); any other character is announced as itself with its code point.
+ * proper names (ash, ethel, eth, thorn, wynn, yogh, the four arrows and not-equal); any other character is announced as itself with its code point.
  */
 const NAMES: Record<string, string> = {
 	æ: "ash",
@@ -15,6 +15,11 @@ const NAMES: Record<string, string> = {
 	Ƿ: "capital wynn",
 	ȝ: "yogh",
 	Ȝ: "capital yogh",
+	"→": "right arrow",
+	"←": "left arrow",
+	"↑": "up arrow",
+	"↓": "down arrow",
+	"≠": "not equal to",
 };
 
 /** `U+00E6` for `æ`: every code point of the character, in hexadecimal. */

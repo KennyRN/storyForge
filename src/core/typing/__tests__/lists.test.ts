@@ -84,7 +84,7 @@ describe("special characters", () => {
 	it("the starting set and the Old English group are valid, and don't overlap", () => {
 		expect(isCharacterList([...DEFAULT_SPECIAL_CHARACTERS])).toBe(true);
 		expect(isCharacterList([...OLD_ENGLISH_GROUP])).toBe(true);
-		expect(DEFAULT_SPECIAL_CHARACTERS).toEqual(["æ", "Æ", "œ", "Œ"]);
+		expect(DEFAULT_SPECIAL_CHARACTERS).toEqual(["æ", "Æ", "œ", "Œ", "→", "←", "↑", "↓", "≠"]);
 		expect(OLD_ENGLISH_GROUP).toEqual(["ð", "Ð", "þ", "Þ", "ƿ", "Ƿ", "ȝ", "Ȝ"]);
 		expect(isCharacterList([...DEFAULT_SPECIAL_CHARACTERS, ...OLD_ENGLISH_GROUP])).toBe(true);
 	});

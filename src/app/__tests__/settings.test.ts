@@ -387,7 +387,7 @@ describe("the typing settings (docs/typing-aids.md §8)", () => {
 			typingNameOptOuts: [],
 			typingWordList: [],
 			typingShortcodeList: {},
-			typingSpecialCharacters: ["æ", "Æ", "œ", "Œ"],
+			typingSpecialCharacters: ["æ", "Æ", "œ", "Œ", "→", "←", "↑", "↓", "≠"],
 		});
 		expect(s.sources.typingElisions).toBe("default");
 	});
@@ -400,7 +400,7 @@ describe("the typing settings (docs/typing-aids.md §8)", () => {
 		expect(ok.sources.typingElisions).toBe("project.md");
 		put(root, 'typing-smart-punctuation: "yes"\ntyping-elisions: [Tis, tis]\ntyping-shortcodes-list:\n  "~th": x\ntyping-special-characters: ["ae"]\n');
 		const bad = await loadSettings(await open(root), reader(root));
-		expect(bad.values).toMatchObject({ typingSmartPunctuation: true, typingElisions: DEFAULT_PROJECT_SETTINGS.typingElisions, typingShortcodeList: {}, typingSpecialCharacters: ["æ", "Æ", "œ", "Œ"] });
+		expect(bad.values).toMatchObject({ typingSmartPunctuation: true, typingElisions: DEFAULT_PROJECT_SETTINGS.typingElisions, typingShortcodeList: {}, typingSpecialCharacters: ["æ", "Æ", "œ", "Œ", "→", "←", "↑", "↓", "≠"] });
 		expect(bad.sources.typingElisions).toBe("default");
 	});
 
