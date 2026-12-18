@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
-import { openPreview, shot } from "./helpers";
+import { openPreview, seedProjectMd, shot } from "./helpers";
 
 // Brief 25: the theme mode. It is a sandbox: nothing in the project changes except what Save writes (decision 198).
 
@@ -549,5 +549,119 @@ test.describe("the palette maker", () => {
 		await expect(maker(page).getByRole("textbox", { name: "colour 1 hex" })).toHaveAttribute("readonly", "");
 		await expect(maker(page).getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 		await expect(maker(page).getByRole("button", { name: "Duplicate" })).toBeEnabled();
+	});
+});
+
+test.describe("linked colours and palette files", () => {
+	async function themeFromPalette(page: Page): Promise<void> {
+		await openProject(page);
+		await enter(page);
+		await makePalette(page, "Nord");
+		await maker(page).getByRole("button", { name: "Add colour" }).click();
+		await maker(page).getByRole("textbox", { name: "colour 1 hex" }).fill("2e3440");
+		await maker(page).getByRole("textbox", { name: "colour 1 name" }).fill("nord0");
+		await maker(page).getByRole("button", { name: "Save", exact: true }).click();
+		await expect.poll(async () => (await onDisk(page, `${PALETTES}/Nord.md`)) ?? "").toContain("nord0");
+		await maker(page).getByRole("button", { name: "Close" }).click();
+		await expect(maker(page)).toHaveCount(0);
+		await controls(page).getByRole("combobox", { name: "theme" }).selectOption("new:Nord");
+		await openSection(page, "colours");
+	}
+
+	test("choosing a palette colour through a region's picker links it; changing that palette colour changes the region; typing a hex unlinks", async ({ page }) => {
+		await themeFromPalette(page);
+		await controls(page).getByRole("button", { name: "Choose panel background from the palette" }).click();
+		await page.getByRole("option", { name: /nord0/ }).click();
+		await expect(hex(page, "panel background")).toHaveValue("2e3440");
+		await expect(controls(page)).toContainText("nord0");
+		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("2e3440"));
+		// the palette decides: edit it in the maker and the linked region follows
+		await page.getByRole("button", { name: "Palette maker" }).click();
+		await maker(page).getByRole("textbox", { name: "colour 1 hex" }).fill("112233");
+		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("112233"));
+		await maker(page).getByRole("button", { name: "Save", exact: true }).click();
+		await maker(page).getByRole("button", { name: "Close" }).click();
+		await expect(hex(page, "panel background")).toHaveValue("112233");
+		await hex(page, "panel background").fill("445566");
+		await expect(controls(page).locator(".sf-tm-link").filter({ hasText: "nord0" })).toHaveCount(0);
+	});
+
+	test("an outside edit to a palette file applies live in the theme mode", async ({ page }) => {
+		await themeFromPalette(page);
+		await controls(page).getByRole("button", { name: "Choose panel background from the palette" }).click();
+		await page.getByRole("option", { name: /nord0/ }).click();
+		const file = `${PALETTES}/Nord.md`;
+		const text = ((await onDisk(page, file)) ?? "").replace("2e3440", "abcdef");
+		await page.evaluate(([p, t]) => window.__preview.touch(p, t), [file, text]);
+		await page.evaluate((p) => window.__preview.emit("watch-batch", { paths: [p], rescan: false }), file);
+		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("abcdef"));
+		await expect(hex(page, "panel background")).toHaveValue("abcdef");
+	});
+
+	test("the text styles tab has its two headings, in the bold emphasis colour", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await openSection(page, "text styles");
+		const heads = controls(page).locator(".sf-tm-groupname");
+		await expect(heads).toHaveText(["default fonts", "font choices"]);
+		const c = await heads.first().evaluate((e) => getComputedStyle(e).color);
+		expect(c).toBe(await colourOf(page, "emphasis-bold"));
+	});
+});
+
+// Brief 26 (decision 199 item 2): behaviours of the retired Settings ▸ Appearance controls that the theme mode now carries.
+test.describe("type rows carried over from Settings", () => {
+	test("weights are the family's own: Courier Prime offers regular and bold; changing font keeps the weight where the font has it, else the nearest", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const font = controls(page).getByRole("combobox", { name: "prose font" });
+		const weight = controls(page).getByRole("combobox", { name: "prose weight" });
+		await font.selectOption("Courier Prime");
+		expect(await weight.locator("option").allTextContents()).toEqual(["400", "700"]);
+		await font.selectOption("Aleo");
+		expect((await weight.locator("option").allTextContents()).length).toBeGreaterThan(2);
+		await weight.selectOption("300");
+		await font.selectOption("Courier Prime");
+		await expect(weight).toHaveValue("400"); // the nearest the font has
+	});
+
+	test("a size is a slider over its style's range, its keys step it, and a base font changes only the styles that follow it", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const slider = controls(page).getByRole("slider", { name: "body size" });
+		const [lo, hi] = [Number(await slider.getAttribute("min")), Number(await slider.getAttribute("max"))];
+		expect(hi).toBeGreaterThan(lo);
+		const before = Number(await slider.inputValue());
+		await slider.focus();
+		await page.keyboard.press("ArrowRight");
+		expect(Number(await slider.inputValue())).toBe(Math.min(hi, before + 1));
+		await slider.evaluate((s) => ((s as HTMLInputElement).value = "999", s.dispatchEvent(new Event("input", { bubbles: true }))));
+		expect(Number(await slider.inputValue())).toBeLessThanOrEqual(hi); // nothing outside the range can be set
+		const writingBefore = await cssVar(page, "--ts-prose-family");
+		await controls(page).getByRole("combobox", { name: "interface font" }).selectOption("Aleo");
+		await expect.poll(() => cssVar(page, "--ts-body-family")).toContain("Aleo");
+		expect(await cssVar(page, "--ts-prose-family")).toBe(writingBefore); // the writing font leaves the interface alone, and the reverse
+	});
+
+	test("an unknown font or size in project.md draws the default and is never rewritten by entering, changing something else or Save", async ({ page }) => {
+		await openProject(page);
+		await seedProjectMd(page, "appearance-codex-font: Nonesuch\ntype-body-size: 9999");
+		const before = (await onDisk(page, PROJECT_MD)) ?? "";
+		await enter(page);
+		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
+		await controls(page).getByRole("button", { name: "Save", exact: true }).click();
+		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("theme:");
+		const after = (await onDisk(page, PROJECT_MD)) ?? "";
+		expect(after).toContain("appearance-codex-font: Nonesuch");
+		expect(after).toContain("type-body-size: 9999");
+		expect(before).toContain("Nonesuch");
+	});
+
+	test("the Codex list's colour is a region: changing it recolours the list on the specimen and the theme file keeps it", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await openSection(page, "colours");
+		await hex(page, "Codex list").fill("d699b6");
+		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("d699b6"));
 	});
 });

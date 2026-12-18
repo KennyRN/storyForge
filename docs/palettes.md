@@ -126,3 +126,33 @@ Built on `theme-mode`, version 1.13.0 (no bump). No Rust change and no new guard
 - **Settings ▸ Appearance** keeps one page, "data and overviews". Retired Appearance controls and their tests were removed or converted (the Codex-colour, type-style and similar tests now seed the key through `seedProjectMd`).
 - **Not done:** decision 197's text-styles changes (the "default fonts" and "font choices" headings, moving notices-only styles): its text never reached me.
 - **Known, pre-existing:** creating `project.md` also writes `format-version`, `auto-focus` and `layout`. `tweaks3.ui.ts` "no padding before the first recorded week" fails on the current date (a history of more than five weeks), with or without this work.
+
+## Decision 199: the retired Settings tests, and what covers them now
+
+Every test below was removed or converted when Settings ▸ Appearance shrank to "data and overviews". Theme-mode tests are in `test/ui/themeMode.ui.ts`.
+
+| Retired or converted test | Now covered by |
+|---|---|
+| Codex colour on the Appearance page and works from there | converted in `codexlook.ui.ts` (the key is seeded; the app still reads it) · theme mode: "the Codex list's colour is a region" |
+| Five data swatches, blue chosen, opening writes nothing | kept on the "data and overviews" page (`swatches.ui.ts`, `settingsSync.ui.ts`) |
+| Four navigator parts each with font, weight and size; opening writes nothing | "a font, a size and a colour change the specimen"; "entering … leaves the project byte for byte as it was" |
+| A font changes only its own part and is written to `project.md` | "Save writes the theme file … never the old colour or type keys" (the type goes into the theme file, not `project.md`) |
+| Weights: Courier Prime regular and bold, nearest weight kept | "weights are the family's own" |
+| Fraunces has no Softness or Wonk control | no longer applies: the theme mode has no Softness control at all; the stored key is still never read or rewritten (unit tests) |
+| Size is a slider: drag previews, release saves once, arrows step | "a size is a slider over its style's range"; the save-on-release rule no longer applies (nothing is stored until Save) |
+| A sample line per part follows its font and size | no longer applies: the specimen itself is the sample |
+| An unknown font or size in `project.md` is the default and isn't rewritten | "an unknown font or size in project.md … is never rewritten" |
+| Text colours: each choice applies in every surface; five rows with a sample | "a font, a size and a colour change the specimen"; the colour rows in "each colour row shows its descriptive name"; the selection rule is the app's own CSS (`colours.ui.ts` keeps the surfaces test) |
+| Appearance's four sub-pages, arrow keys between them, grid, previews, sticky row | no longer applies: one sub-page remains, and the theme mode's four tabs have their own keyboard test |
+| Small heading has a colour | "each colour row shows its descriptive name" (`txt-heading-sml`) |
+| Interface font changes followers, Writing font leaves the interface alone | "a base font changes only the styles that follow it" |
+| Library mode's styles, library header and list colours reach the left pane | no longer applies until the theme mode covers the library side (decision 198 item 6) |
+| Body bold sits under Body, labels lowercase | "each colour row shows its descriptive name" and the tabs test (lowercase labels) |
+
+Also in this round: a theme-mode test that choosing a palette colour through a region's picker links it, that editing the palette changes the region and typing a hex unlinks it; one that an outside edit to a palette file applies live; one for the two text-styles headings.
+
+**Bugs found by those tests and fixed:** the colour chip was a button hidden from the screen reader (`aria-hidden`), and an outside edit to a palette file reloaded the library but never reached the open theme mode.
+
+**Text styles tab (decision 199 item 1):** "default fonts" above the interface and writing fonts, "font choices" above the styles, both in the colours tab's heading look. No style is used only by warnings, notices, alerts or their banners (no notice or banner rule names a type style), so nothing moved to the notices tab.
+
+**Timing cases for the next sweep:** with three workers, `menus`, `codexlook`, `settings19`, `modal` and some `settingsSync` and `tweaks3` tests time out at 7 to 15 s under load and pass alone. The gate for now is each file passing with one worker. `tweaks3.ui.ts` "no padding before the first recorded week" depended on today's date: it failed on main too, and now uses a fixed clock.

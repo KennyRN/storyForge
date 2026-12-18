@@ -193,6 +193,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		const ratio = el("span", { class: "sf-tm-ratio" });
 		const link = el("span", { class: "sf-tm-link sf-muted" });
 		showLink(region.id, link);
+		swatch.removeAttribute("aria-hidden"); // the chip is a control now, so it must be heard
 		swatch.setAttribute("role", "button");
 		swatch.setAttribute("tabindex", "0");
 		swatch.setAttribute("aria-label", `Choose ${REGION_LABELS[region.id]} from the palette`);
@@ -234,7 +235,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 
 	// ---- the four tabs (decisions 191 and 194): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do, as icons alone.
 	const TABS: Array<{ id: TabId; icon: () => Element; rows: () => HTMLElement[] }> = [
-		{ id: "text styles", icon: () => navIcon("keyboard", "32px"), rows: () => [...fonts, ...styles] },
+		{ id: "text styles", icon: () => navIcon("keyboard", "32px"), rows: () => [el("div", { class: "sf-tm-groupname", text: "default fonts" }), ...fonts, el("div", { class: "sf-tm-groupname", text: "font choices" }), ...styles] },
 		{ id: "colours", icon: () => navIcon("dashboard", "32px"), rows: () => colourBlocks },
 		{ id: "notices", icon: () => noticeIcon("warning", 32), rows: () => noticeBlocks },
 		{ id: "panel widths", icon: () => navIcon("settings", "32px"), rows: () => [actions.widths()] },

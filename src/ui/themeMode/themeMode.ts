@@ -461,6 +461,11 @@ async function enter(real: AppModel): Promise<void> {
 		sandbox.touch("settings", "codex", "stats");
 		controls.refresh();
 	};
+	// A palette or theme file changed outside the app (the project's folders are re-read by the app): the specimen follows the theme's own palette live.
+	const offLibrary = real.subscribe(["settings"], () => {
+		const named = real.themeLib?.paletteNamed(state.palette.name);
+		if (named && (!state.builtin || state.palette.name !== BUILTIN_PALETTE_NAME)) livePalette(named.palette);
+	});
 	const showMaker = (): void => {
 		if (maker) return;
 		maker = mountPaletteMaker({
@@ -521,6 +526,7 @@ async function enter(real: AppModel): Promise<void> {
 			offCharacters();
 			makerButton.remove();
 			closePicker();
+			offLibrary();
 			maker?.dispose();
 			maker = null;
 			releaseWriting();
