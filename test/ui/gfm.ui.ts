@@ -515,11 +515,11 @@ test.describe("the chapter length bar (decision 160)", () => {
 		expect(await onDisk(page, SETTINGS)).toContain("chapter-bar-colour: grey"); // and is never rewritten
 	});
 
-	test("Settings ▸ Appearance ▸ storytelling mode has its swatches, the data colour's five and 'same as the data bars'", async ({ page }) => {
+	test("Settings ▸ Appearance ▸ data and overviews has the chapter length bar's swatches, the data colour's five and 'same as the data bars'", async ({ page }) => {
 		await openWith(page, 100);
 		await openSettingsDialog(page);
 		await page.getByRole("dialog").getByRole("tab", { name: "appearance", exact: true }).click();
-		await page.getByRole("dialog").getByRole("tab", { name: "storytelling mode", exact: true }).click();
+		await page.getByRole("dialog").getByRole("tab", { name: "data and overviews", exact: true }).click();
 		const group = page.getByRole("radiogroup", { name: "chapter length bar colour" });
 		await expect(group.getByRole("radio")).toHaveCount(6);
 		await expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName("Same as the data bars");
