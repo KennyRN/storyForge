@@ -2,7 +2,7 @@
 // Brief 25 (H2): pictures of the built app's window in the theme mode: no note open, a note open, each section open,
 // the sample notices showing and the leaving dialog. macOS only, outside `npm test`. It starts the BUILT app on a throwaway fixture copy with a
 // temporary HOME, opens the project by an accessibility press, and takes pictures of the test copy's window only
-// (`screencapture -l` with its window number, never the screen). It types nothing and sends no key.
+// (`screencapture -l` with its window number, never the screen). It types nothing and sends no key; it uses real clicks (cliclick), announced to Kenny, who is away.
 // Usage: node scripts/gfm-shots.mjs <folder for the pictures> [path/to/storyForge.app]
 import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
@@ -84,6 +84,11 @@ const posScript = `on run argv
 			try
 				set n to (name of e) as string
 			end try
+			if n is "" or n is "missing value" then
+				try
+					set n to (description of e) as string
+				end try
+			end if
 			if n starts with (item 1 of argv) then
 				try
 					set p to position of e
@@ -146,12 +151,29 @@ try {
 	realClick("Hereward");
 	await sleep(600);
 	shot("3-tab-text-styles");
-	console.log("colours tab", press("colours"));
+	console.log("colours tab", realClick("colours"));
 	await sleep(900);
 	shot("4-tab-colours");
-	console.log("notices", press("Show sample notices"));
+	console.log("picker", realClick("Choose panel background from the palette"));
+	await sleep(900);
+	shot("5-palette-picker");
+	console.log("pick bg3", realClick("bg3"));
+	await sleep(900);
+	shot("6-colour-linked");
+	console.log("notices tab", realClick("notices"));
+	await sleep(1500);
+	shot("7-tab-notices");
+	console.log("widths tab", realClick("panel widths"));
+	await sleep(900);
+	shot("8-tab-panel-widths");
+	console.log("palette maker", realClick("Palette maker"));
 	await sleep(1200);
-	shot("5-sample-notices");
+	shot("9-palette-maker");
+	console.log("close maker", realClick("Close"));
+	await sleep(900);
+	console.log("close theme mode (asks: a colour changed)", realClick("Close"));
+	await sleep(1200);
+	shot("10-leaving-dialog");
 } finally {
 	child.kill();
 	await Promise.race([ended, sleep(5000)]);
