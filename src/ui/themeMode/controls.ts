@@ -10,6 +10,7 @@ import { noticeIcon } from "../kit/noticeIcons";
 import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
 import { REGIONS, REGION_LABELS, REGION_SECTIONS, NOTICE_SECTIONS, SECTION_LABELS, contrastFlag, contrastRatio, parseHex, type Region, type RegionSection } from "./regions";
 import type { SandboxState } from "./sandboxState";
+import { actionIcon } from "../kit/actionIcons";
 import { TYPE_ROWS, resolveRow, type TypeRow } from "./typeRows";
 
 /** The sample notices' kinds, each raised through the real notice component on request (decision 186). */
@@ -78,9 +79,9 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		selector.value = actions.chosenTheme(); // stays until the choice is made (it may ask first)
 		actions.chooseTheme(wanted);
 	});
-	const save = button({ label: "Save", tooltip: SAVE_TIP, onClick: () => actions.save() });
+	const save = button({ iconElement: actionIcon("check"), name: "Save", tooltip: SAVE_TIP, onClick: () => actions.save() });
 	const copy = button({ label: "Copy", tooltip: "Copy this theme as Markdown", onClick: () => actions.copy() });
-	const close = button({ label: "Close", tooltip: "Leave the theme mode", onClick: () => actions.close() });
+	const close = button({ iconElement: actionIcon("x"), name: "Close", tooltip: "Leave the theme mode", onClick: () => actions.close() });
 	const refreshApply = (): void => {
 		const why = actions.saveBlocked();
 		save.disabled = !!why;
