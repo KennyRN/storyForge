@@ -43,7 +43,7 @@
 .sf-tm-size .sf-slider { flex: 1; min-width: 0; }
 .sf-tm-row > .sf-setting-label, .sf-tm-regionid { font-size: var(--ts-tm-label-size); } /* the body style plus 4px (typeStyles.css) */
 .sf-tm-groupname { padding: 14px 0 2px; font-size: var(--ts-tm-heading-size); font-weight: var(--ts-body-bold-weight); color: var(--purpose-emphasis-bold); } /* the label plus 4px, bold, in the bold emphasis colour (it follows that region as it changes) */
-.sf-tm-colour { display: grid; grid-template-columns: 8em 24px 1fr; gap: 3px 8px; align-items: center; padding: 4px 0; }
+.sf-tm-colour { display: grid; grid-template-columns: 24px auto 1fr; gap: 3px 8px; align-items: center; padding: 4px 0; }
 .sf-tm-regionname { grid-column: 1 / -1; display: flex; flex-direction: column; }
 .sf-tm-notshown { }
 .sf-tm-hex { width: 100%; box-sizing: border-box; }
