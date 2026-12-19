@@ -173,9 +173,9 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	const showLink = (id: string, link: HTMLElement): void => {
 		const name = state.links[id];
 		const gone = state.missing(id);
-		link.textContent = name ? (gone ? `${name} is gone from the palette; the stored colour is used` : name) : "";
+		link.textContent = name ? (gone ? `${name} is gone from the palette; the stored colour is used` : name) : "not from the palette";
 		link.classList.toggle("is-missing", gone);
-		link.hidden = !name;
+		link.hidden = false;
 	};
 	const refreshRatios = (): void => {
 		for (const { ratio, region } of colourRows.values()) {
@@ -207,25 +207,9 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 				pick();
 			}
 		});
-		input.addEventListener("input", () => {
-			const hex = parseHex(input.value);
-			if (!hex) return void input.setAttribute("aria-invalid", "true"); // the specimen keeps the last good colour
-			input.removeAttribute("aria-invalid");
-			state.setHex(region.id, hex); // typing a hex unlinks the region
-			showLink(region.id, link);
-			paintChip(swatch, hex);
-			actions.changed("colour");
-			refreshRatios();
-		});
-		input.addEventListener("blur", () => {
-			if (!parseHex(input.value)) {
-				input.value = state.colours[region.id]; // an unusable entry is put back when the box is left
-				input.removeAttribute("aria-invalid");
-			}
-		});
 		colourRows.set(region.id, { input, swatch, ratio, link, region });
-		const names = el("span", { class: "sf-tm-regionname" }, el("span", { class: "sf-tm-regionid", text: REGION_LABELS[region.id] }), region.shown ? null : el("span", { class: "sf-tm-notshown sf-muted", text: "not shown here" }));
-		const row = el("div", { class: `sf-tm-colour${region.shown ? "" : " is-muted"}` }, names, input, swatch, ratio, link);
+		const names = el("span", { class: "sf-tm-regionname" }, el("span", { class: "sf-tm-regionid", text: REGION_LABELS[region.id], attrs: { title: region.id } }), region.shown ? null : el("span", { class: "sf-tm-notshown sf-muted", text: "not shown here" }));
+		const row = el("div", { class: `sf-tm-colour${region.shown ? "" : " is-muted"}` }, names, swatch, ratio, link); // no hex here: a colour is chosen from the palette (decision 200)
 		return row;
 	};
 	const blocksFor = (sections: readonly RegionSection[]): HTMLElement[] =>

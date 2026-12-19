@@ -13,7 +13,11 @@ const onDisk = (page: Page, p: string) => page.evaluate((q) => window.__preview.
 const root = async (page: Page) => (await page.evaluate(() => window.__preview.root()))!;
 const layer = (page: Page) => page.locator("[data-theme-mode='open']");
 const controls = (page: Page) => page.getByRole("region", { name: "Theme mode controls" });
-const hex = (page: Page, name: string) => controls(page).getByRole("textbox", { name: `${name} colour`, exact: true });
+/** A colour is chosen from the palette through the region's chip (decision 200): there is no typed hex in the theme mode. */
+async function pick(page: Page, region: string, colourName: string): Promise<void> {
+	await controls(page).getByRole("button", { name: `Choose ${region} from the palette`, exact: true }).click();
+	await page.getByRole("option", { name: colourName, exact: true }).click();
+}
 const cssVar = (page: Page, name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 const rgb = (h: string) => `rgb(${[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
 const colourOf = (page: Page, purpose: string) =>
@@ -70,7 +74,7 @@ test.describe("the theme mode", () => {
 		await page.keyboard.type(" zz");
 		await expect(specimen(page)).toContainText("zz");
 		await openSection(page, "colours");
-		await hex(page, "panel background").fill("112233");
+		await pick(page, "panel background", "bg3");
 		await openSection(page, "text styles");
 		await shot(page, "theme-mode-text-styles");
 		await controls(page).getByRole("combobox", { name: "prose weight" }).selectOption("700");
@@ -80,7 +84,7 @@ test.describe("the theme mode", () => {
 		await specimen(page).click();
 		await page.keyboard.type("!"); // typed after the copy: nothing to save in the project either way
 		await openSection(page, "colours");
-		await hex(page, "panel background").fill("223344"); // changed since the copy: leaving asks
+		await pick(page, "panel background", "bg4"); // changed since the copy: leaving asks
 		await menu(page, "theme-mode");
 		await expect(page.getByRole("button", { name: "Discard" })).toBeVisible();
 		await shot(page, "theme-mode-leaving-dialog");
@@ -115,16 +119,8 @@ test.describe("the theme mode", () => {
 		await slider.evaluate((s) => ((s as HTMLInputElement).value = "24", s.dispatchEvent(new Event("input", { bubbles: true }))));
 		await expect.poll(() => cssVar(page, "--ts-prose-size")).toBe("24px");
 		await openSection(page, "colours");
-		const box = hex(page, "body text");
-		await box.fill("#FF0000");
-		await expect.poll(() => colourOf(page, "text")).toBe(rgb("ff0000"));
-		await box.fill("ff00");
-		await expect(box).toHaveAttribute("aria-invalid", "true");
-		expect(await colourOf(page, "text")).toBe(rgb("ff0000")); // the last good colour stays
-		const border = await box.evaluate((e) => getComputedStyle(e).borderTopColor);
-		expect(border).toBe(await colourOf(page, "trouble"));
-		await box.fill("a7c080");
-		await expect(box).not.toHaveAttribute("aria-invalid", "true");
+		await pick(page, "body text", "red");
+		await expect.poll(() => colourOf(page, "text")).toBe(rgb("e67e80"));
 	});
 
 	test("the sandbox's literals beat the colour settings, and nothing leaks: after leaving, no inline purpose is left and the app looks as it did", async ({ page }) => {
@@ -139,8 +135,8 @@ test.describe("the theme mode", () => {
 		const before = await probe();
 		await enter(page);
 		await openSection(page, "colours");
-		await hex(page, "Codex list").fill("00ff00");
-		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("00ff00")); // inline wins over :root[data-codex-colour]
+		await pick(page, "Codex list", "aqua");
+		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("83c092")); // inline wins over :root[data-codex-colour]
 		expect(await page.evaluate(() => [...document.documentElement.style].some((n) => n.startsWith("--purpose-")))).toBe(true);
 		await menu(page, "theme-mode");
 		await page.getByRole("button", { name: "Discard" }).click();
@@ -155,7 +151,7 @@ test.describe("the theme mode", () => {
 		await enter(page);
 		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
 		await openSection(page, "colours");
-		await hex(page, "panel background").fill("101010");
+		await pick(page, "panel background", "bg3");
 		await controls(page).getByRole("button", { name: "Save", exact: true }).click();
 		const THEME = "_backstage/storyforge/themes/Everforest Soft Dark (modified).md";
 		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("theme: themes/Everforest Soft Dark (modified).md");
@@ -165,12 +161,12 @@ test.describe("the theme mode", () => {
 		expect([...keys(after)].filter((k) => !keys(before).has(k) && !["format-version", "auto-focus", "layout"].includes(k))).toEqual(["theme"]);
 		const file = (await onDisk(page, THEME)) ?? "";
 		expect(file).toMatch(/^---\ntheme-format: 1\npalette: Everforest Soft Dark\n---\n\n# Everforest Soft Dark \(modified\)/);
-		expect(file).toContain("### sur-panel-bg\n101010\n");
+		expect(file).toContain("### sur-panel-bg\n4d5960 (bg3)\n");
 		expect(file).toContain("### Prose\nAleo,");
 		await expect(controls(page).getByRole("combobox", { name: "theme" })).toHaveValue(`file:${THEME}`);
 		await leave(page); // saving was the clean point
 		await expect.poll(() => cssVar(page, "--ts-prose-family")).toContain("Aleo");
-		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("101010")); // the chosen theme colours the whole app
+		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("4d5960")); // the chosen theme colours the whole app
 	});
 
 	test("choosing a theme from the selector asks when there are unsaved changes (Save, Discard or Keep editing), and not when there aren't", async ({ page }) => {
@@ -179,12 +175,12 @@ test.describe("the theme mode", () => {
 		const selector = controls(page).getByRole("combobox", { name: "theme" });
 		await expect(selector).toHaveValue("builtin");
 		await openSection(page, "colours");
-		await hex(page, "panel background").fill("101010");
+		await pick(page, "panel background", "bg3");
 		await expect(selector.locator("option:checked")).toHaveText(/\(modified\)/);
 		await selector.selectOption("builtin");
 		await expect(page.getByRole("dialog", { name: "Save this theme before changing?" })).toBeVisible();
 		await page.getByRole("button", { name: "Keep editing" }).click();
-		expect(await colourOf(page, "panel-bg")).toBe(rgb("101010"));
+		expect(await colourOf(page, "panel-bg")).toBe(rgb("4d5960"));
 		await selector.selectOption("builtin");
 		await page.getByRole("button", { name: "Discard" }).click();
 		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("293136"));
@@ -315,16 +311,14 @@ test.describe("the theme mode", () => {
 		const panel = controls(page).getByRole("tabpanel");
 		const cases: Array<[string, string]> = [["sur-panel-bg", "panel background"], ["txt-accent-hst", "text on the chosen history tab"], ["sur-button-std", "tool buttons"], ["sur-button-dsb", "tool buttons when disabled"], ["sur-editor-bqu", "block quote background"], ["cdx-ring", "Codex focus ring"]];
 		for (const [id, label] of cases) {
-			const box = panel.getByRole("textbox", { name: `${label} colour`, exact: true });
-			await expect(box).toHaveCount(1);
-			await expect(box).toHaveAttribute("title", id);
-			await expect(panel).toContainText(label);
+			await expect(panel.getByRole("button", { name: `Choose ${label} from the palette`, exact: true })).toHaveCount(1);
+			await expect(panel.locator(".sf-tm-regionid", { hasText: new RegExp(`^${label}$`) })).toHaveAttribute("title", id);
 		}
 		const headings = await panel.locator(".sf-tm-groupname").allInnerTexts();
 		expect(headings).toEqual(["background", "text", "accent", "selection and find", "formatting", "user interface", "the Codex list"]);
 		await openSection(page, "notices");
 		expect(await panel.locator(".sf-tm-groupname").allInnerTexts()).toEqual(["notices", "alerts"]);
-		for (const [id, label] of [["ntc-error-edg", "error notice edge and icon"], ["sur-editor-cau-edg", "caution alert edge"]]) await expect(panel.getByRole("textbox", { name: `${label} colour`, exact: true })).toHaveAttribute("title", id);
+		for (const [id, label] of [["ntc-error-edg", "error notice edge and icon"], ["sur-editor-cau-edg", "caution alert edge"]]) await expect(panel.locator(".sf-tm-regionid", { hasText: new RegExp(`^${label}$`) })).toHaveAttribute("title", id);
 		await openSection(page, "colours");
 		await expect(panel.getByText("sur-panel-bg", { exact: true })).toHaveCount(0); // the internal name is not drawn
 		await page.evaluate(() => { (window as unknown as { __copied?: string }).__copied = ""; navigator.clipboard.writeText = async (t: string) => void ((window as unknown as { __copied: string }).__copied = t); });
@@ -568,11 +562,10 @@ test.describe("linked colours and palette files", () => {
 		await openSection(page, "colours");
 	}
 
-	test("choosing a palette colour through a region's picker links it; changing that palette colour changes the region; typing a hex unlinks", async ({ page }) => {
+	test("choosing a palette colour through a region's picker links it; changing that palette colour changes the region", async ({ page }) => {
 		await themeFromPalette(page);
 		await controls(page).getByRole("button", { name: "Choose panel background from the palette" }).click();
 		await page.getByRole("option", { name: /nord0/ }).click();
-		await expect(hex(page, "panel background")).toHaveValue("2e3440");
 		await expect(controls(page)).toContainText("nord0");
 		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("2e3440"));
 		// the palette decides: edit it in the maker and the linked region follows
@@ -581,9 +574,7 @@ test.describe("linked colours and palette files", () => {
 		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("112233"));
 		await maker(page).getByRole("button", { name: "Save", exact: true }).click();
 		await maker(page).getByRole("button", { name: "Close" }).click();
-		await expect(hex(page, "panel background")).toHaveValue("112233");
-		await hex(page, "panel background").fill("445566");
-		await expect(controls(page).locator(".sf-tm-link").filter({ hasText: "nord0" })).toHaveCount(0);
+		await expect(controls(page).locator(".sf-tm-link").filter({ hasText: "nord0" }).first()).toBeVisible();
 	});
 
 	test("an outside edit to a palette file applies live in the theme mode", async ({ page }) => {
@@ -595,7 +586,6 @@ test.describe("linked colours and palette files", () => {
 		await page.evaluate(([p, t]) => window.__preview.touch(p, t), [file, text]);
 		await page.evaluate((p) => window.__preview.emit("watch-batch", { paths: [p], rescan: false }), file);
 		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("abcdef"));
-		await expect(hex(page, "panel background")).toHaveValue("abcdef");
 	});
 
 	test("the text styles tab has its two headings, in the bold emphasis colour", async ({ page }) => {
@@ -661,7 +651,21 @@ test.describe("type rows carried over from Settings", () => {
 		await openProject(page);
 		await enter(page);
 		await openSection(page, "colours");
-		await hex(page, "Codex list").fill("d699b6");
+		await pick(page, "Codex list", "purple");
 		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("d699b6"));
 	});
+});
+
+test("no hex code is shown in the theme mode: not on a colour row, not in the palette picker; an unlinked region says it isn't from the palette", async ({ page }) => {
+	await openProject(page);
+	await enter(page);
+	await openSection(page, "colours");
+	expect(await controls(page).getByRole("textbox").count()).toBe(0);
+	expect(((await controls(page).textContent()) ?? "").match(/#?\b[0-9a-f]{6}\b/gi)).toBeNull();
+	await expect(controls(page).getByText("not from the palette").first()).toBeVisible();
+	await controls(page).getByRole("button", { name: "Choose panel background from the palette", exact: true }).click();
+	const picker = page.getByRole("listbox", { name: /Palette colours for/ });
+	expect(((await picker.textContent()) ?? "").match(/\b[0-9a-f]{6}\b/gi)).toBeNull();
+	await page.getByRole("option", { name: "bg3", exact: true }).click();
+	await expect(controls(page).getByText("bg3").first()).toBeVisible();
 });
