@@ -7,7 +7,7 @@ import { DEFAULT_PROJECT_SETTINGS, type ProjectSettings } from "../app/settings"
 import type { ThemeFile, ThemeLibrary } from "../app/themeLibrary";
 import { BUILTIN_PALETTE, BUILTIN_PALETTE_NAME, resolveLinked, type Palette } from "../core/palette";
 import { applyAppearance } from "./appearance";
-import { DEFAULT_COLOURS } from "./theme/themeModeDefaults";
+import { DEFAULT_COLOURS, DEFAULT_LINKS } from "./theme/themeModeDefaults";
 import { REGIONS } from "./themeMode/regions";
 import { ALL_KEYS, parseThemeText } from "./themeMode/typeRows";
 
@@ -39,7 +39,7 @@ function typeDefaults(base: ProjectSettings): ProjectSettings {
 }
 
 export function builtinTheme(base: ProjectSettings): LoadedTheme {
-	return { name: BUILTIN_PALETTE_NAME, builtin: true, file: null, palette: BUILTIN_PALETTE, colours: { ...DEFAULT_COLOURS }, links: {}, fallback: {}, settings: typeDefaults(base), badColours: [], missing: [], paletteMissing: false };
+	return { name: BUILTIN_PALETTE_NAME, builtin: true, file: null, palette: BUILTIN_PALETTE, colours: { ...DEFAULT_COLOURS }, links: { ...DEFAULT_LINKS }, fallback: { ...DEFAULT_COLOURS }, settings: typeDefaults(base), badColours: [], missing: [], paletteMissing: false };
 }
 
 export function loadThemeFile(file: ThemeFile, lib: ThemeLibrary | null, base: ProjectSettings): LoadedTheme {

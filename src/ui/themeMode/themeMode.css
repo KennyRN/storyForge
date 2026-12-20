@@ -82,7 +82,8 @@
 .sf-tm-pick-hex { font-family: var(--font-code); }
 .sf-tm-picker-empty { margin: 4px 6px; }
 .sf-pm { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
-.sf-pm-actions { flex-direction: row; flex-wrap: wrap; gap: 6px; padding-top: 0; }
+.sf-pm-actions { flex-direction: row; flex-wrap: nowrap; gap: 4px; padding-top: 0; }
+.sf-pm-actions .sf-button { padding-inline: 8px; flex: 0 1 auto; min-width: 0; }
 .sf-pm-row { padding: 0 12px; }
 .sf-pm-note { margin: 0; padding: 0 12px; }
 .sf-pm-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }

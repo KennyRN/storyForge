@@ -27,7 +27,7 @@ import { mountPaletteMaker, type PaletteMaker } from "../screens/paletteMaker";
 import { BUILTIN_PALETTE, BUILTIN_PALETTE_NAME, type Palette } from "../../core/palette";
 import { FileConflictError, NameProblemError } from "../../app/themeLibrary";
 import { DEFAULT_PROJECT_SETTINGS } from "../../app/settings";
-import { DEFAULT_COLOURS } from "../theme/themeModeDefaults";
+import { DEFAULT_COLOURS, DEFAULT_LINKS } from "../theme/themeModeDefaults";
 import { builtinTheme, chosenTheme, loadThemeFile, type LoadedTheme } from "../themeRuntime";
 import { REGIONS } from "./regions";
 import { paletteIcon } from "../kit/paletteIcon";
@@ -132,6 +132,7 @@ async function enter(real: AppModel): Promise<void> {
 		state.builtin = false;
 		state.name = `${BUILTIN_PALETTE_NAME} (modified)`;
 	}
+	if (!startTheme) linkMatchingDefaults(state); // a region still drawn as the built-in palette's colour is linked to it; any other stays "not from the palette"
 	state.extra = () => sandbox.widthsKey(); // a changed width counts as a change for the leaving dialog
 	state.markClean();
 	let specimen: MountedEditor | null = null;
@@ -565,4 +566,15 @@ function adopt(state: SandboxState, t: LoadedTheme): void {
 function looksCustomised(settings: ProjectSettings, colours: Readonly<Record<string, string>>): boolean {
 	if (ALL_KEYS.some((k) => JSON.stringify(settings[k]) !== JSON.stringify(DEFAULT_PROJECT_SETTINGS[k]))) return true;
 	return REGIONS.some((r) => (colours[r.id] ?? "") !== DEFAULT_COLOURS[r.id]);
+}
+
+/** The built-in links, kept only where the region's colour is still the built-in palette's (an old setting that changed it leaves it unlinked). */
+function linkMatchingDefaults(state: SandboxState): void {
+	for (const [id, name] of Object.entries(DEFAULT_LINKS)) {
+		const hex = state.palette.colours.find((c) => c.name === name)?.hex;
+		if (hex && state.colours[id] === hex) {
+			state.links[id] = name;
+			state.fallback[id] = hex;
+		}
+	}
 }

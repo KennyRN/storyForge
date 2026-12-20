@@ -2,7 +2,7 @@ import { DEFAULT_PROJECT_SETTINGS, type ProjectSettings } from "../../app/settin
 import { applyAppearance } from "../appearance";
 import { REGIONS, type Region } from "./regions";
 import { ALL_KEYS } from "./typeRows";
-import { DEFAULT_COLOURS } from "../theme/themeModeDefaults";
+import { DEFAULT_COLOURS, DEFAULT_LINKS } from "../theme/themeModeDefaults";
 import { BUILTIN_PALETTE, BUILTIN_PALETTE_NAME, resolveLinked, type Palette } from "../../core/palette";
 import type { ThemeFile } from "../../app/themeLibrary";
 
@@ -72,12 +72,12 @@ export class SandboxState {
 		return this.snapshot() !== this.clean;
 	}
 
-	/** Everforest Soft Dark itself: every font, size and colour as the app's defaults, no links, the built-in palette. */
+	/** Everforest Soft Dark itself: every font, size and colour as the app's defaults, every region linked to its built-in palette colour, the built-in palette. */
 	reset(): void {
 		for (const k of ALL_KEYS) (this.settings as unknown as Record<string, unknown>)[k] = DEFAULT_PROJECT_SETTINGS[k];
 		this.colours = { ...DEFAULT_COLOURS };
-		this.links = {};
-		this.fallback = {};
+		this.links = { ...DEFAULT_LINKS };
+		this.fallback = { ...DEFAULT_COLOURS };
 		this.palette = BUILTIN_PALETTE;
 		this.file = null;
 		this.builtin = true;

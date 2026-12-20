@@ -13,3 +13,22 @@ export const DEFAULT_COLOURS: Readonly<Record<string, string>> = {
 	"sur-button-std": "555f66", "sur-button-dsb": "4d5960",
 	"cdx-main": "d3c6aa", "cdx-icons-rst": "7a8478", "cdx-ring": "a7c080",
 };
+
+/**
+ * The built-in theme's links (decision 201): each region is linked to the built-in palette colour it is drawn from, by role (Appendix A's colour
+ * names), not by matching a hex value. Every region has a palette colour behind it, so none of the built-in theme's rows reads "not from the palette".
+ */
+export const DEFAULT_LINKS: Readonly<Record<string, string>> = {
+	"sur-panel-bg": "bg_dim", "sur-editor-bg": "bg0", "sur-raised-bg": "bg1", "sur-raised-hvr": "bg2",
+	"dec-border": "bg3", "dec-drag": "grey0", "dec-border-err": "red",
+	"txt-body": "fg", "txt-muted": "grey2", "txt-stats": "grey1", "txt-heading-sml": "fg", "txt-heading-lib": "fg", "txt-data-lbl": "grey2", "txt-data-val": "fg",
+	"acc-base": "green", "txt-accent": "bg_dim", "txt-accent-sc": "bg1", "txt-accent-hst": "bg1", "acc-ring-fcs": "green", "acc-ring-heat": "green",
+	"ntc-error": "bg_red", "ntc-error-edg": "red", "ntc-warning": "bg_yellow", "ntc-warning-edg": "yellow", "ntc-information": "bg_blue", "ntc-information-edg": "blue", "ntc-success": "bg_green", "ntc-success-edg": "green",
+	"sur-editor-sel": "bg_blue", "sur-editor-isl": "bg2", "sur-editor-fmh": "bg2", "sur-editor-fmh-edg": "grey1", "sur-editor-cmh": "bg2", "sur-editor-cmh-edg": "orange",
+	"txt-body-emp-bld": "orange", "txt-body-emp-itl": "orange", "txt-body-emp-bit": "orange",
+	"sur-editor-note": "bg_blue", "sur-editor-note-edg": "blue", "sur-editor-tip": "bg_green", "sur-editor-tip-edg": "green", "sur-editor-imp": "bg_purple", "sur-editor-imp-edg": "purple",
+	"sur-editor-warn": "bg_yellow", "sur-editor-warn-edg": "yellow", "sur-editor-cau": "bg_red", "sur-editor-cau-edg": "red",
+	"sur-editor-bqu": "bg0", "sur-editor-bqu-edg": "grey1", "sur-editor-cde": "bg1", "txt-link": "aqua", "txt-table-hdr": "fg",
+	"sur-button-std": "bg4", "sur-button-dsb": "bg3",
+	"cdx-main": "fg", "cdx-icons-rst": "grey0", "cdx-ring": "green",
+};

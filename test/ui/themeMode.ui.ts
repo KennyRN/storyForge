@@ -324,7 +324,7 @@ test.describe("the theme mode", () => {
 		await page.evaluate(() => { (window as unknown as { __copied?: string }).__copied = ""; navigator.clipboard.writeText = async (t: string) => void ((window as unknown as { __copied: string }).__copied = t); });
 		await controls(page).getByRole("button", { name: "Copy" }).click();
 		const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
-		expect(copied).toContain("### sur-panel-bg\n293136");
+		expect(copied).toContain("### sur-panel-bg\n293136 (bg_dim)");
 		expect(copied).toContain("### cdx-ring");
 		// the colours tab's order, then the notices tab's
 		const ids = [...copied.matchAll(/^### ([a-z-]+)$/gm)].map((m) => m[1]).filter((id) => /^(sur|txt|acc|dec|cdx|ntc)-/.test(id));
@@ -662,10 +662,44 @@ test("no hex code is shown in the theme mode: not on a colour row, not in the pa
 	await openSection(page, "colours");
 	expect(await controls(page).getByRole("textbox").count()).toBe(0);
 	expect(((await controls(page).textContent()) ?? "").match(/#?\b[0-9a-f]{6}\b/gi)).toBeNull();
-	await expect(controls(page).getByText("not from the palette").first()).toBeVisible();
+	await expect(controls(page).getByText("not from the palette")).toHaveCount(0); // the built-in theme links every region to its palette colour
 	await controls(page).getByRole("button", { name: "Choose panel background from the palette", exact: true }).click();
 	const picker = page.getByRole("listbox", { name: /Palette colours for/ });
 	expect(((await picker.textContent()) ?? "").match(/\b[0-9a-f]{6}\b/gi)).toBeNull();
 	await page.getByRole("option", { name: "bg3", exact: true }).click();
 	await expect(controls(page).getByText("bg3").first()).toBeVisible();
+});
+
+test("the built-in theme links each region to the built-in palette colour it is drawn from, by role; a region an old setting changed is left 'not from the palette'", async ({ page }) => {
+	await openProject(page);
+	await enter(page);
+	await openSection(page, "colours");
+	const linkOf = (label: string) => controls(page).locator(".sf-tm-colour", { has: page.locator(".sf-tm-regionid", { hasText: new RegExp(`^${label}$`) }) }).locator(".sf-tm-link");
+	await expect(linkOf("panel background")).toHaveText("bg_dim");
+	await expect(linkOf("raised surfaces")).toHaveText("bg1");
+	await expect(linkOf("statistics")).toHaveText("grey1");
+	await expect(linkOf("invalid entry border")).toHaveText("red");
+	await expect(linkOf("Codex icons at rest")).toHaveText("grey0");
+	await expect(linkOf("links")).toHaveText("aqua");
+	await leave(page);
+	// An old Codex colour setting changes what the Codex list is drawn as: that region is no longer the palette's.
+	await seedProjectMd(page, "codex-colour: yellow");
+	await enter(page);
+	await openSection(page, "colours");
+	await expect(linkOf("Codex list")).toHaveText("not from the palette");
+	await expect(linkOf("panel background")).toHaveText("bg_dim");
+});
+
+test("the palette maker's New, Rename, Duplicate and Delete fit on one line at the panel's 288 px minimum", async ({ page }) => {
+	await page.setViewportSize({ width: 800, height: 800 });
+	await openProject(page);
+	await enter(page);
+	await page.getByRole("button", { name: "Palette maker" }).click();
+	const panel = await page.getByRole("complementary", { name: "Context" }).boundingBox();
+	expect(panel!.width).toBeGreaterThanOrEqual(288);
+	const tops = [];
+	for (const name of ["New", "Rename", "Duplicate", "Delete"]) tops.push((await maker(page).getByRole("button", { name, exact: true }).boundingBox())!.y);
+	expect(new Set(tops.map((t) => Math.round(t))).size).toBe(1);
+	const delBox = (await maker(page).getByRole("button", { name: "Delete", exact: true }).boundingBox())!;
+	expect(delBox.x + delBox.width).toBeLessThanOrEqual(panel!.x + panel!.width);
 });
