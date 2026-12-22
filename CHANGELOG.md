@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New: **typewriter scrolling** (View ▸ Typewriter Scrolling, off by default): in the chapter editor the line you are writing is held at a steady height, the middle of the box or a third of the way down (Settings ▸ Writing ▸ typing behaviours). Writing and moving the caret from the keyboard move the text; a click, a drag or the wheel never does, and the next keystroke brings your line back. A chapter scrolled to the top looks as it did.
+
 ## 1.14.0: the theme mode, palettes and saved themes
 
 - New: **the theme mode** (View ▸ Theme Mode): the storytelling side over a short sample chapter, a sandbox that writes nothing to your project until you press Save. Four tabs: **text styles**, **colours**, **notices** and **panel widths**. Fonts and sizes, every colour region, the notices and alerts, and the panel widths can be changed and watched on the page as you go; **Copy** puts the theme on the clipboard as Markdown. Leaving with unsaved changes asks Save, Discard or Keep editing.

@@ -9,6 +9,8 @@ export interface PreviewApi {
 	revealed: string[];
 	/** Every menu-state command the app sent, newest last. */
 	menuStates: Record<string, boolean>[];
+	/** The ticks sent with each of them. */
+	menuChecks: Record<string, boolean>[];
 	reset(options?: { fixture?: string; recent?: boolean; pick?: "project" | "cancel" | "empty"; readOnly?: boolean }): Promise<{ root: string }>;
 	pick(mode: "project" | "cancel" | "empty"): Promise<void>;
 	/** Writes a file in the preview's temporary copy of the project, as another editor would. */
@@ -58,6 +60,7 @@ export function createPreviewHost(): Host & { api: PreviewApi } {
 		},
 		revealed: [],
 		menuStates: [],
+		menuChecks: [],
 		reset: (options) => post("/__preview/reset", options) as Promise<{ root: string }>,
 		pick: async (mode) => void (await post("/__preview/pick", { mode })),
 		touch: async (path, text) => void (await post("/__preview/touch", { path, text })),
@@ -79,6 +82,7 @@ export function createPreviewHost(): Host & { api: PreviewApi } {
 				return null;
 			}
 			if (cmd === "set_menu_state") {
+				api.menuChecks.push((payload as { checked?: Record<string, boolean> } | undefined)?.checked ?? {});
 				api.menuStates.push((payload as { enabled?: Record<string, boolean> } | undefined)?.enabled ?? {});
 				return null;
 			}

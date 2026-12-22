@@ -61,6 +61,12 @@
 	line-height: var(--prose-line);
 	caret-color: var(--purpose-accent);
 }
+/* Typewriter scrolling (editor/typewriter.ts): room under the last line for it to rise to the set height. Nothing is added above the first line. */
+.sf-editor .cm-editor.sf-typewriter .cm-content {
+	--room: max(30vh, var(--typewriter-room, 0px));
+	padding-bottom: var(--room);
+	min-height: calc(100% - var(--top-gap) - var(--room)); /* the room counts towards the box's height, so a short chapter has nowhere to scroll */
+}
 .sf-editor .cm-line {
 	padding: 0;
 }

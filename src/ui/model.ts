@@ -14,7 +14,7 @@ import { isCodexNoteArchived } from "../core/codex";
 import { buildNameIndex, EMPTY_NAMES, type NameIndex } from "../core/typing/names";
 import { collectNameSources } from "../core/typing/nameSources";
 import { withEntry } from "../core/typing/lists";
-import { type SettingReplaced, setSetting } from "../app/settings";
+import { type SettingReplaced, type TypewriterLine, setSetting } from "../app/settings";
 import { settingName, settingValue } from "./screens/settingNames";
 import { getBookChapters, removeBookCover, writeBookCoverName } from "../core/book";
 import { createContinuingChapter } from "../core/chapterCreation";
@@ -603,6 +603,26 @@ export class AppModel {
 				},
 			],
 		});
+	}
+
+	/** Where typewriter scrolling holds the caret's line (Brief 23), or null when it is off. */
+	typewriterLine(): TypewriterLine | null {
+		const values = this.running?.settings.values;
+		return values?.typewriterScrolling ? values.typewriterLine : null;
+	}
+
+	private typewriterToggle: Promise<unknown> = Promise.resolve();
+	/** View ▸ Typewriter Scrolling: turns the setting on or off, one press at a time. */
+	toggleTypewriter(): Promise<unknown> {
+		return (this.typewriterToggle = this.typewriterToggle.then(async () => {
+			const running = this.running;
+			if (!running || running.readOnlyReason || running.settings.readOnly) return;
+			await this.guard(async () => {
+				const next = !running.settings.values.typewriterScrolling;
+				this.reportReplaced(await setSetting(running.opened.project, running.settings, "typewriterScrolling", next), next);
+				this.touch("settings");
+			}, "save the setting");
+		}));
 	}
 
 	/** The stats panel steps to the next count. Navigation state: this computer only, never `project.md`. */

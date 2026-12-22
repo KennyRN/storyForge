@@ -41,6 +41,10 @@ export type DataColour = (typeof DATA_COLOURS)[number];
 export const CHAPTER_BAR_COLOURS = ["data", ...DATA_COLOURS] as const;
 export type ChapterBarColour = (typeof CHAPTER_BAR_COLOURS)[number];
 
+/** Typewriter scrolling's set height (Brief 23): the middle of the chapter box, or a third of the way down. */
+export const TYPEWRITER_LINES = ["middle", "third"] as const;
+export type TypewriterLine = (typeof TYPEWRITER_LINES)[number];
+
 /** The text colours (Brief 17, decision 122), each stored as a role name like `data-colour`. The selection: blue (the default), plum (Everforest's visual background), green, yellow or grey (red is trouble). The highlight and the three emphasis colours take the same five colours as the data bars (red and green are excluded, decision 8); an emphasis colour may also be "text" (none: the text colour). */
 export const SELECTION_COLOURS = ["plum", "blue", "green", "yellow", "grey"] as const;
 export type SelectionColour = (typeof SELECTION_COLOURS)[number];
@@ -145,6 +149,9 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 	railColour: RailColour;
 	/** The chapter length bar under the chapter box on the storytelling side (Brief 20). */
 	chapterBarColour: ChapterBarColour;
+	/** Typewriter scrolling in the chapter editor (Brief 23): on or off, and where the caret's line is held. */
+	typewriterScrolling: boolean;
+	typewriterLine: TypewriterLine;
 	hideSeriesPane: boolean;
 	autoFocus: boolean;
 	layout: SfLayout;
@@ -210,6 +217,8 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	dataValueColour: "text",
 	railColour: "bg2",
 	chapterBarColour: "data",
+	typewriterScrolling: false,
+	typewriterLine: "middle",
 	hideSeriesPane: false,
 	autoFocus: true,
 	layout: "novelBrowse",
@@ -264,6 +273,8 @@ const FIELDS: Record<Key, { file: string; plugin: string; valid: (v: unknown) =>
 	dataLabelColour: { file: "data-label-colour", plugin: "-", valid: (v) => typeof v === "string" && (LABEL_COLOURS as readonly string[]).includes(v) },
 	dataValueColour: { file: "data-value-colour", plugin: "-", valid: (v) => typeof v === "string" && (LABEL_COLOURS as readonly string[]).includes(v) },
 	chapterBarColour: { file: "chapter-bar-colour", plugin: "-", valid: (v) => typeof v === "string" && (CHAPTER_BAR_COLOURS as readonly string[]).includes(v) },
+	typewriterScrolling: { file: "typewriter-scrolling", plugin: "-", valid: (v) => typeof v === "boolean" },
+	typewriterLine: { file: "typewriter-line", plugin: "-", valid: (v) => typeof v === "string" && (TYPEWRITER_LINES as readonly string[]).includes(v) },
 	railColour: { file: "rail-colour", plugin: "-", valid: (v) => typeof v === "string" && (RAIL_COLOURS as readonly string[]).includes(v) },
 	smallHeadingColour: { file: "small-heading-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
 	boldItalicColour: { file: "bold-italic-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
