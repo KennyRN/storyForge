@@ -42,6 +42,8 @@ function hold(height: number): Extension {
 	const plugin = ViewPlugin.fromClass(
 		class {
 			private frame = 0;
+			/** Which glide is the current one: measuring can carry out a newer request, and the older glide must then let go. */
+			private run = 0;
 			private head = 0;
 			private assoc: -1 | 1 = 1;
 			private room = -1;
@@ -114,10 +116,12 @@ function hold(height: number): Extension {
 				const from = glideStart(m.scroll, m.caret, m.line, m.box);
 				if (from !== m.scroll) scrollDOM.scrollTop = from;
 				if (Math.abs(target - from) < 1) return void (scrollDOM.scrollTop = target);
+				const run = this.run;
 				const began = performance.now();
 				const step = (now: number): void => {
 					// The place is measured again each frame: a line drawn for the first time can turn out taller than was estimated.
 					const live = this.measure();
+					if (run !== this.run) return;
 					const to = live ? heldScroll(live.caret, live.box, height, live.max) : target;
 					const t = Math.min(1, Math.max(0, (now - began) / GLIDE_MS));
 					scrollDOM.scrollTop = to - (target - from) * (1 - t) ** 3;
@@ -130,6 +134,7 @@ function hold(height: number): Extension {
 			stop(): void {
 				if (this.frame) cancelAnimationFrame(this.frame);
 				this.frame = 0;
+				this.run++;
 			}
 
 			destroy(): void {

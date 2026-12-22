@@ -102,6 +102,34 @@ test.describe("typewriter scrolling", () => {
 			.toBeLessThan(3);
 	});
 
+	test("a jump made during a glide always lands: the older glide lets go", async ({ page }) => {
+		await openChapter(page);
+		// The jump arrives in the same frame as a step of the glide, so the step's own measuring is what carries the jump out: at each step in turn, the last included.
+		for (let step = 1; step <= 12; step++) {
+			await page.keyboard.press(DOC_END);
+			await page.keyboard.press("Enter");
+			await settled(page);
+			await page.evaluate(
+				(frames) =>
+					new Promise<void>((resolve) => {
+						const view = (window.__app.editors as any).slots.centre.occupant.mounted.view;
+						let n = 0;
+						const watch = (): void => {
+							if (n++ === frames) {
+								view.dispatch({ selection: { anchor: 0 }, scrollIntoView: true, userEvent: "select" });
+								return resolve();
+							}
+							requestAnimationFrame(watch);
+						};
+						requestAnimationFrame(watch);
+						view.dispatch({ ...view.state.replaceSelection("\n"), scrollIntoView: true, userEvent: "input" });
+					}),
+				step,
+			);
+			expect(await settled(page), `step ${step}`).toBe(0);
+		}
+	});
+
 	test("a click and a drag never move the text; the next keystroke does", async ({ page }) => {
 		await openChapter(page);
 		await middle(page);
