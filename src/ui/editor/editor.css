@@ -316,3 +316,9 @@ body > .cm-tooltip.sf-shortcode-popup, body > .cm-tooltip.sf-shortcode-popup.cm-
 .sf-shortcode-option.is-selected .sf-shortcode-text { color: inherit; }
 .sf-shortcode-label { font-family: var(--ts-body-bold-family); font-weight: var(--ts-body-bold-weight); font-size: var(--ts-body-bold-size); font-variation-settings: var(--ts-body-bold-var); }
 .sf-shortcode-text { color: var(--purpose-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The editing side: a find of the open tool, underlined where it stands. */
+.sf-edit-mark {
+	text-decoration: underline 2px var(--purpose-edit-mark);
+	text-underline-offset: 4px;
+	text-decoration-skip-ink: none;
+}

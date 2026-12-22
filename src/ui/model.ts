@@ -24,11 +24,13 @@ import { getSeriesBooks, removeSeriesCover, writeSeriesCoverName } from "../core
 import { storytellingCodexClickAction } from "../view/codexOpenTarget";
 import { commitFocusedFields, rescueFocusedFields } from "./commitOnClose";
 import { NoticeCenter } from "./kit/notices";
+import { SIDES } from "./sides";
 import type { EditorHost } from "./editor/editorHost";
 
 export type Topic = "recent" | "project" | "library" | "codex" | "archive" | "stats" | "settings" | "face" | "notices" | "nav" | "sessions";
 
-export type Face = "storytelling" | "storyforge";
+/** The sides: storytelling, editing (built from storytelling's parts) and the library. What each is made of is in `sides.ts`. */
+export type Face = "storytelling" | "editing" | "storyforge";
 /** What the workspace shows on the storyForge face: the open chapter, or the overview of the selected tab. */
 export type CentreView = "chapter" | "overview";
 export type ForgeTab = "codex" | "series" | "novel" | "archive";
@@ -193,6 +195,7 @@ export class AppModel {
 			statsCount: machine.statsCount ?? "day",
 		};
 		if (book && chapter) this.nav.lastChapters[book] ??= chapter;
+		this.lastWritingSide = "storytelling";
 		this.selection = null;
 	}
 
@@ -312,7 +315,7 @@ export class AppModel {
 		if (options.resetChoice) this.nav.libraryBook = this.nav.book;
 		const overviewTab = tab === "series" || tab === "novel";
 		this.nav.forgeTab = tab; // before the flip: the library side draws its tab when it is mounted
-		if (this.nav.face === "storytelling") {
+		if (SIDES[this.nav.face].writing) {
 			if (overviewTab) this.forgeCentreView = "overview"; // flipFace restores this one; the editor stays mounted under the overview
 			this.flipFace();
 		} else {
@@ -321,18 +324,33 @@ export class AppModel {
 		}
 	}
 
-	/** Moves between the faces. */
+	/** View ▸ Flip Side: from the library to storytelling, and from storytelling or editing to the library. */
 	flipFace(): void {
-		// The storytelling face always shows the chapter; flipping back restores what the centre showed on leaving.
-		if (this.nav.face === "storyforge") this.forgeCentreView = this.nav.centreView;
-		else this.nav.centreView = this.forgeCentreView;
-		this.nav.face = this.nav.face === "storytelling" ? "storyforge" : "storytelling";
+		this.showSide(SIDES[this.nav.face].writing ? "storyforge" : "storytelling");
+	}
+
+	/** Moves to a side. The chapter's one editor stays open throughout, so its text, caret and undo history are the same on storytelling and editing. */
+	showSide(side: Face): void {
+		const from = this.nav.face;
+		if (side === from) return;
+		// The writing sides always show the chapter; coming back to the library restores what the centre showed on leaving it.
+		if (from === "storyforge") this.forgeCentreView = this.nav.centreView;
+		else if (side === "storyforge") this.nav.centreView = this.forgeCentreView;
+		this.nav.face = side;
+		if (SIDES[side].writing) {
+			// Changing between storytelling and editing ends the writing session (decision 180, point 5), by way of the library too, so none is a mixture of the two.
+			const sessions = this.running?.sessions;
+			if (side !== this.lastWritingSide && sessions?.running) void sessions.end();
+			this.lastWritingSide = side;
+		}
 		this.touch("face");
-		// The workspace of the storytelling side is the chapter: a Codex note opened there from the library gives way to it.
-		if (this.nav.face === "storytelling") void this.restoreChapter();
+		// The workspace of a writing side is the chapter: a Codex note opened there from the library gives way to it.
+		if (SIDES[side].writing) void this.restoreChapter();
 	}
 
 	private forgeCentreView: CentreView = "chapter";
+	/** The writing side last shown: storytelling when a project opens (never editing). */
+	private lastWritingSide: Face = "storytelling";
 
 	setCentreView(view: CentreView): void {
 		if (this.nav.centreView === view) return;
@@ -458,7 +476,7 @@ export class AppModel {
 
 	/** The view whose side-panel widths apply now: the storytelling side, or the library side's series, novel, Codex or Archive tab. */
 	widthView(): WidthView {
-		if (this.nav.face === "storytelling") return "storytelling";
+		if (SIDES[this.nav.face].writing) return "storytelling"; // editing shares storytelling's widths, so no panel moves between the two
 		return this.nav.forgeTab === "series" || this.nav.forgeTab === "novel" || this.nav.forgeTab === "archive" ? this.nav.forgeTab : "codex";
 	}
 	private widthSet(view: WidthView): ViewWidths {
@@ -559,6 +577,11 @@ export class AppModel {
 		const index = buildNameIndex(collectNameSources(running.opened.project, values.typingWordList), values.typingNameOptOuts);
 		this.namesCache = { wordList: values.typingWordList, optOuts: values.typingNameOptOuts, version: this.namesVersion, index };
 		return index;
+	}
+
+	/** The project's own names (Codex titles, aliases and the word list), for the editing tools to leave alone. */
+	knownNames(): Iterable<string> {
+		return this.nameIndex().exact;
 	}
 
 	/**

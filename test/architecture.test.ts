@@ -102,6 +102,19 @@ describe("architecture: who may call the restricted backend operations", () => {
 		expect([...new Set([...text.matchAll(/model\.editors\??\.(\w+)/g)].map((m) => m[1]))].sort()).toEqual(["liveText", "watchText"]);
 	});
 
+	it("the editing side's tools only read: they can't reach the prose writer, the chapter editor or the session tracker", () => {
+		const FORBIDDEN = [/\/proseWriter["']/, /\/editor\/editor["']/, /\/editor\/editorHost["']/, /\/sessionRecorder["']/, /\/sessions["']/, /\/sessionFiles["']/, /\/fieldWriter["']/, /\.setBody\s*\(/, /\.sessionIn\s*\(/, /\bopenFile\b/, /\bProseSession\b/, /\bProseWriter\b/, /\.dispatch\s*\(/];
+		for (const path of ["ui/context/editingTools.ts", "core/editingChecks.ts"]) {
+			const file = files.find((f) => f.path === path);
+			expect(file, `${path} exists`).toBeDefined();
+			for (const re of FORBIDDEN) expect(re.test(valueImportsOnly(file!.text)), `${path} uses ${re}`).toBe(false);
+		}
+		const tools = files.find((f) => f.path === "ui/context/editingTools.ts")!;
+		expect([...new Set([...tools.text.matchAll(/model\.editors[?!]?\.(\w+)/g)].map((m) => m[1]))].sort()).toEqual(["goTo", "liveText", "markText", "watchText"]);
+		// The marks and the going-to carry no change to the text.
+		expect(/\bchanges\s*:/.test(files.find((f) => f.path === "ui/editor/editMarks.ts")!.text)).toBe(false);
+	});
+
 	it("the typing aids are mounted only in the chapter and note editor and in the field editors (decision 53); the rename, settings and search boxes take none", () => {
 		const users = files.filter((f) => /\btypingAids\s*\(/.test(valueImportsOnly(f.text)) && f.path !== "ui/editor/typingAids.ts").map((f) => f.path).sort();
 		expect(users).toEqual(["ui/editor/editor.ts", "ui/overviews/fieldCommitter.ts"]);

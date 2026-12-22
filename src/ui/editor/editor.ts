@@ -6,6 +6,7 @@ import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
 import type { ProseSession } from "../../core/proseWriter";
 import type { EditOrigin } from "../../core/sessions";
 import { emphasisKeymap, prose } from "./dressingView";
+import { editMarks } from "./editMarks";
 import { codexLinks, type EditorLinks } from "./codexLinks";
 import { typingAids, type TypingEditorOptions } from "./typingAids";
 
@@ -41,6 +42,7 @@ const common = [
 	EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "off", autocapitalize: "off", "aria-label": "Text" }),
 	search({ top: true }),
 	prose(),
+	editMarks,
 	keymap.of([...emphasisKeymap, ...searchKeymap, ...redoKeymap, ...historyKeymap, ...defaultKeymap]),
 ];
 

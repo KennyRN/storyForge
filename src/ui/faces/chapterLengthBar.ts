@@ -3,9 +3,10 @@ import { libraryChapterPath } from "../../core/paths";
 import { el } from "../kit/dom";
 import type { AppModel } from "../model";
 import { chapterLengthBarState } from "../overviews/bars";
+import { SIDES } from "../sides";
 
 /**
- * The chapter length bar (Brief 20, decision 160): a picture in the strip under the chapter box on the storytelling side, with no text and no tooltip,
+ * The chapter length bar (Brief 20, decision 160): a picture in the strip under the chapter box on the storytelling and editing sides, with no text and no tooltip,
  * and a name for the screen reader. An 8px bar in a 12px rail, 2px in from the rail's edges, the same geometry rules as the data bars. It follows typing
  * live from the project's own word count (the one the stats panel shows), never from a separate count; a chapter with no planned length shows nothing.
  */
@@ -23,7 +24,7 @@ export function mountChapterLengthBar(host: HTMLElement, model: AppModel): () =>
 			host.removeAttribute("role"); // a hidden bar has no name to be found by
 			host.removeAttribute("aria-label");
 		};
-		if (!running || !book || !chapter || face !== "storytelling") return hide();
+		if (!running || !book || !chapter || !SIDES[face].writing) return hide();
 		const project = running.opened.project;
 		const target = readBookFrontmatter(project, book)?.plannedChapterLength ?? null;
 		const words = project.wordCount(libraryChapterPath(book, chapter));

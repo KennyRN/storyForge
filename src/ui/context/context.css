@@ -64,3 +64,31 @@
 .sf-novel-ctx-write { all: unset; box-sizing: border-box; flex: none; cursor: pointer; color: var(--purpose-codex-rest); border-radius: 4px; padding: 2px; display: inline-flex; }
 .sf-novel-ctx-write:hover:not(:disabled) { color: var(--purpose-text); } /* the library tabs' resting colour at rest; the novel title's colour on hover (Tweaks 2 §1.10: a named exception to "icon buttons turn green") */
 .sf-novel-ctx-write:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 1px; }
+
+/* The editing side (decisions 180 and 181): the tools on a card at the top of the panel. With no Codex entry open the card fills the panel; with one, the panel splits:
+   the tools are as tall as what they show, up to three fifths of the panel (then they scroll), and the entry has the rest, --gap below. */
+.sf-editing-tools { flex: 1; min-height: 0; padding: 0 var(--gap) 0 var(--half-gap); display: flex; flex-direction: column; }
+.sf-editing-tools[hidden] { display: none; }
+.sf-slot--tools:not(.has-entry) .sf-lore-host { display: none; }
+.sf-slot--tools.has-entry .sf-editing-tools { flex: 0 1 auto; max-height: 60%; margin-bottom: var(--gap); }
+.sf-editing-card { flex: 1; min-height: 0; overflow: auto; box-sizing: border-box; padding: 6px; background: var(--purpose-editor-bg); border-radius: 10px; color: var(--purpose-text); font-family: var(--ts-body-family); font-weight: var(--ts-body-weight); font-size: var(--ts-body-size); font-variation-settings: var(--ts-body-var); line-height: 1.4; }
+.sf-editing-tool,
+.sf-editing-find { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: baseline; gap: var(--space-2); padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+.sf-editing-tool[hidden],
+.sf-editing-body[hidden],
+.sf-editing-hint[hidden] { display: none; }
+.sf-editing-name { flex: 1; min-width: 0; font-family: var(--ts-body-bold-family); font-weight: var(--ts-body-bold-weight); font-size: var(--ts-body-bold-size); font-variation-settings: var(--ts-body-bold-var); }
+.sf-editing-count { flex: none; color: var(--purpose-text-muted); font-variant-numeric: tabular-nums; }
+/* Rule 1: the open tool, and the row under the pointer, are highlighted as in the Codex list, in the card's own colour on the accent. */
+.sf-editing-tool:hover,
+.sf-editing-tool.is-active,
+.sf-editing-find:hover { background: var(--purpose-accent); color: var(--purpose-editor-bg); }
+.sf-editing-tool:hover .sf-editing-count,
+.sf-editing-tool.is-active .sf-editing-count,
+.sf-editing-find:hover .sf-editing-count { color: inherit; }
+.sf-editing-tool:focus-visible,
+.sf-editing-find:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: -2px; }
+.sf-editing-body { padding: 4px 0 8px; }
+.sf-editing-hint { margin: 0; padding: 4px 10px; color: var(--purpose-text-muted); font-family: var(--ts-hint-family); font-weight: var(--ts-hint-weight); font-size: var(--ts-hint-size); font-variation-settings: var(--ts-hint-var); }
+.sf-editing-snippet { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sf-editing-snippet strong { font-family: var(--ts-body-bold-family); font-weight: var(--ts-body-bold-weight); font-size: var(--ts-body-bold-size); font-variation-settings: var(--ts-body-bold-var); }
