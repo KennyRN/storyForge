@@ -489,7 +489,7 @@ test.describe("the palette maker", () => {
 		await page.getByRole("button", { name: "Palette maker" }).click();
 		await expect(maker(page).getByRole("heading")).toHaveCount(0);
 		const labels = await maker(page).getByRole("button").evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").trim()));
-		expect(labels.slice(0, 6)).toEqual(["Save", "Close", "New", "Rename", "Duplicate", "Delete"]);
+		expect(labels.slice(0, 6)).toEqual(["Close", "Save", "New", "Rename", "Duplicate", "Delete"]); // the name with Close beside it; then one row of icons
 		expect(await onDisk(page, `${PALETTES}/x.md`)).toBeNull();
 		await maker(page).getByRole("button", { name: "Close" }).click();
 		await leave(page);

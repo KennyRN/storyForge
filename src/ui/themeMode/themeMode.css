@@ -83,15 +83,17 @@
 .sf-tm-picker-empty { margin: 4px 6px; }
 .sf-pm { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
 .sf-pm-actions { flex-direction: row; flex-wrap: nowrap; gap: 4px; padding-top: 0; }
-.sf-pm-actions .sf-button { padding-inline: 8px; flex: 0 1 auto; min-width: 0; }
+.sf-pm-actions .sf-button { flex: 0 1 auto; min-width: 0; }
 .sf-pm-row { padding: 0 12px; }
 .sf-pm-note { margin: 0; padding: 0 12px; }
 .sf-pm-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .sf-pm-row { display: flex; flex-direction: column; gap: 4px; }
 .sf-pm-line { display: flex; align-items: center; gap: 6px; }
+.sf-pm-top { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 0; }
+.sf-pm-top .sf-tm-name { flex: 1; min-width: 0; }
 .sf-pm-line .sf-tm-hex { width: 76px; flex: none; }
-.sf-pm-name { flex: 1; min-width: 0; }
-.sf-pm-desc { width: 100%; }
+.sf-pm-name, .sf-pm-desc { box-sizing: border-box; width: calc(100% - 30px); margin-left: 30px; } /* under the hex box: the chip's 24px and the 6px gap */
 .sf-pm-problems { margin: 0; color: var(--purpose-text); }
 .sf-pm-ask { display: flex; flex-direction: column; gap: 8px; min-width: 280px; }
 .sf-pm input[aria-invalid="true"] { border-color: var(--purpose-trouble); }
+.sf-pm > .sf-button { align-self: flex-start; margin-left: 12px; } /* the add icon is its own size, not a full-width bar */
