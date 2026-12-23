@@ -6,8 +6,22 @@ import { getBookChapters } from "../../../core/book";
 import { readSessions } from "../../../core/sessionFiles";
 import { todayISOInEngland } from "../../../core/historyMath";
 import { getSeriesBooks } from "../../../core/series";
+import { readBookFrontmatter } from "../../../core/book";
+import { libraryChapterPath } from "../../../core/paths";
+import { chapterLengthBarState } from "../../overviews/bars";
 
 describe("the theme mode's sample project", () => {
+	it("has a planned chapter length of 2,500, so the chapter length bar is shown, nearly full, on entering", async () => {
+		const s = await buildSampleProject();
+		const target = readBookFrontmatter(s.project, s.book)?.plannedChapterLength ?? null;
+		expect(target).toBe(2500);
+		const bar = chapterLengthBarState(s.project.wordCount(libraryChapterPath(s.book, s.chapter)), target);
+		expect(bar.shown).toBe(true);
+		expect(bar.ratio).toBeGreaterThan(0.7);
+		expect(bar.ratio).toBeLessThan(1);
+	});
+
+
 	it("is a real project: one novel, five chapters, seven Codex entries, a history and sessions", async () => {
 		const s = await buildSampleProject(new Date("2026-12-18T12:00:00Z"));
 		expect(getSeriesBooks(s.project).ordered.length).toBe(1);

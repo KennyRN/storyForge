@@ -1,6 +1,6 @@
 import { createProject } from "../../core/openProject";
 import { createContinuingChapter } from "../../core/chapterCreation";
-import { renameBookTitle, renameChapterTitle, writeBookChapterOrder } from "../../core/book";
+import { renameBookTitle, writeBookPlannedChapterLength, renameChapterTitle, writeBookChapterOrder } from "../../core/book";
 import { createCodexNote, setCodexEntryType } from "../../core/codex";
 import { appendSession } from "../../core/sessionFiles";
 import { addDaysISO, todayISOInEngland } from "../../core/historyMath";
@@ -17,6 +17,7 @@ export const SPECIMEN_NOVEL = "Hereward the Wake";
 /** Kingsley's own chapter titles; the specimen's chapter is the third. */
 const CHAPTERS: readonly string[] = ["How they held a great meeting in the hall of Ely", "How they fought at Aldreth", SPECIMEN_CHAPTER_TITLE, "How Hereward played the potter; and how he cheated the king", "How they fought again at Aldreth"];
 const SPECIMEN_INDEX = 2;
+export const SPECIMEN_PLANNED_CHAPTER_LENGTH = 2500;
 const FILLER = "A sample chapter, there for the chapter list. It holds a few words so that the bars and the figures have something to show. ";
 
 export interface SampleProject {
@@ -56,6 +57,8 @@ export async function buildSampleProject(now: Date = new Date()): Promise<Sample
 	const { folderName: book, chapterFilename: first } = await createProject(store, "sample", { seriesTitle: SPECIMEN_SERIES, now });
 	const project = await Project.open(store);
 	await renameBookTitle(project, book, SPECIMEN_NOVEL);
+	// A planned chapter length, so the chapter length bar shows in the specimen: the chapter is about 2,200 words, so the bar is nearly full with some rail showing.
+	await writeBookPlannedChapterLength(project, book, SPECIMEN_PLANNED_CHAPTER_LENGTH);
 	const chapters = [first];
 	for (let i = 1; i < CHAPTERS.length; i++) chapters.push((await createContinuingChapter(project, book, chapters[i - 1])).filename);
 	await writeBookChapterOrder(project, book, chapters);
