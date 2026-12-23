@@ -28,8 +28,8 @@ import { BUILTIN_PALETTE, BUILTIN_PALETTE_NAME, type Palette } from "../../core/
 import { FileConflictError, NameProblemError } from "../../app/themeLibrary";
 import { DEFAULT_PROJECT_SETTINGS } from "../../app/settings";
 import { DEFAULT_COLOURS, DEFAULT_LINKS } from "../theme/themeModeDefaults";
-import { builtinTheme, chosenTheme, loadThemeFile, type LoadedTheme } from "../themeRuntime";
-import { REGIONS } from "./regions";
+import { builtinTheme, chosenTheme, loadThemeFile, paintColours, type LoadedTheme } from "../themeRuntime";
+import { REGIONS, type Region } from "./regions";
 import { paletteIcon } from "../kit/paletteIcon";
 import { attachTooltip } from "../kit/tooltip";
 import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
@@ -125,7 +125,7 @@ async function enter(real: AppModel): Promise<void> {
 	const sandbox = new SandboxModel(sample, values, real);
 	loadCodexTypesIntoRegistry(sample.project); // the Codex types are one registry for the page: the real project's is put back on leaving
 	sandbox.copyWidthsFrom(real);
-	const state = new SandboxState(values, startTheme ? { ...startTheme.colours } : SandboxState.measure());
+	const state = new SandboxState(values, SandboxState.measure());
 	if (startTheme) adopt(state, startTheme);
 	else if (looksCustomised(values, state.colours)) {
 		// A project with no theme whose old colour and type keys aren't the defaults starts as an unsaved "(modified)" holding them; nothing is written until Save.
@@ -162,7 +162,7 @@ async function enter(real: AppModel): Promise<void> {
 
 	// ---- the controls, and what they do
 	const ensureModified = (): void => {
-		// Changing the built-in theme makes it the author's own, unsaved: saving creates "Everforest Soft Dark (modified)" (the built-in is never overwritten).
+		// Changing the built-in theme makes it the author's own, unsaved: saving creates "Forge Temper (modified)" (the built-in is never overwritten).
 		if (state.builtin) {
 			state.builtin = false;
 			state.name = `${BUILTIN_PALETTE_NAME} (modified)`;
@@ -271,7 +271,7 @@ async function enter(real: AppModel): Promise<void> {
 	};
 	const switchTo = (value: string): void => {
 		const lib = real.themeLib;
-		if (value === "builtin") adopt(state, builtinTheme(running.settings.values));
+		if (value === "builtin") adopt(state, builtinTheme(running.settings.values)); // the plain built-in, chosen here, is its own colours throughout
 		else if (value.startsWith("file:")) {
 			const file = lib?.themes.find((t) => t.path === value.slice(5));
 			if (!file) return;
@@ -554,16 +554,36 @@ export { ALL_KEYS };
 /** A loaded theme becomes the sandbox's state (same settings object, so the sandbox model keeps reading it). */
 function adopt(state: SandboxState, t: LoadedTheme): void {
 	for (const k of ALL_KEYS) (state.settings as unknown as Record<string, unknown>)[k] = structuredClone((t.settings as unknown as Record<string, unknown>)[k]);
-	state.colours = { ...t.colours };
+	// What the theme says nothing about is drawn by the project's settings (`themeRuntime.ts`): its colour is read from the page as they draw it, so the theme mode
+	// opens on what the app shows, and Save writes the full set.
+	paintColours(t.colours);
+	const drawn = SandboxState.measure();
+	state.colours = { ...drawn, ...t.colours };
 	state.links = { ...t.links };
 	state.fallback = { ...t.fallback };
 	state.palette = t.palette;
 	state.file = t.file;
 	state.builtin = t.builtin;
 	state.name = t.name;
+	const unsaid = REGIONS.filter((r) => !t.colours[r.id]);
+	linkMatching(state, unsaid);
+	if (t.builtin && (ALL_KEYS.some((k) => JSON.stringify(state.settings[k]) !== JSON.stringify(DEFAULT_PROJECT_SETTINGS[k])) || unsaid.some((r) => state.colours[r.id] !== DEFAULT_COLOURS[r.id]))) {
+		// The built-in chosen under its old name, over settings that aren't its own: what is on screen is the author's version of it.
+		state.builtin = false;
+		state.name = `${BUILTIN_PALETTE_NAME} (modified)`;
+	}
 }
 
-/** Whether a project's old colour and type keys differ from Everforest Soft Dark's. */
+/** Links each of these regions to the palette colour it is drawn as: the built-in link where that fits, else the first palette colour of that hex. The notification colours are for notices and alerts, so they are matched only through a built-in link. */
+function linkMatching(state: SandboxState, regions: readonly Region[]): void {
+	for (const { id } of regions) {
+		const same = state.palette.colours.filter((c) => c.hex === state.colours[id]);
+		const found = same.find((c) => c.name === DEFAULT_LINKS[id]) ?? same.find((c) => !c.name.startsWith("notification-"));
+		if (found) state.link(id, found.name);
+	}
+}
+
+/** Whether a project's old colour and type keys differ from Forge Temper's. */
 function looksCustomised(settings: ProjectSettings, colours: Readonly<Record<string, string>>): boolean {
 	if (ALL_KEYS.some((k) => JSON.stringify(settings[k]) !== JSON.stringify(DEFAULT_PROJECT_SETTINGS[k]))) return true;
 	return REGIONS.some((r) => (colours[r.id] ?? "") !== DEFAULT_COLOURS[r.id]);

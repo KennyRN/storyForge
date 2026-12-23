@@ -309,13 +309,13 @@ test.describe("the theme mode", () => {
 		await enter(page);
 		await openSection(page, "colours");
 		const panel = controls(page).getByRole("tabpanel");
-		const cases: Array<[string, string]> = [["sur-panel-bg", "panel background"], ["txt-accent-hst", "text on the chosen history tab"], ["sur-button-std", "tool buttons"], ["sur-button-dsb", "tool buttons when disabled"], ["sur-editor-bqu", "block quote background"], ["cdx-ring", "Codex focus ring"]];
+		const cases: Array<[string, string]> = [["sur-panel-bg", "panel background"], ["sur-button-std", "tool buttons"], ["sur-button-dsb", "tool buttons when disabled"], ["sur-editor-bqu", "block quote background"], ["cdx-ring", "Codex focus ring"]];
 		for (const [id, label] of cases) {
 			await expect(panel.getByRole("button", { name: `Choose ${label} from the palette`, exact: true })).toHaveCount(1);
 			await expect(panel.locator(".sf-tm-regionid", { hasText: new RegExp(`^${label}$`) })).toHaveAttribute("title", id);
 		}
 		const headings = await panel.locator(".sf-tm-groupname").allInnerTexts();
-		expect(headings).toEqual(["background", "text", "accent", "selection and find", "formatting", "user interface", "the Codex list"]);
+		expect(headings).toEqual(["background", "text", "accent", "selection and find", "formatting", "user interface", "data", "the Codex list"]);
 		await openSection(page, "notices");
 		expect(await panel.locator(".sf-tm-groupname").allInnerTexts()).toEqual(["notices", "alerts"]);
 		for (const [id, label] of [["ntc-error-edg", "error notice edge and icon"], ["sur-editor-cau-edg", "caution alert edge"]]) await expect(panel.locator(".sf-tm-regionid", { hasText: new RegExp(`^${label}$`) })).toHaveAttribute("title", id);

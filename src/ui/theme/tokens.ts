@@ -53,6 +53,7 @@ export const PURPOSES = [
 	"emphasis-bold-italic",
 	"small-heading",
 	"cover-empty",
+	"cover-empty-icon",
 	"library-header",
 	"placed",
 	"unplaced",

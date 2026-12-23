@@ -159,7 +159,7 @@ export function resolveLinked(c: LinkedColour, palette: Palette | null): { hex: 
 
 /** Forge: Temper's palette, built in and read-only (docs/forge-temper/): a dark theme of warm accents on blued steel. */
 export const BUILTIN_PALETTE_NAME = "Forge Temper"; // no colon: a theme made from it is a file named after it
-/** The built-in theme's earlier name (Everforest Soft Dark): a project or theme file that names it gets the built-in theme. */
+/** The built-in theme's name up to 1.14.0: a project that names it gets the built-in theme, and a theme file that names it as its palette keeps the colours it was linked to (`LEGACY_PALETTE`). */
 export const LEGACY_BUILTIN_NAME = "Everforest Soft Dark";
 export const isBuiltinName = (name: string): boolean => [BUILTIN_PALETTE_NAME, "Forge: Temper", LEGACY_BUILTIN_NAME].some((n) => n.toLowerCase() === name.toLowerCase());
 export const BUILTIN_PALETTE: Palette = {
@@ -206,3 +206,38 @@ export const BUILTIN_PALETTE: Palette = {
 		["text-dk00", "bcaa8d", "body text"],
 	] as const).map(([name, hex, description]) => ({ name, hex, description })).sort((a, b) => naturalCompare(a.name, b.name)),
 };
+
+export const isLegacyBuiltinName = (name: string): boolean => name.toLowerCase() === LEGACY_BUILTIN_NAME.toLowerCase();
+/**
+ * The palette of 1.14.0 and earlier (sainnhe's Everforest, MIT; `Theme Licences.md`), read-only: a theme saved then links to these names, so they still
+ * resolve, to the colours it was saved with, and it isn't told that its palette has lost them. It is never offered for a new theme.
+ */
+export const LEGACY_PALETTE: Palette = {
+	name: LEGACY_BUILTIN_NAME,
+	colours: ([
+		["bg_dim", "293136", "the panels"],
+		["bg0", "333c43", "the editor and cards"],
+		["bg1", "3a464c", "raised surfaces"],
+		["bg2", "434f55", "hover and inactive selection"],
+		["bg3", "4d5960", "borders"],
+		["bg4", "555f66", "tool buttons"],
+		["bg_red", "59464c", "error fill"],
+		["bg_yellow", "55544a", "warning fill"],
+		["bg_green", "48584e", "success fill"],
+		["bg_blue", "3f5865", "information and selection fill"],
+		["bg_purple", "544f5a", "important fill"],
+		["fg", "d3c6aa", "body text"],
+		["grey0", "7a8478", "icons at rest"],
+		["grey1", "859289", "statistics"],
+		["grey2", "9da9a0", "muted text"],
+		["red", "e67e80", "errors"],
+		["orange", "e69875", "emphasis"],
+		["yellow", "dbbc7f", "warnings"],
+		["green", "a7c080", "the accent"],
+		["aqua", "83c092", "links"],
+		["blue", "7fbbb3", "information"],
+		["purple", "d699b6", "important"],
+	] as const).map(([name, hex, description]) => ({ name, hex, description })).sort((a, b) => naturalCompare(a.name, b.name)),
+};
+/** The built-in palette a theme file's palette name means, or null when it names one of the project's own. */
+export const builtinPaletteNamed = (name: string): Palette | null => (isLegacyBuiltinName(name) ? LEGACY_PALETTE : isBuiltinName(name) ? BUILTIN_PALETTE : null);

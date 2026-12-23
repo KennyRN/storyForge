@@ -1,4 +1,4 @@
-import { isBuiltinName } from "../core/palette";
+import { BUILTIN_PALETTE_NAME, isBuiltinName } from "../core/palette";
 import { applyAppearance } from "./appearance";
 import { installInputMode } from "./kit/inputMode";
 import { installScrollIndicator } from "./kit/scrollIndicator";
@@ -99,7 +99,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 			const first = p.skipped.slice(0, 2).join("; ");
 			model.notices.notify({ kind: "warning", text: `${p.skipped.length} ${p.skipped.length === 1 ? "row" : "rows"} of the palette “${p.palette.name}” ${p.skipped.length === 1 ? "was" : "were"} skipped (${first}${p.skipped.length > 2 ? "; …" : ""}). The file is left as it is.`, key: `palette-skipped:${p.path}` });
 		}
-		if (settings.theme && !isBuiltinName(settings.theme) && !lib.findTheme(settings.theme)) model.notices.notify({ kind: "warning", text: `The theme “${settings.theme}” named in this project can’t be found, so Everforest Soft Dark is drawn.`, key: "theme-notfound" });
+		if (settings.theme && !isBuiltinName(settings.theme) && !lib.findTheme(settings.theme)) model.notices.notify({ kind: "warning", text: `The theme “${settings.theme}” named in this project can’t be found, so ${BUILTIN_PALETTE_NAME} is drawn.`, key: "theme-notfound" });
 	};
 	model.subscribe(["settings", "project"], () => (applyLook(), void syncThemes().then((loaded) => loaded && sayThemeProblems())));
 	applyLook();

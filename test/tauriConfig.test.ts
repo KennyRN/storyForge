@@ -71,7 +71,7 @@ describe("the window's permissions", () => {
 		expect(csp).toContain("default-src 'self'");
 		expect(csp).not.toContain("*");
 		expect(conf.app.windows[0].theme).toBe("Dark");
-		expect(conf.app.windows[0].backgroundColor).toBe("#293136");
+		expect(conf.app.windows[0].backgroundColor).toBe("#242422");
 		expect(conf.identifier).toBe("io.github.kennyrn.storyforge");
 		expect(conf.plugins ?? {}).toEqual({});
 	});
@@ -133,10 +133,10 @@ describe("the window's permissions", () => {
 	});
 
 	it("the first frame is dark before any script runs", () => {
-		// The window itself starts on Soft Dark's bg_dim; the page's stylesheet is a render-blocking link in a production build.
+		// The window itself starts on Forge Temper's base-dk00; the page's stylesheet is a render-blocking link in a production build.
 		const conf = json("tauri.conf.json");
 		const window0 = conf.app.windows[0];
-		expect(String(window0.backgroundColor).toLowerCase()).toBe("#293136");
+		expect(String(window0.backgroundColor).toLowerCase()).toBe("#242422");
 		expect(window0.theme).toBe("Dark");
 		const html = readFileSync(fileURLToPath(new URL("../src/ui/index.html", import.meta.url)), "utf8");
 		expect(html).not.toMatch(/<script(?![^>]*type="module")/); // no classic script runs before the first paint

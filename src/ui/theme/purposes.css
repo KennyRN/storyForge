@@ -28,7 +28,8 @@
 	/* The chapter bar's rail (decision 155): the no-cover box's fill by default (below 3:1 on bg_dim, accepted: the target is in the tooltip and the name), or another background colour. */
 	/* An empty cover box (round five): a quiet holding shape, bg2 (Kenny's pick of bg2, bg3 and bg4), with the no-cover icon cut out of it in the colour of the background it sits on. Decorative: under 3:1 is accepted; its name "No cover" carries the meaning. */
 	--purpose-cover-empty: var(--ef-bg2);
-	--purpose-cover-error: var(--ef-bg-red); /* a cover that can't be shown (Tweaks 1): the notices' error tint; the colour is the signal */
+	--purpose-cover-empty-icon: var(--purpose-panel-bg); /* the no-cover icon, cut out in the colour of what the box sits on */
+	--purpose-cover-error: var(--purpose-notice-error-fill); /* a cover that can't be shown (Tweaks 1): the notices' error tint; the colour is the signal */
 	--purpose-data-frame: var(--purpose-cover-empty);
 	/* Text over the data fill: bg_dim on blue (Brief 14; the chapter's name over its bar, dark over the fill and light over the track). */
 	--purpose-text-on-data: var(--ef-bg0);
@@ -40,21 +41,21 @@
 	--purpose-on-progress: var(--purpose-text-on-data);
 	--purpose-bar-track: var(--ef-bg2);
 	/* The notch between fill and overrun: about 6:1 against both blue and orange. */
-	--purpose-bar-notch: var(--ef-bg-dim);
+	--purpose-bar-notch: var(--purpose-panel-bg);
 	/* Heatmap steps run from the track towards the data fill. */
 	--purpose-chars: var(--ef-bg4); /* the special-characters icon, at rest and on hover and while the palette is open alike: the brightest theme background (2.03:1 on bg_dim; 1.8.0 / Brief 21 §1.8) */
 	--purpose-chars-off: var(--ef-bg3); /* disabled: a hollow outline (1.84:1 on bg_dim) */
-	--purpose-heat-bg: var(--ef-bg-dim); /* the card behind each heat map (Tweaks 3 §1.4): the steps are 1.57 to 6.09:1 on it, the ring 6.61:1 */
+	--purpose-heat-bg: var(--purpose-panel-bg); /* the card behind each heat map (Tweaks 3 §1.4): the steps are 1.57 to 6.09:1 on it, the ring 6.61:1 */
 	--purpose-heat-ring: var(--purpose-accent); /* the chosen square's ring: green, the app's selected purpose */
 	--purpose-heat-base: var(--ef-aqua); /* their own purpose (Brief 15): blue whatever the data colour */
-	--purpose-heat-a: color-mix(in srgb, var(--ef-bg2) 75%, var(--purpose-heat-base));
-	--purpose-heat-b: color-mix(in srgb, var(--ef-bg2) 50%, var(--purpose-heat-base));
-	--purpose-heat-c: color-mix(in srgb, var(--ef-bg2) 25%, var(--purpose-heat-base));
+	--purpose-heat-a: color-mix(in srgb, var(--purpose-bar-track) 75%, var(--purpose-heat-base));
+	--purpose-heat-b: color-mix(in srgb, var(--purpose-bar-track) 50%, var(--purpose-heat-base));
+	--purpose-heat-c: color-mix(in srgb, var(--purpose-bar-track) 25%, var(--purpose-heat-base));
 	--purpose-heat-d: var(--purpose-heat-base);
-	/* Net-loss days: neutral greys, never trouble. */
-	--purpose-heat-loss-a: var(--ef-bg3);
-	--purpose-heat-loss-b: var(--ef-bg4);
-	--purpose-heat-loss-c: color-mix(in srgb, var(--ef-bg4) 50%, var(--ef-grey0));
+	/* Net-loss days: neutral greys, never trouble. Worked out from the strongest one as the gains are (Brief 27 §4): within a few levels of the greys once picked by hand. */
+	--purpose-heat-loss-a: color-mix(in srgb, var(--purpose-bar-track) 75%, var(--purpose-heat-loss-d));
+	--purpose-heat-loss-b: color-mix(in srgb, var(--purpose-bar-track) 50%, var(--purpose-heat-loss-d));
+	--purpose-heat-loss-c: color-mix(in srgb, var(--purpose-bar-track) 25%, var(--purpose-heat-loss-d));
 	--purpose-heat-loss-d: var(--ef-grey0);
 	/* The Codex list's one colour: text, icons, folder lines and the highlight (a setting from commit 6; the default text colour here). */
 	--purpose-codex: var(--purpose-text);
@@ -135,8 +136,8 @@
 	--purpose-code-bg: var(--ef-bg1);
 	--purpose-link: var(--ef-blue);
 	--purpose-table-head: var(--purpose-text);
-	--purpose-guide: var(--ef-grey0);
-	--purpose-guide-faint: var(--ef-bg3);
+	--purpose-guide: var(--purpose-decoration);
+	--purpose-guide-faint: var(--purpose-border);
 }
 
 /* The chosen Codex colour (set on the page by the app from the project's setting); missing or unknown means the default text colour.

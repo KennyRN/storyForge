@@ -5,14 +5,15 @@ import { FOLLOW, TYPE_STYLES, resolvedFont, styleOf, type StyleFont, type TypeSt
 import { REGIONS, type Region } from "./regions";
 
 /**
- * The fonts and sizes the theme mode offers (Brief 25 §3.2): the two base fonts and the styles the specimen draws. Library mode's styles and
- * any style the specimen doesn't draw are left out. A row is a base font, a type style (size in pixels) or one of the navigator's four parts
+ * The fonts and sizes the theme mode offers (Brief 25 §3.2, Brief 27 §6): the two base fonts and the styles its two sides draw; each side lists its
+ * own (`on`; neither named means both). Display is left out: nothing here draws it. A row is a base font, a type style (size in pixels) or one of the navigator's four parts
  * (size in rem, stored that way and drawn against `APPEARANCE_BASE_PX`).
  */
 export type TypeRow =
-	| { kind: "base"; id: "interface" | "writing"; label: string; copyName: string }
-	| { kind: "style"; id: TypeStyleId; label: string; copyName: string; group: "interface" | "writing"; weightOnly?: boolean }
-	| { kind: "part"; id: AppearancePart; label: string; copyName: string };
+	| { kind: "base"; id: "interface" | "writing"; label: string; copyName: string; on?: undefined; since?: undefined }
+	| { kind: "style"; id: TypeStyleId; label: string; copyName: string; group: "interface" | "writing"; weightOnly?: boolean; fontOnly?: boolean; on?: RowSide; since?: true }
+	| { kind: "part"; id: AppearancePart; label: string; copyName: string; on?: RowSide; since?: undefined };
+type RowSide = "storytelling" | "storyforge";
 
 export const TYPE_ROWS: readonly TypeRow[] = [
 	{ kind: "base", id: "interface", label: "interface font", copyName: "Interface font" },
@@ -21,11 +22,20 @@ export const TYPE_ROWS: readonly TypeRow[] = [
 	{ kind: "style", id: "bodyBold", label: "body bold", copyName: "Body bold", group: "interface", weightOnly: true },
 	{ kind: "style", id: "smallHeading", label: "small heading", copyName: "Small heading", group: "interface" },
 	{ kind: "style", id: "hint", label: "hint", copyName: "Hint", group: "interface" },
-	{ kind: "part", id: "series", label: "series name", copyName: "Series name" },
-	{ kind: "part", id: "novel", label: "novel title", copyName: "Novel title" },
-	{ kind: "part", id: "chapter", label: "selected chapter", copyName: "Selected chapter" },
+	{ kind: "part", id: "series", label: "series name", copyName: "Series name", on: "storytelling" },
+	{ kind: "part", id: "novel", label: "novel title", copyName: "Novel title", on: "storytelling" },
+	{ kind: "part", id: "chapter", label: "selected chapter", copyName: "Selected chapter", on: "storytelling" },
 	{ kind: "part", id: "codex", label: "codex list", copyName: "Codex list" },
 	{ kind: "style", id: "prose", label: "prose", copyName: "Prose", group: "writing" },
+	{ kind: "style", id: "title", label: "title", copyName: "Title", group: "interface", on: "storyforge", since: true },
+	{ kind: "style", id: "libraryHeader", label: "library header", copyName: "Library header", group: "interface", on: "storyforge", since: true },
+	{ kind: "style", id: "placed", label: "placed", copyName: "Placed", group: "interface", on: "storyforge", since: true },
+	{ kind: "style", id: "unplaced", label: "unplaced", copyName: "Unplaced", group: "interface", on: "storyforge", since: true },
+	{ kind: "style", id: "dataLabel", label: "data label", copyName: "Data label", group: "interface", on: "storyforge", since: true },
+	{ kind: "style", id: "data", label: "data", copyName: "Data", group: "interface", on: "storyforge", since: true },
+	{ kind: "style", id: "barName", label: "data bar", copyName: "Data bar", group: "interface", fontOnly: true, on: "storyforge", since: true },
+	{ kind: "style", id: "fields", label: "context and library fields", copyName: "Context and library fields", group: "writing", on: "storyforge", since: true },
+	{ kind: "style", id: "reading", label: "read-only context fields", copyName: "Read-only context fields", group: "writing", on: "storyforge", since: true },
 ];
 
 /** The settings keys a row can change. */
@@ -33,10 +43,13 @@ export function rowKeys(row: TypeRow): (keyof ProjectSettings)[] {
 	if (row.kind === "base") return [row.id === "interface" ? "typeInterfaceFont" : "typeWritingFont"];
 	if (row.kind === "part") return [appearanceKey(row.id, "Font"), appearanceKey(row.id, "Weight"), appearanceKey(row.id, "Size")];
 	if (row.weightOnly) return [typeKey(row.id, "Weight")];
+	if (row.fontOnly) return [typeKey(row.id, "Font")];
 	return [typeKey(row.id, "Font"), typeKey(row.id, "Weight"), typeKey(row.id, "Size")];
 }
 
 export const ALL_KEYS: readonly (keyof ProjectSettings)[] = TYPE_ROWS.flatMap(rowKeys);
+/** The keys a theme of 1.14.0 or earlier holds: the rest stay as the project's settings have them until it is next saved. */
+export const KEYS_1_14: readonly (keyof ProjectSettings)[] = TYPE_ROWS.filter((r) => !r.since).flatMap(rowKeys);
 
 /** What a row draws as: its resolved family, the weight that family really has, and the size in pixels. */
 export function resolveRow(settings: ProjectSettings, row: TypeRow): { family: FontFamily; weight: number; sizePx: number } {
@@ -52,6 +65,7 @@ export function resolveRow(settings: ProjectSettings, row: TypeRow): { family: F
 	const from = row.weightOnly ? "body" : row.id; // Body bold takes Body's font and size
 	const base = style.base === "interface" ? settings.typeInterfaceFont : settings.typeWritingFont;
 	const family = resolvedFont(settings[typeKey(from as TypeStyleId, "Font")] as StyleFont, base);
+	if (row.fontOnly) return { family, weight: nearestWeight(family, style.weight), sizePx: style.size }; // the bar name's weight and size are fixed
 	return { family, weight: nearestWeight(family, settings[typeKey(row.id, "Weight")] as number), sizePx: settings[typeKey(from as TypeStyleId, "Size")] as number };
 }
 
@@ -92,7 +106,7 @@ export interface ParsedTheme {
 	/** The palette the theme names (frontmatter), or "" when it names none. */
 	palette: string;
 	format: number;
-	/** Each region the file holds, with its link if any. A region the file lacks isn't here (it starts at Everforest's value). */
+	/** Each region the file holds, with its link if any. A region the file lacks isn't here (the project's settings draw it). */
 	colours: Record<string, { hex: string; link?: string }>;
 	/** The type values the file held, as the settings keys they set. A style it lacks isn't here. */
 	settings: Partial<Record<keyof ProjectSettings, unknown>>;
@@ -166,6 +180,7 @@ export function parseThemeText(text: string, fallbackName: string, base: Project
 		} else {
 			const baseFam = bases[row.group];
 			settings[keys[0]] = f === baseFam && DEFAULT_PROJECT_SETTINGS[keys[0]] === FOLLOW ? FOLLOW : f; // the file names the resolved family: it reads as "follow" only where follow is that style's default
+			if (row.fontOnly) continue;
 			settings[keys[1]] = Number(m[2]);
 			settings[keys[2]] = Number(m[3]);
 		}

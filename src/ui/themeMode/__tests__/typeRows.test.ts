@@ -55,6 +55,17 @@ describe("Copy theme", () => {
 				"### Prose",
 				"SN Pro, 400, 20 px",
 				"",
+				...[
+					["Title", "Atkinson Hyperlegible Next, 600, 20 px"],
+					["Library header", "Atkinson Hyperlegible Next, 600, 12 px"],
+					["Placed", "Atkinson Hyperlegible Next, 400, 13 px"],
+					["Unplaced", "Atkinson Hyperlegible Next, 400, 13 px"],
+					["Data label", "Atkinson Hyperlegible Next, 400, 13 px"],
+					["Data", "Atkinson Hyperlegible Next, 400, 13 px"],
+					["Data bar", "Atkinson Hyperlegible Next, 700, 14 px"],
+					["Context and library fields", "SN Pro, 400, 14 px"],
+					["Read-only context fields", "SN Pro, 400, 15 px"],
+				].flatMap(([name, value]) => [`### ${name}`, value, ""]),
 			].join("\n"),
 		);
 		expect(text.includes("\r")).toBe(false);

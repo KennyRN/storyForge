@@ -72,4 +72,38 @@ describe("a theme file", () => {
 		expect(builtinTheme(DEFAULT_PROJECT_SETTINGS).palette).toBe(BUILTIN_PALETTE);
 		expect(readPalette("# x\n", "y").palette.name).toBe("x");
 	});
+
+	it("leaves what a theme from 1.14.0 doesn't hold to the project's settings: the colours unpainted, the type as stored", async () => {
+		const old = copyThemeText("mine", DEFAULT_COLOURS, DEFAULT_PROJECT_SETTINGS, REGIONS.filter((r) => !r.since), { palette: "nord" }).replace(/### Title\n[\s\S]*$/, "");
+		const { project } = await memoryProject({ "_backstage/storyforge/themes/mine.md": old });
+		const lib = new ThemeLibrary(project);
+		await lib.load();
+		const base = { ...DEFAULT_PROJECT_SETTINGS, typeTitleSize: 28, typeProseSize: 30 } as typeof DEFAULT_PROJECT_SETTINGS;
+		const t = loadThemeFile(lib.themes[0], lib, base);
+		expect(REGIONS.filter((r) => !(r.id in t.colours)).map((r) => r.id)).toEqual(REGIONS.filter((r) => r.since).map((r) => r.id));
+		expect(t.settings.typeTitleSize).toBe(28); // the file says nothing about it
+		expect(t.settings.typeProseSize).toBe(20); // the file does
+	});
+	it("a project that chose the built-in under its old name keeps its settings' data colours; under the present name it is the built-in's own throughout", () => {
+		const base = { ...DEFAULT_PROJECT_SETTINGS, typeTitleSize: 28 } as typeof DEFAULT_PROJECT_SETTINGS;
+		const old = chosenTheme(null, "Everforest Soft Dark", base)!;
+		expect(old.colours["prg-fill"]).toBeUndefined();
+		expect(old.colours["txt-body"]).toBe(DEFAULT_COLOURS["txt-body"]);
+		expect(old.settings.typeTitleSize).toBe(28);
+		const now = chosenTheme(null, "Forge Temper", base)!;
+		expect(now.colours).toEqual(DEFAULT_COLOURS);
+		expect(now.settings.typeTitleSize).toBe(DEFAULT_PROJECT_SETTINGS.typeTitleSize);
+	});
+	it("a theme linked to the built-in palette of 1.14.0 still finds every name: nothing is reported missing", async () => {
+		const colours = { ...DEFAULT_COLOURS, "sur-panel-bg": "293136", "acc-base": "a7c080" };
+		const file = copyThemeText("mine", colours, DEFAULT_PROJECT_SETTINGS, REGIONS, { palette: "Everforest Soft Dark", links: { "sur-panel-bg": "bg_dim", "acc-base": "green" } });
+		const { project } = await memoryProject({ "_backstage/storyforge/themes/mine.md": file });
+		const lib = new ThemeLibrary(project);
+		await lib.load();
+		const t = loadThemeFile(lib.themes[0], lib, DEFAULT_PROJECT_SETTINGS);
+		expect(t.missing).toEqual([]);
+		expect(t.paletteMissing).toBe(false);
+		expect(t.colours["acc-base"]).toBe("a7c080");
+		expect(t.palette.name).toBe("Everforest Soft Dark");
+	});
 });

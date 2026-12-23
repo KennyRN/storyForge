@@ -62,9 +62,9 @@ test("changing a setting that was changed elsewhere says so, quietly, and keeps 
 	const dialog = page.getByRole("dialog");
 	await dialog.getByRole("tab", { name: "appearance", exact: true }).click();
 	await dialog.getByRole("tab", { name: "data and overviews", exact: true }).click();
-	await outside(page, "---\nformat-version: 1\ndata-colour: aqua\nstory-kind: standalone\n---\n");
-	await expect(dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "flash-b01", exact: true })).toBeChecked();
-	// Elsewhere again, before the window has heard (no batch emitted): the window still holds green.
+	await outside(page, "---\nformat-version: 1\ndata-colour: blue\nstory-kind: standalone\n---\n");
+	await expect(dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "blue-an00", exact: true })).toBeChecked();
+	// Elsewhere again, before the window has heard (no batch emitted): the window still holds blue.
 	await page.evaluate((p) => window.__preview.touch(p, "---\nformat-version: 1\ndata-colour: purple\nstory-kind: series\n---\n"), SETTINGS);
 	await dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "amber-tn01", exact: true }).click();
 	await expect(page.getByRole("status").filter({ hasText: "elsewhere" })).toContainText("Changed “Data colour” to yellow. It had been changed to purple elsewhere; that change is replaced.");

@@ -146,7 +146,7 @@ button.sf-heat-cell { cursor: pointer; }
 .sf-cover-column { display: flex; flex-direction: column; align-items: flex-start; flex: none; }
 .sf-cover { all: unset; box-sizing: border-box; flex: none; width: 96px; height: 144px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; border: 1px dashed var(--purpose-border); border-radius: 4px; background: var(--purpose-raised-bg); }
 .sf-cover[data-state="image"] { border-style: solid; }
-.sf-cover[data-state="placeholder"] { border-style: solid; border-color: transparent; background: var(--purpose-cover-empty); color: var(--purpose-panel-bg); } /* the cover box sits on bg_dim: the icon is cut out in it */
+.sf-cover[data-state="placeholder"] { border-style: solid; border-color: transparent; background: var(--purpose-cover-empty); color: var(--purpose-cover-empty-icon); } /* the cover box sits on bg_dim: the icon is cut out in it */
 .sf-cover[data-state="placeholder"]:hover:not(:disabled) { border-color: var(--purpose-accent); }
 .sf-cover[data-state="error"] { border-style: solid; border-color: transparent; background: var(--purpose-cover-error); color: var(--purpose-panel-bg); } /* a cover that can't be shown: bg_red, the "!" cut out in the colour of what the box sits on (bg_dim) */
 .sf-cover[data-state="error"]:hover:not(:disabled) { border-color: var(--purpose-accent); }
