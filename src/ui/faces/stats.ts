@@ -39,7 +39,7 @@ export function mountStats(host: HTMLElement, model: AppModel): () => void {
 	const current = (): number => (model.nav.statsCount === "session" ? sessionNet() : counts[model.nav.statsCount]);
 
 	const history = el("button", { class: "sf-stats-chart", attrs: { type: "button", "aria-label": "Open the history" } }, graphIcon());
-	history.addEventListener("click", () => openHistoryDialog(model));
+	history.addEventListener("click", () => (model.showHistory ? model.showHistory() : openHistoryDialog(model)));
 	attachTooltip(history, "Word-count history");
 
 	const step = el("button", { class: "sf-stats-count", attrs: { type: "button" } });

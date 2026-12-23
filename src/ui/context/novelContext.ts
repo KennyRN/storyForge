@@ -19,6 +19,7 @@ import { FieldBin } from "../overviews/fieldCommitter";
 import { buildNovelProgress } from "../overviews/novelProgress";
 import { debounced } from "../overviews/refresh";
 import { synopsisField } from "../overviews/sectionFields";
+import { centralOf } from "../stageOf";
 import { trackRestingGrid } from "./restingGrid";
 import { contextMode } from "./contextMode";
 
@@ -46,13 +47,13 @@ export function mountNovelContext(host: HTMLElement, model: AppModel): () => voi
 	 */
 	const grid = trackRestingGrid(host, () => {
 		const cover = host.querySelector<HTMLElement>(".sf-novel-ctx-head > .sf-cover");
-		const description = document.querySelector<HTMLElement>(".sf-overview .sf-overview-head .sf-section-field");
+		const description = centralOf(host)?.querySelector<HTMLElement>(".sf-overview .sf-overview-head .sf-section-field");
 		return cover && description ? { anchor: cover, target: description, shift: host.querySelector<HTMLElement>(".sf-novel-ctx-head") ?? undefined } : null;
 	}, () => {
 		// The novel's title is on the tabs' line: its baseline is level with the central pane's series title, which sits on the tabs' line (§3.1).
 		const meta = host.querySelector<HTMLElement>(".sf-novel-ctx-meta");
 		const text = host.querySelector<HTMLElement>(".sf-novel-ctx-title-text");
-		const central = document.querySelector<HTMLElement>(".sf-overview .sf-overview-title");
+		const central = centralOf(host)?.querySelector<HTMLElement>(".sf-overview .sf-overview-title");
 		if (!meta || !text || !central) return;
 		const baseline = (e: HTMLElement): number => {
 			const probe = document.createElement("span");
@@ -68,8 +69,8 @@ export function mountNovelContext(host: HTMLElement, model: AppModel): () => voi
 	const stack = (): void => {
 		const cover = host.querySelector<HTMLElement>(".sf-novel-ctx-head > .sf-cover");
 		const synopsis = host.querySelector<HTMLElement>(".sf-novel-ctx-head > .sf-ctx-synopsis");
-		const first = document.querySelector<HTMLElement>(".sf-overview .sf-overview-row .sf-cover");
-		const overview = document.querySelector<HTMLElement>(".sf-overview");
+		const first = centralOf(host)?.querySelector<HTMLElement>(".sf-overview .sf-overview-row .sf-cover");
+		const overview = centralOf(host)?.querySelector<HTMLElement>(".sf-overview");
 		if (!cover || !synopsis) return;
 		synopsis.style.marginTop = "0px";
 		const stacked = synopsis.getBoundingClientRect().left < cover.getBoundingClientRect().right;

@@ -1,4 +1,5 @@
 import type { AppModel } from "../model";
+import { stageOf } from "../stageOf";
 import { tabSquares } from "../tabsLine";
 
 /**
@@ -11,7 +12,7 @@ export function trackTitleLine(host: HTMLElement, model: AppModel): { apply(): v
 	const apply = (): void => {
 		const title = host.querySelector<HTMLElement>(".sf-overview-title");
 		// The visible rounded box, not the button or the svg round it: the icons leave a margin inside their square (Tweaks 1 part 2, §3.1), so the shape's own box is measured.
-		const squares = tabSquares();
+		const squares = tabSquares(stageOf(host));
 		if (!title || !squares) return;
 		title.style.marginTop = "0px";
 		const probe = document.createElement("span");

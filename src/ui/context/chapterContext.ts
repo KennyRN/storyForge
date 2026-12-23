@@ -10,6 +10,7 @@ import { el } from "../kit/dom";
 import { metaRow } from "../faces/lengthFields";
 import type { AppModel } from "../model";
 import { FieldBin, textField, type TextField } from "../overviews/fieldCommitter";
+import { centralOf } from "../stageOf";
 import { trackRestingGrid } from "./restingGrid";
 import { mountChapterText, type ChapterText } from "./chapterText";
 
@@ -153,7 +154,7 @@ export function mountChapterContext(host: HTMLElement, model: AppModel): () => v
 	 */
 	const grid = trackRestingGrid(host, () => {
 		const plot = host.querySelector<HTMLElement>(".sf-ctx-plot");
-		const synopsis = document.querySelector<HTMLElement>(".sf-overview .sf-overview-head .sf-section-field");
+		const synopsis = centralOf(host)?.querySelector<HTMLElement>(".sf-overview .sf-overview-head .sf-section-field");
 		return plot && synopsis ? { anchor: plot, target: synopsis } : null;
 	});
 	const alignSoon = grid.align;

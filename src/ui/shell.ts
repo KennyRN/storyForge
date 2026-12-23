@@ -100,7 +100,7 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	window.addEventListener("resize", apply);
 	const overviews = mountOverviewLayer(overview, centre, model);
 	const libraryLayer = mountLibraryLayer(library, libraryHosts, model);
-	const offTabsLine = mountTabsLine(model);
+	const offTabsLine = mountTabsLine(host, model);
 	const offCharacters = mountCharactersButton(loreRow, model);
 	const offLengthBar = mountChapterLengthBar(lengthBar, model);
 	const offChapterContext = mountChapterContext(chapterHost, model);

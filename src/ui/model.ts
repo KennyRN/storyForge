@@ -125,6 +125,8 @@ export class AppModel {
 	themeLib: ThemeLibrary | null = null;
 	nav: Nav = { face: "storytelling", forgeTab: "novel", centreView: "chapter", book: null, libraryBook: null, lastChapters: {}, windowsNamesSeen: [], chapter: null, collapsedCodex: new Set(), ...initialWidths(machineDefaults(), windowWidth()), loreHidden: false, cardTiers: {}, statsCount: "day" };
 	selection: Selection | null = null;
+	/** Where the stats' history icon shows the history: null for its dialog. The theme mode shows it in the centre, beside the controls. */
+	showHistory: (() => void) | null = null;
 	private persistTimer: ReturnType<typeof setTimeout> | undefined;
 	private listeners = new Map<Topic, Set<() => void>>();
 

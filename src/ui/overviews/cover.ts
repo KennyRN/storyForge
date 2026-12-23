@@ -9,11 +9,23 @@ import { menuPoint, showMenu } from "../kit/menu";
 import type { AppModel } from "../model";
 
 const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
-/** Blob URLs by cover, kept until the file changes (its name, size or time). */
-const shown = new Map<string, { version: string; url: string }>();
+/** What each window's model has drawn: blob URLs by cover, kept until the file changes (its name, size or time), and the covers already reported as not showing, by version (one notice per failure, not one per redraw). Kept by model, so the theme mode's sample never takes the place of the project's covers. */
+interface CoverMemory {
+	shown: Map<string, { version: string; url: string }>;
+	reported: Set<string>;
+}
+const memories = new WeakMap<AppModel, CoverMemory>();
+const memoryOf = (model: AppModel): CoverMemory => {
+	let m = memories.get(model);
+	if (!m) memories.set(model, (m = { shown: new Map(), reported: new Set() }));
+	return m;
+};
+/** Lets go of a model's pictures (the theme mode closing). */
+export function forgetCovers(model: AppModel): void {
+	for (const { url } of memories.get(model)?.shown.values() ?? []) URL.revokeObjectURL(url);
+	memories.delete(model);
+}
 const targetKey = (t: CoverTarget): string => (t.kind === "series" ? "series" : `book:${t.code}`);
-/** Covers already reported as not showing, by version: one notice per failure, not one per redraw. */
-const reported = new Set<string>();
 
 /**
  * A cover: the image if there is one that Rust will read, otherwise a placeholder (a missing, unreadable or
@@ -24,6 +36,7 @@ const reported = new Set<string>();
  */
 export function coverBox(model: AppModel, target: CoverTarget, title: string): HTMLElement {
 	const running = model.running;
+	const { shown, reported } = memoryOf(model);
 	const project = running?.opened.project;
 	const readOnly = !running || !!running.readOnlyReason;
 	const name = !project ? null : target.kind === "series" ? readSeriesFrontmatter(project).coverImage : (readBookFrontmatter(project, target.code)?.coverImage ?? null);
