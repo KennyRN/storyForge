@@ -284,3 +284,13 @@ The same probe build as §19, driven by accessibility actions only (no real clic
 - **Windows: not tried** (§19).
 
 **Clean-up:** the test copy is ended (only my own process; none of Kenny's), `caffeinate` of mine is gone, the temporary home is removed. The try-out build is still in the untracked build folder; I'll delete it with `cargo clean`'s usual care once the picker question is settled, and not before.
+
+## 21. The library side and the history (Brief 27, decision 205)
+
+- **Getting there:** the flip icon beside the palette button at the foot of the right panel ("Show the storyForge side"), or View ▸ Flip Side. The library side's own flip icon goes back. The real window's side and tab are never touched.
+- **What is real:** the panes are the app's own, over a `SandboxModel` and an in-memory sample. New chapters, plot notes and choices work and are forgotten on leaving; covers and unarchiving do nothing.
+- **The sample** has two invented novels beside the real one, three covers' states (a picture, none, one that can't be read), two archived items, and five months of history generated relative to today.
+- **The right panel** shows the chosen chapter or novel above the controls (40 / 60) on the novel and series tabs, and the controls alone on Codex and archive.
+- **The history** opens in the centre, not in a dialog, so its colours can be changed beside it. Escape, its icon, flipping and the notices tab close it; the chapter keeps its text and caret.
+- **The rows:** each side lists only what it draws. Rows added since 1.14.0 carry `since` in `regions.ts`; a theme that doesn't name one leaves it as the project's own keys draw it.
+- **Panel widths** are those of the view in sight, and Save writes each view that changed.

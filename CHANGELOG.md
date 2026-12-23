@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New: **the theme mode has the storyForge side.** Flip it with the icon at the foot of the right panel, or View ▸ Flip Side: the novel, series, Codex and archive tabs over a sample project, with rows for the progress bars, the chapter bars, the placed and unplaced lists, the empty cover and the library's text styles. Each side lists only the colours it uses.
+- New: **the word count history opens inside the theme mode**, in the centre, with its heat map and highlight colours beside it.
+- New: **the built-in theme is Forge Temper**, replacing Everforest Soft Dark. A project that names the old one still opens.
+- Removed: **Settings ▸ Appearance.** Everything it held is in the theme mode. Colours already set there are kept.
+- Fixed: a theme saved by 1.14.0 no longer warns that its palette is missing, and a theme no longer overrides the chapter bars' own colours when it doesn't name them.
 - New: **typewriter scrolling** (View ▸ Typewriter Scrolling, off by default): in the chapter editor the line you are writing is held at a steady height, the middle of the box or a third of the way down (Settings ▸ Writing ▸ typing behaviours). Writing and moving the caret from the keyboard move the text; a click, a drag or the wheel never does, and the next keystroke brings your line back. A chapter scrolled to the top looks as it did.
 - Changed: **spelling and grammar checking is off on the storytelling side**: the chapter, a Codex entry in the context panel, and their find boxes. It stays on in the library: a Codex entry on the Codex tab, plot notes, the synopsis and the series description.
 

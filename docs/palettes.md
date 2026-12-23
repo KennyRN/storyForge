@@ -123,7 +123,7 @@ Built on `theme-mode`, version 1.13.0 (no bump). No Rust change and no new guard
 - **Choosing:** Save on the built-in theme writes only `theme: Everforest Soft Dark`; a project with no `theme` key draws as before and nothing is written at open. A theme file is named by its path. The chosen theme colours and types the whole app (`ui/themeRuntime.ts`).
 - **The theme mode's top row** is the theme selector, Save, Copy and Close (Reset and Apply are gone; panel widths are saved to this computer by Save). Closing or choosing another theme with unsaved changes asks Save, Discard or Keep editing.
 - **The palette maker** (palette tool button beside the special-characters button, and Settings ▸ Palettes): selector, Save, Close; New, Rename, Duplicate, Delete beneath; each row is chip, hex, name, then its description on a full-width line. No heading, no foot buttons. Unsaved rows ask Save, Discard or Keep editing. A bad hex is red and blocks Save. The palette tool button uses a stand-in icon (`kit/paletteIcon.ts`) until Kenny supplies one.
-- **Settings ▸ Appearance** keeps one page, "data and overviews". Retired Appearance controls and their tests were removed or converted (the Codex-colour, type-style and similar tests now seed the key through `seedProjectMd`).
+- **Settings ▸ Appearance** kept one page, "data and overviews", until decision 205 (Brief 27) took the page away; see the section at the end. Retired Appearance controls and their tests were removed or converted (the Codex-colour, type-style and similar tests now seed the key through `seedProjectMd`).
 - **Not done:** decision 197's text-styles changes (the "default fonts" and "font choices" headings, moving notices-only styles): its text never reached me.
 - **Known, pre-existing:** creating `project.md` also writes `format-version`, `auto-focus` and `layout`. `tweaks3.ui.ts` "no padding before the first recorded week" fails on the current date (a history of more than five weeks), with or without this work.
 
@@ -156,3 +156,15 @@ Also in this round: a theme-mode test that choosing a palette colour through a r
 **Text styles tab (decision 199 item 1):** "default fonts" above the interface and writing fonts, "font choices" above the styles, both in the colours tab's heading look. No style is used only by warnings, notices, alerts or their banners (no notice or banner rule names a type style), so nothing moved to the notices tab.
 
 **Timing cases for the next sweep:** with three workers, `menus`, `codexlook`, `settings19`, `modal` and some `settingsSync` and `tweaks3` tests time out at 7 to 15 s under load and pass alone. The gate for now is each file passing with one worker. `tweaks3.ui.ts` "no padding before the first recorded week" depended on today's date: it failed on main too, and now uses a fixed clock.
+
+## Decision 205 (Brief 27): Settings ▸ Appearance is gone, and what covers its last tests
+
+The theme mode now has the library side, so the last page of Appearance went. Its keys in `project.md` are still read and never rewritten; a saved theme that doesn't name one of the later rows leaves that row as the keys draw it.
+
+| Retired or converted test | Now covered by |
+|---|---|
+| A read-only project's colour swatches are crossed out (decision 159) | no longer applies: Settings has no colour swatches. The text chips' disabled look is kept in `swatches.ui.ts` |
+| The chapter length bar has seven swatches; choosing one writes the key | the key's drawing is kept in `gfm.ui.ts`; choosing is the theme mode's "chapter length" row |
+| A change replaced elsewhere is reported (it used the bar colour) | converted in `settingsSync.ui.ts` to Series numbering |
+| Library colours reach the left pane | `themeLibrary.ui.ts`: "the bars, the lists and the empty cover follow their rows on the specimen, and in the app after Save" |
+| (new) updating changes nothing | `themeLibrary.ui.ts`: a project's own colours with no theme, a 1.14.0 theme, and the built-in under its old name |

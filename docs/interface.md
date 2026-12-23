@@ -439,6 +439,8 @@ See `docs/series-2.md`. In short: the library's chosen novel (`nav.libraryBook`)
 
 ## Default rule: a colour swatch that can't be chosen (decision 159, 7 November 2026)
 
+**Not in use since decision 205:** Settings has no colour swatches now (every colour is chosen in the theme mode), and the rule's CSS went with them. It is kept here for any colour swatch added later.
+
 Kenny's design; a default like the two above, and a new colour swatch follows it unless he names an exception. **It applies to colour swatches only:** the text chips "A series" and "One standalone novel" are not colours and keep the ordinary disabled look (`opacity` 0.6, no line).
 - **It is not muted.** A swatch that can't be chosen keeps its full colour (no `opacity`).
 - **A line crosses it** from its top-right corner to its bottom-left: 2 px, in the surface's background colour (`--purpose-raised-bg`, the Settings dialog's own), drawn by `.sf-swatch:disabled::after` in `theme/base.css`. It follows the swatch's own corners.
