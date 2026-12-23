@@ -38,7 +38,7 @@ test("the rail has the bar's own corner radius, in the app and in the preview", 
 	expect(radii[1]).toBe(radii[0]);
 });
 
-test("the novel tab's plot note, synopsis and read-only chapter text draw no focus ring; the series description keeps its own", async ({ page }) => {
+test("the novel tab's plot note, synopsis and read-only chapter text draw no focus ring; nor does the series description", async ({ page }) => {
 	await openProject(page);
 	await flipFace(page);
 	await page.getByRole("tab", { name: "novel" }).click();
@@ -55,7 +55,7 @@ test("the novel tab's plot note, synopsis and read-only chapter text draw no foc
 	await page.getByRole("tab", { name: "series" }).click();
 	const desc = page.getByRole("region", { name: "Series overview" }).locator(".sf-note-field").first();
 	await desc.locator(".cm-content").click();
-	expect(await desc.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
+	expect(await desc.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("none"); // no ring on any writing field now: the caret marks focus
 });
 
 test("Settings' left-hand list has Kenny's icons (Backups: the Back Up shield) before the text, in its row's colour, and the surface colour when selected", async ({ page }) => {

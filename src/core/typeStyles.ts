@@ -39,7 +39,7 @@ export const TYPE_STYLES = [
 	{ id: "data", name: "data", base: "interface", weight: 400, size: 13, range: [11, 18], sample: "Jane Harbour" },
 	{ id: "bodyBold", name: "body bold", base: "interface", weight: 600, size: 13, range: [11, 16], sample: "Book 1: The Harbour Wakes" },
 	{ id: "hint", name: "hint", base: "interface", weight: 400, size: 12, range: [11, 14], sample: "Nothing here yet" },
-	{ id: "barName", name: "data bar", base: "interface", weight: 700, size: 19, fixed: true, range: [19, 19], sample: "The Storm" },
+	{ id: "barName", name: "data bar", base: "interface", weight: 700, size: 14, fixed: true, range: [14, 14], sample: "The Storm" },
 	{ id: "prose", name: "chapter", base: "writing", weight: 400, size: 20, range: [14, 32], sample: "The harbour woke slowly." },
 	{ id: "reading", name: "read-only context fields", base: "writing", weight: 400, size: 15, range: [12, 22], sample: "The harbour woke slowly." },
 	{ id: "fields", name: "context and library fields", base: "writing", weight: 400, size: 14, range: [11, 20], sample: "A plot note, a synopsis, a description." },

@@ -288,7 +288,7 @@ test.describe("the storytelling face", () => {
 
 		test("the whole section is grey1", async ({ page }) => {
 			await openProject(page);
-			for (const sel of [".sf-stats", ".sf-stats-chart", ".sf-stats-count", ".sf-stats-value"]) expect(await page.locator(sel).evaluate((e) => getComputedStyle(e).color), sel).toBe("rgb(133, 146, 137)");
+			for (const sel of [".sf-stats", ".sf-stats-chart", ".sf-stats-count", ".sf-stats-value"]) expect(await page.locator(sel).evaluate((e) => getComputedStyle(e).color), sel).toBe("rgb(149, 151, 154)");
 		});
 
 		test("the chapter count follows typing once it is saved", async ({ page }) => {

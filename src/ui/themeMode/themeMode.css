@@ -78,6 +78,7 @@
 .sf-tm-pick { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px; cursor: pointer; color: var(--purpose-text-muted); font-family: var(--ts-body-family); font-size: var(--ts-body-size); }
 .sf-tm-pick:hover, .sf-tm-pick:focus-visible, .sf-tm-pick.is-selected { background: var(--purpose-accent); color: var(--purpose-raised-bg); }
 .sf-tm-pick .sf-tm-swatch { flex: none; }
+.sf-tm-pick-desc { flex: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
 .sf-tm-pick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sf-tm-pick-hex { font-family: var(--font-code); }
 .sf-tm-picker-empty { margin: 4px 6px; }

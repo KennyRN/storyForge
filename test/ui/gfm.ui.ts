@@ -101,7 +101,7 @@ test.describe("the GFM dressing is display only, in every editor", () => {
 		await expect(content.locator(".sf-alert-label")).toHaveCount(5);
 		// The alert icons are Tabler's native 24 px; a table's pipes and alignment row take the colour of a hidden marker shown on the caret's line (muted).
 		expect(await content.locator(".sf-alert-icon").first().evaluate((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height])).toEqual([24, 24]);
-		const MUTED = "rgb(157, 169, 160)";
+		const MUTED = "rgb(149, 151, 154)";
 		const table = content.locator(".cm-line", { hasText: "|-|-|" });
 		expect(await table.locator(".sf-marker").first().evaluate((e) => getComputedStyle(e).color)).toBe(MUTED);
 		await table.click();
@@ -491,8 +491,8 @@ test.describe("the chapter length bar (decision 160)", () => {
 		await expect(strip(page)).toHaveAttribute("aria-label", /^Chapter length: 2\d of 2,500 words$/);
 	});
 
-	test("its colour is the data colour until the author chooses one of the five", async ({ page }) => {
-		const FILL: Record<string, string> = { yellow: "rgb(219, 188, 127)", aqua: "rgb(131, 192, 146)", blue: "rgb(127, 187, 179)", orange: "rgb(230, 152, 117)", purple: "rgb(214, 153, 182)" };
+	test("its colour is the steel blue until the author chooses one of the five or same as the data bars", async ({ page }) => {
+		const FILL: Record<string, string> = { yellow: "rgb(218, 197, 151)", aqua: "rgb(135, 192, 166)", blue: "rgb(130, 159, 196)", orange: "rgb(229, 158, 119)", purple: "rgb(208, 157, 207)" };
 		const colour = (): Promise<string> => strip(page).locator(".sf-length-fill").evaluate((e) => getComputedStyle(e).backgroundColor);
 		const rail = (): Promise<string> => strip(page).locator(".sf-length-rail").evaluate((e) => getComputedStyle(e).backgroundColor);
 		const set = (text: string) => page.evaluate(async ({ path, text }) => {
@@ -501,16 +501,18 @@ test.describe("the chapter length bar (decision 160)", () => {
 		}, { path: SETTINGS, text });
 		await openWith(page, 100);
 		expect(await colour()).toBe(FILL.blue); // the default data colour
-		expect(await rail()).toBe("rgb(51, 60, 67)"); // the working background, bg0
+		expect(await rail()).toBe("rgb(43, 46, 51)"); // the working background, bg0
 		await set("---\nformat-version: 1\ndata-colour: orange\n---\n");
-		await expect.poll(colour).toBe(FILL.orange); // follows the data colour while nothing is chosen
+		await expect.poll(colour).toBe(FILL.blue); // nothing chosen: the steel blue, not the data colour
+		await set("---\nformat-version: 1\ndata-colour: orange\nchapter-bar-colour: data\n---\n");
+		await expect.poll(colour).toBe(FILL.orange); // "same as the data bars" follows the data colour
 		for (const [name, rgb] of Object.entries(FILL)) {
 			await set(`---\nformat-version: 1\ndata-colour: orange\nchapter-bar-colour: ${name}\n---\n`);
 			await expect.poll(colour).toBe(rgb);
 		}
 		for (const bad of ["red", "green", "grey"]) {
 			await set(`---\nformat-version: 1\ndata-colour: orange\nchapter-bar-colour: ${bad}\n---\n`);
-			await expect.poll(colour).toBe(FILL.orange); // an excluded or unknown value draws the default (the data colour)
+			await expect.poll(colour).toBe(FILL.blue); // an excluded or unknown value draws the default (the steel blue)
 		}
 		expect(await onDisk(page, SETTINGS)).toContain("chapter-bar-colour: grey"); // and is never rewritten
 	});
@@ -521,10 +523,10 @@ test.describe("the chapter length bar (decision 160)", () => {
 		await page.getByRole("dialog").getByRole("tab", { name: "appearance", exact: true }).click();
 		await page.getByRole("dialog").getByRole("tab", { name: "data and overviews", exact: true }).click();
 		const group = page.getByRole("radiogroup", { name: "chapter length bar colour" });
-		await expect(group.getByRole("radio")).toHaveCount(6);
-		await expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName("Same as the data bars");
-		await group.getByRole("radio", { name: "Purple" }).click();
+		await expect(group.getByRole("radio")).toHaveCount(7);
+		await expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName("blue-an00 (default)");
+		await group.getByRole("radio", { name: "flash-d01" }).click();
 		await expect.poll(() => page.evaluate((p) => window.__preview.read(p).catch(() => ""), SETTINGS)).toContain("chapter-bar-colour: purple");
-		await expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName("Purple");
+		await expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName("flash-d01");
 	});
 });

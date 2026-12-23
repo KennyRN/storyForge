@@ -94,6 +94,7 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number }, option
 			if (focusFirst) child.focusRow(nextEnabledIndex(item.submenu, -1, 1));
 		};
 
+		const anyRich = list.some((x) => x.shortcut !== undefined || x.checked !== undefined || x.submenu !== undefined);
 		list.forEach((item, i) => {
 			if (item.separator) {
 				menu.append(el("div", { class: "sf-menu-separator", attrs: { role: "separator" } }));
@@ -106,11 +107,11 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number }, option
 				return;
 			}
 			if (item.quiet) {
-				menu.append(el("div", { class: "sf-menu-quiet", text: item.label ?? "", attrs: { role: "status" } }));
+				menu.append(el("div", { class: `sf-menu-quiet${anyRich ? " sf-menu-quiet--indented" : ""}`, text: item.label ?? "", attrs: { role: "status" } }));
 				rows.push(null);
 				return;
 			}
-			const rich = item.shortcut !== undefined || item.checked !== undefined || item.submenu !== undefined;
+			const rich = anyRich || item.shortcut !== undefined || item.checked !== undefined || item.submenu !== undefined;
 			const row = el("button", { class: `sf-menu-item${rich ? " sf-menu-item--rich" : ""}`, ...(rich ? {} : { text: item.label ?? "" }), attrs: { role: item.checked !== undefined ? "menuitemcheckbox" : "menuitem", type: "button", tabindex: "-1", ...(item.checked !== undefined ? { "aria-checked": String(item.checked) } : {}), ...(item.submenu ? { "aria-haspopup": "menu" } : {}), ...(item.title ? { title: item.title } : {}) }, on: { click: () => (item.submenu ? openSub(i, false) : choose(item)), mouseenter: () => (item.submenu ? openSub(i, false) : closeSub()) } });
 			if (rich) {
 				row.append(el("span", { class: "sf-menu-tick", text: item.checked ? "✓" : "", attrs: { "aria-hidden": "true" } }), el("span", { class: "sf-menu-label", text: item.label ?? "" }), el("span", { class: "sf-menu-key", text: item.submenu ? "›" : (item.shortcut ?? ""), attrs: { "aria-hidden": "true" } }));

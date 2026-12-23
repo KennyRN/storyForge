@@ -235,7 +235,7 @@
 
 .sf-picker { display: flex; flex-direction: column; gap: 8px; min-width: 260px; }
 .sf-picker-filter { font: inherit; padding: 4px 6px; color: var(--purpose-text); background: var(--purpose-raised-bg); border: 1px solid var(--purpose-border); border-radius: 3px; }
-.sf-picker-filter:focus-visible { outline: 2px solid var(--purpose-focus-ring); }
+.sf-picker-filter:focus-visible { outline: none; }
 .sf-picker-list { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow-y: auto; }
 .sf-picker-row { display: flex; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 3px; cursor: pointer; }
 .sf-picker-row:hover { background: var(--purpose-raised-hover); }
@@ -290,3 +290,6 @@
 	background: transparent;
 	color: var(--purpose-text-muted);
 }
+
+/* A menu with any tick or shortcut column gives every row the column, so labels line up; a quiet line is indented to match. */
+.sf-menu-quiet--indented { padding-left: calc(10px + 1em + 10px); }

@@ -5,7 +5,7 @@
  */
 import { DEFAULT_PROJECT_SETTINGS, type ProjectSettings } from "../app/settings";
 import type { ThemeFile, ThemeLibrary } from "../app/themeLibrary";
-import { BUILTIN_PALETTE, BUILTIN_PALETTE_NAME, resolveLinked, type Palette } from "../core/palette";
+import { BUILTIN_PALETTE, BUILTIN_PALETTE_NAME, isBuiltinName, resolveLinked, type Palette } from "../core/palette";
 import { applyAppearance } from "./appearance";
 import { DEFAULT_COLOURS, DEFAULT_LINKS } from "./theme/themeModeDefaults";
 import { REGIONS } from "./themeMode/regions";
@@ -45,7 +45,7 @@ export function builtinTheme(base: ProjectSettings): LoadedTheme {
 export function loadThemeFile(file: ThemeFile, lib: ThemeLibrary | null, base: ProjectSettings): LoadedTheme {
 	const parsed = parseThemeText(file.text, file.name, DEFAULT_PROJECT_SETTINGS);
 	const named = parsed.palette;
-	let palette: Palette | null = named.toLowerCase() === BUILTIN_PALETTE_NAME.toLowerCase() ? BUILTIN_PALETTE : (lib?.paletteNamed(named)?.palette ?? null);
+	let palette: Palette | null = isBuiltinName(named) ? BUILTIN_PALETTE : (lib?.paletteNamed(named)?.palette ?? null);
 	const paletteMissing = !palette && !!named;
 	palette ??= named ? { name: named, colours: [] } : BUILTIN_PALETTE;
 	const colours: Record<string, string> = {};
@@ -74,7 +74,7 @@ export function loadThemeFile(file: ThemeFile, lib: ThemeLibrary | null, base: P
 /** The theme `project.md` names, or null when it names none (nothing is drawn or written for such a project). A name that finds no file draws the built-in, flagged. */
 export function chosenTheme(lib: ThemeLibrary | null, stored: string | null, base: ProjectSettings): (LoadedTheme & { notFound?: boolean }) | null {
 	if (!stored) return null;
-	if (stored.toLowerCase() === BUILTIN_PALETTE_NAME.toLowerCase()) return builtinTheme(base);
+	if (isBuiltinName(stored)) return builtinTheme(base);
 	const file = lib?.findTheme(stored);
 	if (!file) return { ...builtinTheme(base), notFound: true };
 	return loadThemeFile(file, lib, base);
@@ -91,7 +91,7 @@ export function clearColours(root: HTMLElement = document.documentElement): void
 export function applyChosenTheme(lib: ThemeLibrary | null, settings: ProjectSettings | undefined, root: HTMLElement = document.documentElement): LoadedTheme | null {
 	if (!settings) return null;
 	// The files aren't read yet: draw nothing new until they are (the library's load touches the settings again).
-	if (!lib && settings.theme && settings.theme.toLowerCase() !== BUILTIN_PALETTE_NAME.toLowerCase()) return null;
+	if (!lib && settings.theme && !isBuiltinName(settings.theme)) return null;
 	const chosen = chosenTheme(lib, settings.theme, settings);
 	if (!chosen) {
 		clearColours(root);

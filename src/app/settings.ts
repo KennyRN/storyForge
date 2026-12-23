@@ -38,7 +38,7 @@ export const DATA_COLOURS = ["yellow", "aqua", "blue", "orange", "purple"] as co
 export type DataColour = (typeof DATA_COLOURS)[number];
 
 /** The chapter length bar's colour (Brief 20, decision 160): `data` (the default, the project's data colour as it is now) or one of the five. Stored as the role name, written only on a change. */
-export const CHAPTER_BAR_COLOURS = ["data", ...DATA_COLOURS] as const;
+export const CHAPTER_BAR_COLOURS = ["steel", "data", ...DATA_COLOURS] as const;
 export type ChapterBarColour = (typeof CHAPTER_BAR_COLOURS)[number];
 
 /** Typewriter scrolling's set height (Brief 23): the middle of the chapter box, or a third of the way down. */
@@ -46,7 +46,7 @@ export const TYPEWRITER_LINES = ["middle", "third"] as const;
 export type TypewriterLine = (typeof TYPEWRITER_LINES)[number];
 
 /** The text colours (Brief 17, decision 122), each stored as a role name like `data-colour`. The selection: blue (the default), plum (Everforest's visual background), green, yellow or grey (red is trouble). The highlight and the three emphasis colours take the same five colours as the data bars (red and green are excluded, decision 8); an emphasis colour may also be "text" (none: the text colour). */
-export const SELECTION_COLOURS = ["plum", "blue", "green", "yellow", "grey"] as const;
+export const SELECTION_COLOURS = ["plum", "blue", "green", "grey"] as const;
 export type SelectionColour = (typeof SELECTION_COLOURS)[number];
 export const EMPHASIS_COLOURS = ["text", ...DATA_COLOURS] as const;
 export type EmphasisColour = (typeof EMPHASIS_COLOURS)[number];
@@ -204,7 +204,7 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	appearanceChapterWeight: APPEARANCE_DEFAULTS.chapter.weight,
 	appearanceChapterSize: APPEARANCE_DEFAULTS.chapter.size,
 	codexColour: "text",
-	dataColour: "blue",
+	dataColour: "aqua",
 	selectionColour: "blue",
 	boldColour: "orange",
 	italicColour: "orange",
@@ -216,7 +216,7 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	dataLabelColour: "muted",
 	dataValueColour: "text",
 	railColour: "bg2",
-	chapterBarColour: "data",
+	chapterBarColour: "steel",
 	typewriterScrolling: false,
 	typewriterLine: "middle",
 	hideSeriesPane: false,

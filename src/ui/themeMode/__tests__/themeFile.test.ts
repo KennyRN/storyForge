@@ -14,8 +14,8 @@ describe("a theme file", () => {
 	it("Copy gives the file's text: frontmatter with the format and the palette, then the colours and the type", () => {
 		const t = text({ "sur-panel-bg": "nord0" });
 		expect(t.startsWith("---\ntheme-format: 1\npalette: nord\n---\n\n# nord\n")).toBe(true);
-		expect(t).toContain("### sur-panel-bg\n293136 (nord0)\n");
-		expect(t).toContain("### sur-editor-bg\n333c43\n");
+		expect(t).toContain("### sur-panel-bg\n242422 (nord0)\n");
+		expect(t).toContain("### sur-editor-bg\n2b2e33\n");
 		expect(copyThemeText("x", DEFAULT_COLOURS, DEFAULT_PROJECT_SETTINGS)).not.toContain("theme-format"); // without a palette it is the plain Copy
 	});
 	it("reads back what was written: colours, links and every type value", () => {
@@ -24,8 +24,8 @@ describe("a theme file", () => {
 		expect(parsed.name).toBe("nord");
 		expect(parsed.palette).toBe("nord");
 		expect(parsed.format).toBe(1);
-		expect(parsed.colours["sur-panel-bg"]).toEqual({ hex: "293136", link: "nord0" });
-		expect(parsed.colours["txt-body"]).toEqual({ hex: "d3c6aa" });
+		expect(parsed.colours["sur-panel-bg"]).toEqual({ hex: "242422", link: "nord0" });
+		expect(parsed.colours["txt-body"]).toEqual({ hex: "bcaa8d" });
 		expect(Object.keys(parsed.colours)).toHaveLength(REGIONS.length);
 		expect(parsed.badColours).toEqual([]);
 		const back = { ...DEFAULT_PROJECT_SETTINGS, ...parsed.settings } as Record<string, unknown>;
@@ -54,12 +54,12 @@ describe("a theme file", () => {
 		await lib.load();
 		const t = loadThemeFile(lib.themes[0], lib, DEFAULT_PROJECT_SETTINGS);
 		expect(t.colours["sur-panel-bg"]).toBe("2e3440"); // the palette decides
-		expect(t.colours["sur-editor-bg"]).toBe("333c43"); // nord9 has gone: the stored hex
+		expect(t.colours["sur-editor-bg"]).toBe("2b2e33"); // nord9 has gone: the stored hex
 		expect(t.missing).toEqual(["sur-editor-bg"]);
 		expect(t.paletteMissing).toBe(false);
 		const none = loadThemeFile(lib.themes[0], new ThemeLibrary(project), DEFAULT_PROJECT_SETTINGS);
 		expect(none.paletteMissing).toBe(true);
-		expect(none.colours["sur-panel-bg"]).toBe("293136");
+		expect(none.colours["sur-panel-bg"]).toBe("242422");
 	});
 	it("no key means no theme (nothing drawn or written); the built-in by name; a name that finds no file draws the built-in, flagged", async () => {
 		const { project } = await memoryProject({ "_backstage/storyforge/themes/nord.md": text() });

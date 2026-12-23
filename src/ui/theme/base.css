@@ -724,9 +724,9 @@ input[aria-invalid="true"] {
 .sf-preview-row--unplaced { font-family: var(--ts-unplaced-family); font-weight: var(--ts-unplaced-weight); font-size: var(--ts-unplaced-size); font-variation-settings: var(--ts-unplaced-var); color: var(--purpose-unplaced); }
 .sf-preview-row--unplaced.is-selected { background: var(--purpose-unplaced); color: var(--purpose-panel-bg); }
 /* A complete data bar: the rail, a partial bar in it and the chapter's name across both. */
-.sf-bar-demo { position: relative; height: 42px; }
+.sf-bar-demo { position: relative; height: 34px; }
 .sf-bar-demo-rail { position: absolute; inset: 0; border-radius: 4px; background: var(--purpose-data-frame); }
-.sf-bar-demo-fill { position: absolute; top: 4px; left: 4px; height: 34px; width: 55%; border-radius: 4px; background: var(--purpose-data-fill); }
+.sf-bar-demo-fill { position: absolute; top: 4px; left: 4px; height: 26px; width: 55%; border-radius: 4px; background: var(--purpose-data-fill); }
 .sf-bar-demo-name { position: absolute; left: 14px; right: 14px; bottom: 8px; }
 .sf-preview-accent { color: var(--purpose-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-preview-codex { color: var(--purpose-codex); background: var(--purpose-editor-bg); border-radius: 10px; padding: 6px 10px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -840,6 +840,7 @@ input[aria-invalid="true"] {
 	border-radius: 50%;
 }
 .sf-swatch-dot--text { background: var(--purpose-codex-choice-text); }
+.sf-swatch-dot--steel { background: var(--purpose-steel-fill); }
 .sf-swatch-dot--data { background: var(--purpose-data-fill); }
 .sf-swatch-dot--yellow { background: var(--purpose-codex-choice-yellow); }
 .sf-swatch-dot--green { background: var(--purpose-codex-choice-green); }
@@ -970,7 +971,6 @@ input[aria-invalid="true"] {
 .sf-swatch-dot--sel-plum { background: var(--purpose-selection-choice-plum); }
 .sf-swatch-dot--sel-blue { background: var(--purpose-selection-choice-blue); }
 .sf-swatch-dot--sel-green { background: var(--purpose-selection-choice-green); }
-.sf-swatch-dot--sel-yellow { background: var(--purpose-selection-choice-yellow); }
 .sf-swatch-dot--sel-grey { background: var(--purpose-selection-choice-grey); }
 
 .sf-setting-row--colour {

@@ -1,3 +1,4 @@
+import { isBuiltinName } from "../core/palette";
 import { applyAppearance } from "./appearance";
 import { installInputMode } from "./kit/inputMode";
 import { installScrollIndicator } from "./kit/scrollIndicator";
@@ -27,13 +28,13 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 
 	// The Codex colour is a project preference: it recolours both lists at once, and with no project open it is the default.
 	const applyCodexColour = (): void => void (document.documentElement.dataset.codexColour = model.running?.settings.values.codexColour ?? "text");
-	const applyDataColour = (): void => void (document.documentElement.dataset.dataColour = model.running?.settings.values.dataColour ?? "blue");
+	const applyDataColour = (): void => void (document.documentElement.dataset.dataColour = model.running?.settings.values.dataColour ?? "aqua");
 	// The text colours (Brief 17): each is a role name on the page, mapped to its purpose in theme/purposes.css; unknown ones draw the defaults.
 	const applyTextColours = (): void => {
 		const v = model.running?.settings.values;
 		const d = document.documentElement.dataset;
 		d.selectionColour = v?.selectionColour ?? "blue";
-		d.chapterBarColour = v?.chapterBarColour ?? "data";
+		d.chapterBarColour = v?.chapterBarColour ?? "steel";
 		d.boldColour = v?.boldColour ?? "orange";
 		d.italicColour = v?.italicColour ?? "orange";
 		d.boldItalicColour = v?.boldItalicColour ?? "orange";
@@ -98,7 +99,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 			const first = p.skipped.slice(0, 2).join("; ");
 			model.notices.notify({ kind: "warning", text: `${p.skipped.length} ${p.skipped.length === 1 ? "row" : "rows"} of the palette “${p.palette.name}” ${p.skipped.length === 1 ? "was" : "were"} skipped (${first}${p.skipped.length > 2 ? "; …" : ""}). The file is left as it is.`, key: `palette-skipped:${p.path}` });
 		}
-		if (settings.theme && settings.theme.toLowerCase() !== "everforest soft dark" && !lib.findTheme(settings.theme)) model.notices.notify({ kind: "warning", text: `The theme “${settings.theme}” named in this project can’t be found, so Everforest Soft Dark is drawn.`, key: "theme-notfound" });
+		if (settings.theme && !isBuiltinName(settings.theme) && !lib.findTheme(settings.theme)) model.notices.notify({ kind: "warning", text: `The theme “${settings.theme}” named in this project can’t be found, so Everforest Soft Dark is drawn.`, key: "theme-notfound" });
 	};
 	model.subscribe(["settings", "project"], () => (applyLook(), void syncThemes().then((loaded) => loaded && sayThemeProblems())));
 	applyLook();

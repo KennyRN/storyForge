@@ -30,7 +30,7 @@ test.describe("settings changed elsewhere", () => {
 		expect(await onDisk(page)).toBe(text);
 		const red = "---\nformat-version: 1\ndata-colour: red\n---\n";
 		await outside(page, red);
-		await expect(page.locator("html")).toHaveAttribute("data-data-colour", "blue");
+		await expect(page.locator("html")).toHaveAttribute("data-data-colour", "aqua");
 		expect(await onDisk(page)).toBe(red);
 	});
 
@@ -63,10 +63,10 @@ test("changing a setting that was changed elsewhere says so, quietly, and keeps 
 	await dialog.getByRole("tab", { name: "appearance", exact: true }).click();
 	await dialog.getByRole("tab", { name: "data and overviews", exact: true }).click();
 	await outside(page, "---\nformat-version: 1\ndata-colour: aqua\nstory-kind: standalone\n---\n");
-	await expect(dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "Aqua", exact: true })).toBeChecked();
+	await expect(dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "flash-b01", exact: true })).toBeChecked();
 	// Elsewhere again, before the window has heard (no batch emitted): the window still holds green.
 	await page.evaluate((p) => window.__preview.touch(p, "---\nformat-version: 1\ndata-colour: purple\nstory-kind: series\n---\n"), SETTINGS);
-	await dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "Yellow", exact: true }).click();
+	await dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "amber-tn01", exact: true }).click();
 	await expect(page.getByRole("status").filter({ hasText: "elsewhere" })).toContainText("Changed “Data colour” to yellow. It had been changed to purple elsewhere; that change is replaced.");
 	const disk = (await onDisk(page))!;
 	expect(disk).toContain("data-colour: yellow");

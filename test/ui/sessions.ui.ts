@@ -276,7 +276,7 @@ test.describe("the live readout", () => {
 		await start(page, true);
 		await page.keyboard.type(" one two three");
 		await page.clock.runFor(2_000);
-		for (const loc of [readout(page), clock(page), length(page), words(page)]) expect(await loc.evaluate((e) => getComputedStyle(e).color)).toBe("rgb(133, 146, 137)");
+		for (const loc of [readout(page), clock(page), length(page), words(page)]) expect(await loc.evaluate((e) => getComputedStyle(e).color)).toBe("rgb(149, 151, 154)");
 		await expect(readout(page)).not.toHaveAttribute("aria-live", /.*/);
 		expect(await readout(page).evaluate((e) => getComputedStyle(e).animationName + getComputedStyle(e).transitionDuration)).toMatch(/^none0s$/);
 		expect(await page.evaluate(() => document.activeElement?.className ?? "")).toContain("cm-content");

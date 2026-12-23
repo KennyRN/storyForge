@@ -351,8 +351,9 @@ async function enter(real: AppModel): Promise<void> {
 		};
 		const list = el("div", { class: "sf-tm-picker", attrs: { role: "listbox", "aria-label": `Palette colours for ${REGION_LABELS[regionId]}` } });
 		if (!state.palette.colours.length) list.append(el("p", { class: "sf-muted sf-tm-picker-empty", text: `The palette “${state.palette.name}” has no colours yet.` }));
-		for (const c of state.palette.colours) {
-			const row = el("button", { class: `sf-tm-pick${state.links[regionId] === c.name ? " is-selected" : ""}`, attrs: { type: "button", role: "option", "aria-selected": String(state.links[regionId] === c.name), "aria-label": c.name, ...(c.description ? { title: c.description } : {}) } }, swatch(c.hex), el("span", { class: "sf-tm-pick-name", text: c.name }));
+		const forNotice = (DEFAULT_LINKS[regionId] ?? "").startsWith("notification-"); // the notification colours are for notices and alerts only
+		for (const c of state.palette.colours.filter((x) => forNotice || !x.name.startsWith("notification-"))) {
+			const row = el("button", { class: `sf-tm-pick${state.links[regionId] === c.name ? " is-selected" : ""}`, attrs: { type: "button", role: "option", "aria-selected": String(state.links[regionId] === c.name), "aria-label": c.name, ...(c.description ? { title: c.description } : {}) } }, swatch(c.hex), el("span", { class: "sf-tm-pick-name", text: c.name }), ...(c.description ? [el("span", { class: "sf-tm-pick-desc", text: c.description })] : []));
 			row.addEventListener("click", () => {
 				closePicker();
 				ensureModified();

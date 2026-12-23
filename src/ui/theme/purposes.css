@@ -11,9 +11,9 @@
 	--purpose-text-muted: var(--ef-grey2);
 	/* The stats section (decision 68): grey1, about 4.1:1 on bg_dim, Kenny's choice. */
 	--purpose-stats: var(--ef-grey1);
-	--purpose-accent: var(--ef-green);
-	--purpose-text-on-accent: var(--ef-bg-dim);
-	--purpose-focus-ring: var(--ef-green);
+	--purpose-accent: var(--ef-accent);
+	--purpose-text-on-accent: var(--ef-bg0);
+	--purpose-focus-ring: var(--ef-focus);
 	--purpose-selection: var(--purpose-selection-choice-blue);
 	--purpose-trouble: var(--ef-red);
 	--purpose-scrim: rgb(0 0 0 / 0.45);
@@ -24,14 +24,20 @@
 	--floating-shadow: 0 4px 12px var(--purpose-shadow);
 	--floating-shadow-filter: drop-shadow(0 4px 6px var(--purpose-shadow));
 	/* The numbers (v1.1). */
-	--purpose-data-fill: var(--ef-blue);
+	--purpose-data-fill: var(--ef-aqua);
 	/* The chapter bar's rail (decision 155): the no-cover box's fill by default (below 3:1 on bg_dim, accepted: the target is in the tooltip and the name), or another background colour. */
 	/* An empty cover box (round five): a quiet holding shape, bg2 (Kenny's pick of bg2, bg3 and bg4), with the no-cover icon cut out of it in the colour of the background it sits on. Decorative: under 3:1 is accepted; its name "No cover" carries the meaning. */
 	--purpose-cover-empty: var(--ef-bg2);
 	--purpose-cover-error: var(--ef-bg-red); /* a cover that can't be shown (Tweaks 1): the notices' error tint; the colour is the signal */
 	--purpose-data-frame: var(--purpose-cover-empty);
 	/* Text over the data fill: bg_dim on blue (Brief 14; the chapter's name over its bar, dark over the fill and light over the track). */
-	--purpose-text-on-data: var(--ef-bg-dim);
+	--purpose-text-on-data: var(--ef-bg0);
+	/* The progress bars (Brief 29, from Forge: Temper's roles): the track, the fill, the ground past the target, the chevrons on it, and the name over the fill. The fill follows the data colour; the ground past the target is that colour darkened. */
+	--purpose-progress-track: var(--purpose-data-frame);
+	--purpose-progress-fill: var(--purpose-data-fill);
+	--purpose-progress-over: var(--ef-aqua-dark);
+	--purpose-progress-over-pattern: var(--purpose-progress-fill);
+	--purpose-on-progress: var(--purpose-text-on-data);
 	--purpose-bar-track: var(--ef-bg2);
 	/* The notch between fill and overrun: about 6:1 against both blue and orange. */
 	--purpose-bar-notch: var(--ef-bg-dim);
@@ -40,7 +46,7 @@
 	--purpose-chars-off: var(--ef-bg3); /* disabled: a hollow outline (1.84:1 on bg_dim) */
 	--purpose-heat-bg: var(--ef-bg-dim); /* the card behind each heat map (Tweaks 3 §1.4): the steps are 1.57 to 6.09:1 on it, the ring 6.61:1 */
 	--purpose-heat-ring: var(--purpose-accent); /* the chosen square's ring: green, the app's selected purpose */
-	--purpose-heat-base: var(--ef-blue); /* their own purpose (Brief 15): blue whatever the data colour */
+	--purpose-heat-base: var(--ef-aqua); /* their own purpose (Brief 15): blue whatever the data colour */
 	--purpose-heat-a: color-mix(in srgb, var(--ef-bg2) 75%, var(--purpose-heat-base));
 	--purpose-heat-b: color-mix(in srgb, var(--ef-bg2) 50%, var(--purpose-heat-base));
 	--purpose-heat-c: color-mix(in srgb, var(--ef-bg2) 25%, var(--purpose-heat-base));
@@ -66,9 +72,8 @@
 	--purpose-codex-ring: var(--purpose-focus-ring);
 	/* The colour round (Brief 17, decision 122). The selection: a setting (`selection-colour`, default blue), and neutral bg2 when the editor or window is not active. */
 	--purpose-selection-choice-plum: var(--ef-bg-visual);
-	--purpose-selection-choice-blue: var(--ef-bg-blue);
-	--purpose-selection-choice-green: var(--ef-bg-green);
-	--purpose-selection-choice-yellow: var(--ef-bg-yellow);
+	--purpose-selection-choice-blue: var(--ef-bg-selblue);
+	--purpose-selection-choice-green: var(--ef-bg-amber); /* Amber (stored as "green"); the notification colours are never a pick */
 	--purpose-selection-choice-grey: var(--ef-bg3);
 	--purpose-selection-inactive: var(--ef-bg2);
 	/* Find matches: a bg2 fill with a dashed outline; the current match the same fill with an orange outline. Never the selection's look, nor a highlight's. */
@@ -88,8 +93,8 @@
 	--purpose-emphasis-italic: var(--purpose-colour-choice-orange);
 	--purpose-emphasis-bold-italic: var(--purpose-colour-choice-orange);
 	--purpose-library-header: var(--purpose-text);
-	--purpose-placed: var(--ef-green); /* round five: the novel tab's two lists each have a colour, green until chosen */
-	--purpose-unplaced: var(--ef-green);
+	--purpose-placed: var(--ef-accent); /* round five: the novel tab's two lists each have a colour, green until chosen */
+	--purpose-unplaced: var(--ef-accent);
 	--purpose-data-label: var(--purpose-text-muted); /* the label before a colon: today's muted grey */
 	--purpose-data-value: var(--purpose-text);
 	--purpose-rail-choice-one: var(--ef-bg1);
@@ -101,20 +106,20 @@
 	--purpose-notice-error-fill: var(--ef-bg-red);
 	--purpose-notice-error-edge: var(--ef-red);
 	--purpose-notice-warning-fill: var(--ef-bg-yellow);
-	--purpose-notice-warning-edge: var(--ef-yellow);
+	--purpose-notice-warning-edge: var(--ef-warning);
 	--purpose-notice-information-fill: var(--ef-bg-blue);
-	--purpose-notice-information-edge: var(--ef-blue);
+	--purpose-notice-information-edge: var(--ef-info);
 	--purpose-notice-success-fill: var(--ef-bg-green);
-	--purpose-notice-success-edge: var(--ef-green);
+	--purpose-notice-success-edge: var(--ef-success);
 	/* The five alerts (Brief 20, decision 157): the notice tints, and IMPORTANT's own purple. fg on each tint: note 4.45, tip 4.47, important 4.70, warning 4.51, caution 5.17 (decision 122). */
 	--purpose-alert-note-fill: var(--ef-bg-blue);
-	--purpose-alert-note-edge: var(--ef-blue);
+	--purpose-alert-note-edge: var(--ef-info);
 	--purpose-alert-tip-fill: var(--ef-bg-green);
-	--purpose-alert-tip-edge: var(--ef-green);
+	--purpose-alert-tip-edge: var(--ef-success);
 	--purpose-alert-important-fill: var(--ef-bg-purple);
-	--purpose-alert-important-edge: var(--ef-purple);
+	--purpose-alert-important-edge: var(--ef-important);
 	--purpose-alert-warning-fill: var(--ef-bg-yellow);
-	--purpose-alert-warning-edge: var(--ef-yellow);
+	--purpose-alert-warning-edge: var(--ef-warning);
 	--purpose-alert-caution-fill: var(--ef-bg-red);
 	--purpose-alert-caution-edge: var(--ef-red);
 	/* The rest of the dressing: block quotes, code, links, tables, scene breaks. */
@@ -122,10 +127,13 @@
 	--purpose-quote-bg: transparent; /* a block quote's fill (decision 184): none, so quotes look as they always did */
 	--purpose-text-on-accent-shortcode: var(--ef-bg1); /* the chosen shortcode option's text (decision 184): today bg1 */
 	--purpose-text-on-accent-history: var(--ef-bg1); /* the chosen history tab's text: today bg1 */
-	--purpose-length-bar: var(--purpose-data-fill); /* the chapter length bar under the chapter box; the data colour unless a setting names another */
+	--purpose-steel-fill: var(--ef-blue); /* the storytelling side's chapter length bar by default (Forge: Temper blue-an00), with blue-sh01 past the target; the storyForge side keeps the data colour */
+	--purpose-steel-over: var(--ef-blue-dark);
+	--purpose-length-bar: var(--purpose-steel-fill);
+	--purpose-length-over: var(--purpose-steel-over); /* the chapter length bar under the chapter box; the data colour unless a setting names another */
 	--purpose-length-rail: var(--ef-bg0); /* its rail: the working background */
 	--purpose-code-bg: var(--ef-bg1);
-	--purpose-link: var(--ef-aqua);
+	--purpose-link: var(--ef-blue);
 	--purpose-table-head: var(--purpose-text);
 	--purpose-guide: var(--ef-grey0);
 	--purpose-guide-faint: var(--ef-bg3);
@@ -143,21 +151,21 @@
 :root[data-codex-colour="grey"] { --purpose-codex: var(--purpose-codex-choice-grey); }
 
 /* The chosen data colour (the setting `data-colour`, set on the page by the app); missing, unknown or excluded means blue. bg_dim on each is 5.7:1 or more. */
-:root[data-data-colour="yellow"] { --purpose-data-fill: var(--ef-yellow); }
+:root[data-data-colour="yellow"] { --purpose-data-fill: var(--ef-yellow); --purpose-progress-over: var(--ef-yellow-dark); }
 /* The chapter length bar's fill (Brief 20): the data colour until the author chooses one of the five. */
-:root[data-chapter-bar-colour="yellow"] { --purpose-length-bar: var(--ef-yellow); }
-:root[data-chapter-bar-colour="aqua"] { --purpose-length-bar: var(--ef-aqua); }
-:root[data-chapter-bar-colour="blue"] { --purpose-length-bar: var(--ef-blue); }
-:root[data-chapter-bar-colour="orange"] { --purpose-length-bar: var(--ef-orange); }
-:root[data-chapter-bar-colour="purple"] { --purpose-length-bar: var(--ef-purple); }
-:root[data-data-colour="aqua"] { --purpose-data-fill: var(--ef-aqua); }
-:root[data-data-colour="orange"] { --purpose-data-fill: var(--ef-orange); }
-:root[data-data-colour="purple"] { --purpose-data-fill: var(--ef-purple); }
+:root[data-chapter-bar-colour="data"] { --purpose-length-bar: var(--purpose-data-fill); --purpose-length-over: var(--purpose-progress-over); }
+:root[data-chapter-bar-colour="yellow"] { --purpose-length-bar: var(--ef-yellow); --purpose-length-over: var(--ef-yellow-dark); }
+:root[data-chapter-bar-colour="aqua"] { --purpose-length-bar: var(--ef-aqua); --purpose-length-over: var(--ef-aqua-dark); }
+:root[data-chapter-bar-colour="blue"] { --purpose-length-bar: var(--ef-blue); --purpose-length-over: var(--ef-blue-dark); }
+:root[data-chapter-bar-colour="orange"] { --purpose-length-bar: var(--ef-orange); --purpose-length-over: var(--ef-orange-dark); }
+:root[data-chapter-bar-colour="purple"] { --purpose-length-bar: var(--ef-purple); --purpose-length-over: var(--ef-purple-dark); }
+:root[data-data-colour="aqua"] { --purpose-data-fill: var(--ef-aqua); --purpose-progress-over: var(--ef-aqua-dark); }
+:root[data-data-colour="orange"] { --purpose-data-fill: var(--ef-orange); --purpose-progress-over: var(--ef-orange-dark); }
+:root[data-data-colour="purple"] { --purpose-data-fill: var(--ef-purple); --purpose-progress-over: var(--ef-purple-dark); }
 
 /* The chosen text colours (the five settings, set on the page by the app); missing, unknown or excluded values draw the defaults (blue, yellow, orange). */
 :root[data-selection-colour="plum"] { --purpose-selection: var(--purpose-selection-choice-plum); }
 :root[data-selection-colour="green"] { --purpose-selection: var(--purpose-selection-choice-green); }
-:root[data-selection-colour="yellow"] { --purpose-selection: var(--purpose-selection-choice-yellow); }
 :root[data-selection-colour="grey"] { --purpose-selection: var(--purpose-selection-choice-grey); }
 :root[data-bold-colour="text"] { --purpose-emphasis-bold: var(--purpose-text); }
 :root[data-bold-colour="yellow"] { --purpose-emphasis-bold: var(--purpose-colour-choice-yellow); }
@@ -224,3 +232,4 @@
 :root[data-rail-colour="bg2"] { --purpose-data-frame: var(--purpose-rail-choice-two); }
 :root[data-rail-colour="bg3"] { --purpose-data-frame: var(--purpose-rail-choice-three); }
 :root[data-rail-colour="bg4"] { --purpose-data-frame: var(--purpose-rail-choice-four); }
+:root[data-data-colour="blue"] { --purpose-data-fill: var(--ef-blue); --purpose-progress-over: var(--ef-blue-dark); }

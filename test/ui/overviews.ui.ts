@@ -184,7 +184,7 @@ test.describe("the novel overview", () => {
 		await page.keyboard.type("1");
 		await page.keyboard.press("Enter");
 		await expect(o.locator(".sf-bar--over .sf-bar-fill").first()).toBeAttached();
-		await expect(o.locator(".sf-bar-notch, .sf-bar-over, .sf-bar-marker, .sf-bar-dots")).toHaveCount(0);
+		await expect(o.locator(".sf-bar-notch, .sf-bar-marker, .sf-bar-dots")).toHaveCount(0);
 	});
 
 	test("clicking a bar chooses the chapter (Brief 14 §1.7): the overview stays up and the editor beneath stays inert (the chosen-chapter tests are in chapterContext.ui.ts)", async ({ page }) => {

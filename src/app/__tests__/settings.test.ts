@@ -696,11 +696,11 @@ describe("the data colour (Brief 15)", () => {
 		fs.mkdirSync(path.join(root, "_backstage/storyforge"), { recursive: true });
 		fs.writeFileSync(PROJECT_MD(root), `---\nformat-version: 1\n${body}---\n`);
 	};
-	it("is blue with no key; opening such a project leaves the folder byte-identical", async () => {
+	it("is aqua with no key; opening such a project leaves the folder byte-identical", async () => {
 		const root = copyFixture("series");
 		const before = snapshot(root);
 		const s = await loadSettings(await open(root), reader(root));
-		expect(s.values.dataColour).toBe("blue");
+		expect(s.values.dataColour).toBe("aqua");
 		expect(s.sources.dataColour).toBe("default");
 		expect(diffSnapshots(before, snapshot(root))).toMatchObject({ changed: [], added: [] });
 	});
@@ -715,7 +715,7 @@ describe("the data colour (Brief 15)", () => {
 			put(root, text);
 			const before = snapshot(root);
 			const bad = await loadSettings(await open(root), reader(root));
-			expect(bad.values.dataColour).toBe("blue");
+			expect(bad.values.dataColour).toBe("aqua");
 			expect(bad.sources.dataColour).toBe("default");
 			expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		}
@@ -726,7 +726,7 @@ describe("the data colour (Brief 15)", () => {
 		const plainProject = await open(plain);
 		const plainSettings = await loadSettings(plainProject, reader(plain));
 		const plainBefore = snapshot(plain);
-		await setSetting(plainProject, plainSettings, "dataColour", "blue");
+		await setSetting(plainProject, plainSettings, "dataColour", "aqua");
 		expect(diffSnapshots(plainBefore, snapshot(plain))).toMatchObject({ changed: [], added: [] });
 
 		const root = copyFixture("series");
@@ -775,8 +775,8 @@ describe("the text colours (Brief 17): selection, bold, italic and bold italic",
 	};
 	// The key, the setting, its default, what it accepts, and what it must not (excluded or unknown: draws the default, never rewritten).
 	const CASES = [
-		{ file: "chapter-bar-colour", key: "chapterBarColour", def: "data", ok: ["data", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "text", "'#dbbc7f'", "4"] },
-		{ file: "selection-colour", key: "selectionColour", def: "blue", ok: ["plum", "blue", "green", "yellow", "grey"], bad: ["red", "aqua", "orange", "purple", "text", "'#5c3f4f'", "4", "[blue]"] },
+		{ file: "chapter-bar-colour", key: "chapterBarColour", def: "steel", ok: ["steel", "data", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "text", "'#dbbc7f'", "4"] },
+		{ file: "selection-colour", key: "selectionColour", def: "blue", ok: ["plum", "blue", "green", "grey"], bad: ["red", "aqua", "orange", "purple", "text", "'#5c3f4f'", "4", "[blue]"] },
 		{ file: "bold-colour", key: "boldColour", def: "orange", ok: ["text", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "'#dbbc7f'", "4"] },
 		{ file: "italic-colour", key: "italicColour", def: "orange", ok: ["text", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "'#dbbc7f'", "4"] },
 		{ file: "small-heading-colour", key: "smallHeadingColour", def: "text", ok: ["text", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "'#dbbc7f'", "4"] },
@@ -901,7 +901,7 @@ describe("the type styles' settings (Brief 18)", () => {
 		expect([v.typeBodyFont, v.typeBodyWeight, v.typeBodySize]).toEqual(["base", 400, 13]);
 		expect([v.typeBodyBoldWeight, v.typeBodyBoldSize]).toEqual([600, 13]);
 		expect([v.typeFieldsSize, v.typeProseSize, v.typeReadingSize]).toEqual([14, 20, 15]);
-		expect([v.typeDisplaySize, v.typeTitleSize, v.typeSmallHeadingSize, v.typeHintSize, v.typeBarNameSize]).toEqual([28, 20, 12, 12, 19]);
+		expect([v.typeDisplaySize, v.typeTitleSize, v.typeSmallHeadingSize, v.typeHintSize, v.typeBarNameSize]).toEqual([28, 20, 12, 12, 14]);
 	});
 	it("valid values are read from their `appearance-…` keys; unknown or out-of-range ones draw the default and are never rewritten", async () => {
 		const root = copyFixture("series");

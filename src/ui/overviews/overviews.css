@@ -4,25 +4,36 @@
 /* The chapter bar (Brief 15): a solid bar, 34px, with rounded ends, in a grey0 frame 4px larger on every side (radius 4 + 4: concentric). The frame's inner width is the chapter's
    planned length, so its end shows the target by shape; past it the bar runs on, solid, out of the frame. bars.ts sets --sf-inner (the frame's inner width), --sf-barw (the bar's)
    and --sf-frame (the frame's, a percentage of the row, the same for every chapter). With no target there is no frame (.sf-bar--plain). */
-.sf-bar--chapter { height: 42px; border-radius: 0; background: none; overflow: visible; }
-.sf-bar--chapter.sf-bar--plain { height: 34px; }
-.sf-bar-frame { position: absolute; top: 0; left: 0; height: 42px; width: var(--sf-frame); border-radius: 4px; /* the bar's own radius (round five; it was the bar's plus 4px) */ background: var(--purpose-data-frame); }
-.sf-bar--chapter .sf-bar-fill { inset: auto; top: 4px; left: 4px; height: 34px; width: var(--sf-barw); border-radius: 4px; }
+.sf-bar--chapter { height: 34px; border-radius: 0; background: none; overflow: visible; }
+.sf-bar--chapter.sf-bar--plain { height: 26px; }
+.sf-bar-frame { position: absolute; top: 0; left: 0; height: 34px; width: var(--sf-frame); border-radius: 4px; /* the bar's own radius (round five; it was the bar's plus 4px) */ background: var(--purpose-progress-track); }
+.sf-bar--chapter .sf-bar-fill { inset: auto; top: 4px; left: 4px; height: 26px; width: var(--sf-barw); border-radius: 4px; background: var(--purpose-progress-fill); overflow: hidden; }
+/* Past the target (Brief 29, overriding decisions 153 to 158 for the overrun's look): progress-over from the target's position, with diagonal stripes ("/", 45 degrees) in progress-over-pattern,
+   one pattern at every bar size: a stripe is the bar's height / 5 thick, between 4px and 6px, and the repeat is twice that. H is the bar's height (--h). */
+.sf-bar--chapter { --h: 26px; --sf-stripe: clamp(4px, calc(var(--h) / 5), 6px); container-type: inline-size; }
+.sf-bar-over { position: absolute; top: 4px; height: 26px; left: calc(4px + var(--sf-inner)); width: calc(var(--sf-barw) - var(--sf-inner)); border-radius: 0 4px 4px 0; overflow: hidden; background: repeating-linear-gradient(135deg, var(--purpose-progress-over-pattern) 0 var(--sf-stripe), var(--purpose-progress-over) var(--sf-stripe) calc(var(--sf-stripe) * 2)); pointer-events: none; }
+.sf-bar--compact .sf-bar-over { top: 2px; height: 8px; left: calc(2px + var(--sf-inner)); }
 .sf-bar--chapter.sf-bar--plain .sf-bar-fill { top: 0; left: 0; }
 /* A chapter past three times its target (decision 154): the bar runs to the row's end and its end is cut, a V bitten out of it with softened corners, so overrun never relies on colour alone. */
-.sf-bar--cut .sf-bar-fill { border-radius: 4px 0 0 4px; clip-path: polygon(0 0, calc(100% - 5.25px) 0.00px, calc(100% - 4.02px) 0.26px, calc(100% - 3.01px) 1.00px, calc(100% - 2.39px) 2.09px, calc(100% - 2.26px) 3.33px, calc(100% - 2.66px) 4.52px, calc(100% - 9.11px) 15.48px, calc(100% - 9.37px) 16.06px, calc(100% - 9.50px) 16.68px, calc(100% - 9.50px) 17.32px, calc(100% - 9.37px) 17.94px, calc(100% - 9.11px) 18.52px, calc(100% - 2.66px) 29.48px, calc(100% - 2.26px) 30.67px, calc(100% - 2.39px) 31.91px, calc(100% - 3.01px) 33.00px, calc(100% - 4.02px) 33.74px, calc(100% - 5.25px) 34.00px, 0 100%); } /* the V, 10px deep, its two tips and its point rounded with a 3px radius (decision 158; a corner of about 65 degrees at 4px would blunt the tip, 3px keeps it crisp and soft); the bar is 34px high */
+.sf-bar--cut .sf-bar-fill, .sf-bar--cut .sf-bar-over, .sf-bar--cut .sf-bar-name-clip { border-radius: 4px 0 0 4px; clip-path: polygon(0 0, calc(100% - 4.02px) 0.00px, calc(100% - 4.02px) 0.26px, calc(100% - 3.01px) 1.00px, calc(100% - 2.39px) 2.09px, calc(100% - 2.26px) 3.33px, calc(100% - 2.66px) 4.52px, calc(100% - 9.11px) 15.48px, calc(100% - 9.37px) 16.06px, calc(100% - 9.50px) 16.68px, calc(100% - 9.50px) 17.32px, calc(100% - 9.37px) 17.94px, calc(100% - 9.11px) 18.52px, calc(100% - 2.66px) 29.48px, calc(100% - 2.26px) 30.67px, calc(100% - 2.39px) 31.91px, calc(100% - 3.01px) 33.00px, calc(100% - 4.02px) 33.74px, calc(100% - 5.25px) 34.00px, 0 100%); } /* the V, 10px deep, its two tips and its point rounded with a 3px radius (decision 158; a corner of about 65 degrees at 4px would blunt the tip, 3px keeps it crisp and soft); the bar is 34px high */
 /* The context panel's chapters (Tweaks 1 part 2, §4.4): the chapter length bar's proportions (decision 160), an 8px bar in a 12px rail, 2px in all round; bars.ts sets the 2px padding in the geometry. */
 .sf-bar--chapter.sf-bar--compact { height: 12px; }
 .sf-bar--chapter.sf-bar--compact.sf-bar--plain { height: 8px; }
 .sf-bar--compact .sf-bar-frame { height: 12px; border-radius: 6px; }
+.sf-bar--compact { --h: 8px; --sf-stripe: 4px; }
 .sf-bar--chapter.sf-bar--compact .sf-bar-fill { top: 2px; left: 2px; height: 8px; border-radius: 4px; }
 .sf-bar--chapter.sf-bar--compact.sf-bar--plain .sf-bar-fill { top: 0; left: 0; }
-.sf-bar--compact.sf-bar--cut .sf-bar-fill { border-radius: 4px 0 0 4px; clip-path: polygon(0 0, calc(100% - 2.41px) 0.00px, calc(100% - 1.26px) 0.19px, calc(100% - 1.03px) 0.76px, calc(100% - 1.71px) 1.71px, calc(100% - 3.29px) 3.29px, calc(100% - 3.61px) 3.76px, calc(100% - 3.61px) 4.24px, calc(100% - 3.29px) 4.71px, calc(100% - 1.71px) 6.29px, calc(100% - 1.03px) 7.24px, calc(100% - 1.26px) 7.81px, calc(100% - 2.41px) 8.00px, 0 100%); }
+.sf-bar--compact.sf-bar--cut .sf-bar-fill, .sf-bar--compact.sf-bar--cut .sf-bar-over, .sf-bar--compact.sf-bar--cut .sf-bar-name-clip { border-radius: 4px 0 0 4px; clip-path: polygon(0 0, calc(100% - 2.41px) 0.00px, calc(100% - 1.26px) 0.19px, calc(100% - 1.03px) 0.76px, calc(100% - 1.71px) 1.71px, calc(100% - 3.29px) 3.29px, calc(100% - 3.61px) 3.76px, calc(100% - 3.61px) 4.24px, calc(100% - 3.29px) 4.71px, calc(100% - 1.71px) 6.29px, calc(100% - 1.03px) 7.24px, calc(100% - 1.26px) 7.81px, calc(100% - 2.41px) 8.00px, 0 100%); }
 /* The chapter's name: bg_dim, 19px at 700 (large text: 3:1 is the standard, and on the grey0 frame it is 3.40:1), in the lower middle of the bar, 8px in from each end, cut short with "…"
    at the further of the frame's inner end and the bar's end. It never reaches the bare page, where bg_dim on bg_dim could not be read. */
-.sf-bar-name { position: absolute; top: 4px; left: 12px; height: 34px; padding-top: 4px; box-sizing: border-box; display: flex; align-items: center; pointer-events: none; max-width: calc(max(var(--sf-inner), var(--sf-barw)) - 16px); }
+.sf-bar-name { position: absolute; top: 4px; left: 12px; height: 26px; padding-top: 3px; box-sizing: border-box; display: flex; align-items: center; pointer-events: none; max-width: calc(max(var(--sf-inner), var(--sf-barw)) - 16px); }
 .sf-bar--plain .sf-bar-name { top: 0; left: 8px; }
-.sf-bar-name-text { display: block; min-width: 0; line-height: 1.2; font-family: var(--ts-bar-name-family); font-weight: var(--ts-bar-name-weight); font-size: var(--ts-bar-name-size); font-variation-settings: var(--ts-bar-name-var); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--purpose-text-on-data); }
+/* The two-tone name (Brief 29): the lower copy is the text colour; the upper copy, in on-progress, sits in a box the size of the fill (and takes its cut end), so only what is over the fill or its overflow shows it. */
+.sf-bar-name-clip { position: absolute; top: 4px; left: 4px; height: 26px; width: var(--sf-barw); overflow: hidden; border-radius: 4px; pointer-events: none; }
+.sf-bar-name-clip .sf-bar-name { top: 0; left: 8px; }
+.sf-bar--plain .sf-bar-name-clip { top: 0; left: 0; }
+.sf-bar-name-text { display: block; min-width: 0; line-height: 1.2; font-family: var(--ts-bar-name-family); font-weight: var(--ts-bar-name-weight); font-size: var(--ts-bar-name-size); font-variation-settings: var(--ts-bar-name-var); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--purpose-text); }
+.sf-bar-name-clip .sf-bar-name-text { color: var(--purpose-on-progress); }
 
 /* The layer over the workspace. */
 .sf-overview { position: absolute; inset: var(--band-h) 0 0 0; overflow: auto; background: var(--purpose-panel-bg); /* the library side is for looking: bg_dim, and only the places where you work are cards on bg0 (Brief 14 §1.8) */ color: var(--purpose-text); }
@@ -63,12 +74,13 @@
 /* A field of the author's words: a small plain-text editor (decision 47), dressed as the text areas were. */
 .sf-note-field { box-sizing: border-box; display: flex; width: 100%; font-family: var(--ts-fields-family); font-weight: var(--ts-fields-weight); font-size: var(--ts-fields-size); font-variation-settings: var(--ts-fields-var); line-height: 1.5; color: var(--purpose-text); border: 1px solid transparent; border-radius: 3px; margin-left: -6px; }
 .sf-note-field:hover { border-color: var(--purpose-border); }
-.sf-note-field:focus-within { outline: 2px solid var(--purpose-focus-ring); outline-offset: 0; }
+.sf-note-field:focus-within { outline: none; } /* no green ring on any writing field: the caret marks focus */
 /* Round five: the novel tab's writing fields (the novel's synopsis, the plot note) draw no focus ring: the caret marks focus. The series description keeps its ring. */
 .sf-ctx-plot .sf-note-field:focus-within, [aria-label="Novel overview"] .sf-note-field:focus-within { outline: none; }
 .sf-note-field .cm-editor { flex: 1; min-width: 0; background: transparent; color: inherit; font: inherit; }
 .sf-note-field .cm-editor.cm-focused { outline: none; }
 .sf-note-field .cm-scroller { overflow: visible; font-family: inherit; line-height: inherit; }
+.sf-note-field .cm-editor > .cm-scroller > .cm-cursorLayer .cm-cursor, .sf-note-field .cm-editor.cm-focused > .cm-scroller > .cm-cursorLayer .cm-cursor { border-left-color: var(--purpose-text); } /* the whole path, to outweigh CodeMirror's own black */
 .sf-note-field .cm-content { padding: 4px 6px; caret-color: var(--purpose-text); }
 .sf-note-field .cm-line { padding: 0; }
 .sf-note-field .cm-placeholder { color: var(--purpose-text-muted); } /* grey2 at full strength (4.61:1 on bg0), no extra opacity (Brief 14 contrast ruling) */
@@ -144,3 +156,5 @@ button.sf-heat-cell { cursor: pointer; }
 .sf-cover:disabled { cursor: default; }
 .sf-cover-image { width: 100%; height: 100%; object-fit: cover; }
 .sf-cover-placeholder { font-family: var(--ts-hint-family); font-weight: var(--ts-hint-weight); font-size: var(--ts-hint-size); font-variation-settings: var(--ts-hint-var); }
+
+.sf-bar--cut .sf-bar-over { border-radius: 0; } /* its left edge is the target, flush with the fill */

@@ -5,6 +5,7 @@ import type { AutomaticBackupFrequency } from "../../core/backup";
 import { APPEARANCE_BASE_PX, APPEARANCE_PARTS, APPEARANCE_SIZE_RANGE, APPEARANCE_SIZE_STEP, APPEARANCE_SIZE_STEP_SHIFT, CHAPTER_BAR_COLOURS, CODEX_COLOURS, DATA_COLOURS, EMPHASIS_COLOURS, LABEL_COLOURS, RAIL_COLOURS, SELECTION_COLOURS, SESSION_LIMITS, appearanceKey, typeKey, setSetting, type AppearancePart, type ChapterBarColour, type CodexColour, type DataColour, type EmphasisColour, type LabelColour, type RailColour, type SelectionColour, type ProjectSettings, type StoryKind } from "../../app/settings";
 import { FAMILY_INFO, FONT_FAMILIES, isFontFamily, nearestWeight, type FontFamily } from "../../core/fontFamilies";
 import { px, sampleStyle, styleLook } from "../appearance";
+import { BUILTIN_PALETTE } from "../../core/palette";
 import { paletteIcon } from "../kit/paletteIcon";
 import { mountPaletteMaker, type PaletteMaker } from "./paletteMaker";
 import { getCodexView } from "../../core/codex";
@@ -19,14 +20,16 @@ import { typingSection } from "./typingSettings";
 import { widthsSettings } from "./widthsSettings";
 import type { AppModel } from "../model";
 
-const DATA_COLOUR_NAMES: Record<DataColour, string> = { yellow: "Yellow", aqua: "Aqua", blue: "Blue", orange: "Orange", purple: "Purple" };
-const CHAPTER_BAR_COLOUR_NAMES: Record<ChapterBarColour, string> = { data: "Same as the data bars", ...DATA_COLOUR_NAMES };
-const CODEX_COLOUR_NAMES: Record<CodexColour, string> = { text: "Text", yellow: "Yellow", green: "Green", aqua: "Aqua", blue: "Blue", purple: "Purple", orange: "Orange", grey: "Grey" };
-const SELECTION_COLOUR_NAMES: Record<SelectionColour, string> = { plum: "Plum", blue: "Blue", green: "Green", yellow: "Yellow", grey: "Grey" };
-const EMPHASIS_COLOUR_NAMES: Record<EmphasisColour, string> = { text: "Text colour", ...DATA_COLOUR_NAMES };
+const DATA_COLOUR_NAMES: Record<DataColour, string> = { yellow: "amber-tn01", aqua: "flash-b01", blue: "blue-an00", orange: "flash-a01", purple: "flash-d01" };
+const CHAPTER_BAR_COLOUR_NAMES: Record<ChapterBarColour, string> = { steel: "blue-an00 (default)", data: "Same as the data bars", ...DATA_COLOUR_NAMES };
+const CODEX_COLOUR_NAMES: Record<CodexColour, string> = { text: "text-dk00", yellow: "amber-tn01", green: "amber-an00", aqua: "flash-b01", blue: "blue-an00", purple: "flash-d01", orange: "flash-a01", grey: "ambient-dk06" };
+const SELECTION_COLOUR_NAMES: Record<SelectionColour, string> = { plum: "flash-d02", blue: "blue-sh05", green: "amber-sh03", grey: "ambient-dk03" };
+const EMPHASIS_COLOUR_NAMES: Record<EmphasisColour, string> = { text: "text-dk00", ...DATA_COLOUR_NAMES };
+/** A swatch's tooltip while choosing: the Temper name and what it is for. Once chosen, only the swatch shows. */
+const paletteTitle = (name: string): string => { const c = BUILTIN_PALETTE.colours.find((x) => x.name === name.replace(" (default)", "")); return c?.description ? `${name}: ${c.description}` : name; };
 const PART_NAMES: Record<AppearancePart, string> = { codex: "codex list", novel: "novel title", series: "series name", chapter: "selected chapter" };
-const LABEL_COLOUR_NAMES: Record<LabelColour, string> = { text: "Text colour", muted: "Muted grey", ...DATA_COLOUR_NAMES };
-const RAIL_COLOUR_NAMES: Record<RailColour, string> = { bg1: "Background 1", bg2: "Background 2 (the default)", bg3: "Background 3", bg4: "Background 4" };
+const LABEL_COLOUR_NAMES: Record<LabelColour, string> = { text: "text-dk00", muted: "ambient-dk06", ...DATA_COLOUR_NAMES };
+const RAIL_COLOUR_NAMES: Record<RailColour, string> = { bg1: "ambient-dk01", bg2: "ambient-dk02", bg3: "ambient-dk03", bg4: "ambient-dk04" };
 const PART_SAMPLES: Record<AppearancePart, string> = { codex: "Cast · Jane Harbour · Ælfric", novel: "Book 1: The Harbour Wakes", series: "The Lantern Cycle", chapter: "Chapter 1: The Storm" };
 const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
 const PAGES = ["General", "Appearance", "Palettes", "Writing", "Sessions", "Backups"] as const;
@@ -103,7 +106,7 @@ export function openSettings(model: AppModel): void {
 		const group = el("div", { class: "sf-swatches", attrs: { role: "radiogroup", "aria-label": label } });
 		for (const choice of choices) {
 			const chosen = settings.values[key] === choice;
-			const b = el("button", { class: `sf-swatch sf-swatch--colour${chosen ? " is-chosen" : ""}`, dataset: { choice }, attrs: { type: "button", role: "radio", "aria-checked": String(chosen), "aria-label": names[choice], title: names[choice] } }, el("span", { class: `sf-swatch-dot ${dot(choice)}` }));
+			const b = el("button", { class: `sf-swatch sf-swatch--colour${chosen ? " is-chosen" : ""}`, dataset: { choice }, attrs: { type: "button", role: "radio", "aria-checked": String(chosen), "aria-label": names[choice], title: paletteTitle(names[choice]) } }, el("span", { class: `sf-swatch-dot ${dot(choice)}` }));
 			b.disabled = off || !!unavailable?.(choice);
 			if (b.disabled) b.title = `${names[choice]}: unavailable, ${unavailable?.(choice) ? "the bar's own colour" : unavailableReason()}`; // a swatch that can't be chosen is crossed out, not muted (decision 159), and says why
 			b.addEventListener("click", () => void change(key, choice as never));
@@ -123,7 +126,7 @@ export function openSettings(model: AppModel): void {
 	const tagged = (tag: string, group: HTMLElement): HTMLElement => line(el("span", { class: "sf-muted sf-options-tag", text: tag }), group); // the bar has two swatch rows, so they are tagged
 	const barColour = (): HTMLElement => tagged("bar", swatches("dataColour", "bar colour", DATA_COLOURS, DATA_COLOUR_NAMES, dot));
 	const railColour = (): HTMLElement => tagged("rail", swatches("railColour", "rail colour", RAIL_COLOURS, RAIL_COLOUR_NAMES, (c) => `sf-swatch-dot--rail-${c}`));
-	const chapterBarColour = (): HTMLElement => swatches("chapterBarColour", "chapter length bar colour", CHAPTER_BAR_COLOURS, CHAPTER_BAR_COLOUR_NAMES, dot);
+	const chapterBarColour = (): HTMLElement => swatches("chapterBarColour", "chapter length bar colour", CHAPTER_BAR_COLOURS, CHAPTER_BAR_COLOUR_NAMES, (c) => (c === "steel" ? "sf-swatch-dot--steel" : dot(c)));
 	const smallHeadingColour = (): HTMLElement => swatches("smallHeadingColour", "small heading colour", EMPHASIS_COLOURS, EMPHASIS_COLOUR_NAMES, dot);
 	const libraryHeaderColour = (): HTMLElement => swatches("libraryHeaderColour", "library header colour", EMPHASIS_COLOURS, EMPHASIS_COLOUR_NAMES, dot);
 	const placedColour = (): HTMLElement => swatches("placedColour", "placed colour", CODEX_COLOURS, CODEX_COLOUR_NAMES, dot);

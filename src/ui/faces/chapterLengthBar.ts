@@ -14,7 +14,8 @@ export function mountChapterLengthBar(host: HTMLElement, model: AppModel): () =>
 	host.classList.add("sf-length-strip");
 	const rail = el("div", { class: "sf-length-rail", attrs: { "aria-hidden": "true" } });
 	const fill = el("div", { class: "sf-length-fill", attrs: { "aria-hidden": "true" } });
-	host.append(rail, fill);
+	const over = el("div", { class: "sf-length-over", attrs: { "aria-hidden": "true" } });
+	host.append(rail, fill, over);
 
 	const draw = (): void => {
 		const running = model.running;
@@ -37,7 +38,10 @@ export function mountChapterLengthBar(host: HTMLElement, model: AppModel): () =>
 		const inner = s.scale > 1 ? `calc((100% - 2px) / ${s.scale})` : "calc(100% - 4px)";
 		host.style.setProperty("--lb-rail", s.scale > 1 ? `min(100%, calc(${inner} + 4px))` : "100%");
 		host.style.setProperty("--lb-bar", `min(calc(${inner} * ${s.ratio}), calc(100% - 2px))`);
+		host.style.setProperty("--lb-inner", inner.replace(/100%/, "100cqw"));
 		fill.hidden = s.kind === "empty";
+		over.hidden = s.kind !== "over"; // past the target the ground changes at the target, with the data bars' diagonal stripes
+		over.classList.toggle("sf-length-over--cut", s.cut);
 		fill.classList.toggle("sf-length-fill--cut", s.cut);
 	};
 	draw();

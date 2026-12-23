@@ -4,9 +4,9 @@ import { flipFace, openPreview, openSettingsDialog } from "./helpers";
 // Brief 17 (decision 122): the colour round. The selection (the bug and the setting), find matches, the Text colours in Settings.
 
 const SETTINGS = "_backstage/storyforge/project.md";
-const BLUE = "rgb(63, 88, 101)"; // the default selection (round two)
+const BLUE = "rgb(41, 73, 111)"; // the default selection (round two)
 const PLUM = "rgb(92, 63, 79)";
-const BG2 = "rgb(67, 79, 85)";
+const BG2 = "rgb(81, 84, 89)";
 const CM_FOCUSED_BUG = "rgb(215, 212, 240)"; // CodeMirror's own, #d7d4f0
 
 async function openProject(page: Page): Promise<void> {
@@ -67,7 +67,7 @@ test.describe("the selection", () => {
 		const text = page.locator(".sf-chapter-context .sf-chapter-text");
 		await text.locator(".cm-content").click({ clickCount: 3 }); // a triple click selects a line (this text has no select-all key)
 		await page.waitForTimeout(200);
-		expect(await pixels(page, text, [63, 88, 101])).toBeGreaterThan(300); // the blue fill behind the selected line
+		expect(await pixels(page, text, [41, 73, 111])).toBeGreaterThan(300); // the blue fill behind the selected line
 		expect(await pixels(page, text, [215, 212, 240])).toBe(0); // never CodeMirror's
 		// A plot note draws the browser's own selection (it has no selection layer): the page's ::selection.
 		const line = page.locator(".sf-chapter-context .sf-note-field .cm-line").first();
@@ -81,14 +81,14 @@ test.describe("the selection", () => {
 		await page.evaluate(() => { document.documentElement.dataset.window = "active"; });
 		expect(await selectionOf()).toBe(BLUE);
 		await outside(page, "---\nformat-version: 1\nselection-colour: green\n---\n");
-		await expect.poll(selectionOf).toBe("rgb(72, 88, 78)");
+		await expect.poll(selectionOf).toBe("oklab(0.38453 0.004383 0.022501)");
 		// The app marks the page when the window loses or gets focus; inactive, the same text draws neutral bg2.
 		await page.evaluate(() => window.dispatchEvent(new Event("blur")));
 		await expect(page.locator("html")).toHaveAttribute("data-window", /active|inactive/);
 		await page.evaluate(() => { document.documentElement.dataset.window = "inactive"; });
 		expect(await selectionOf()).toBe(BG2);
 		await page.evaluate(() => { document.documentElement.dataset.window = "active"; });
-		expect(await selectionOf()).toBe("rgb(72, 88, 78)");
+		expect(await selectionOf()).toBe("oklab(0.38453 0.004383 0.022501)");
 	});
 });
 
@@ -106,15 +106,15 @@ test.describe("find matches", () => {
 		expect(await bg(others)).toBe(BG2);
 		expect(await others.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("dashed");
 		expect(await current.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
-		expect(await current.evaluate((e) => getComputedStyle(e).outlineColor)).toBe("rgb(230, 152, 117)"); // orange
+		expect(await current.evaluate((e) => getComputedStyle(e).outlineColor)).toBe("rgb(229, 158, 119)"); // orange
 		expect(await bg(others)).not.toBe(BLUE);
 	});
 });
 
 test.describe("bold, italic and bold italic colours", () => {
-	const FG = "rgb(211, 198, 170)";
-	const MUTED = "rgb(157, 169, 160)";
-	const COLOURS: Record<string, string> = { yellow: "rgb(219, 188, 127)", aqua: "rgb(131, 192, 146)", blue: "rgb(127, 187, 179)", orange: "rgb(230, 152, 117)", purple: "rgb(214, 153, 182)" };
+	const FG = "rgb(188, 170, 141)";
+	const MUTED = "rgb(149, 151, 154)";
+	const COLOURS: Record<string, string> = { yellow: "rgb(218, 197, 151)", aqua: "rgb(135, 192, 166)", blue: "rgb(130, 159, 196)", orange: "rgb(229, 158, 119)", purple: "rgb(208, 157, 207)" };
 	const css = (loc: Locator, prop: string) => loc.first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
 	async function write(page: Page, text: string): Promise<Locator> {
 		const content = page.locator(".sf-slot--centre .cm-content");
@@ -189,7 +189,7 @@ test.describe("the field editors (plot note, synopsis, description) get the dres
 		await expect(note(page).locator(".sf-strong")).toHaveText("lantern");
 		await expect(note(page).locator(".sf-em")).toHaveText("quietly");
 		await expect(note(page).locator(".sf-highlight")).toHaveCount(0); // ==x== is plain text now (decision 157); the stored highlight-colour is never read
-		expect(await note(page).locator(".sf-strong").evaluate((e) => getComputedStyle(e).color)).toBe("rgb(131, 192, 146)"); // aqua
+		expect(await note(page).locator(".sf-strong").evaluate((e) => getComputedStyle(e).color)).toBe("rgb(135, 192, 166)"); // aqua
 		// The caret is on line 2: line 1's markers are hidden; on line 1 they show.
 		await expect(note(page).locator(".cm-line").first()).toHaveText("Jane finds the lantern and quietly ==checks the ledger==");
 		await page.keyboard.press("ArrowUp");

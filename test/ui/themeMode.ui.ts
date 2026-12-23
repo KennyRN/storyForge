@@ -74,7 +74,7 @@ test.describe("the theme mode", () => {
 		await page.keyboard.type(" zz");
 		await expect(specimen(page)).toContainText("zz");
 		await openSection(page, "colours");
-		await pick(page, "panel background", "bg3");
+		await pick(page, "panel background", "ambient-dk03");
 		await openSection(page, "text styles");
 		await shot(page, "theme-mode-text-styles");
 		await controls(page).getByRole("combobox", { name: "prose weight" }).selectOption("700");
@@ -84,7 +84,7 @@ test.describe("the theme mode", () => {
 		await specimen(page).click();
 		await page.keyboard.type("!"); // typed after the copy: nothing to save in the project either way
 		await openSection(page, "colours");
-		await pick(page, "panel background", "bg4"); // changed since the copy: leaving asks
+		await pick(page, "panel background", "ambient-dk04"); // changed since the copy: leaving asks
 		await menu(page, "theme-mode");
 		await expect(page.getByRole("button", { name: "Discard" })).toBeVisible();
 		await shot(page, "theme-mode-leaving-dialog");
@@ -119,8 +119,8 @@ test.describe("the theme mode", () => {
 		await slider.evaluate((s) => ((s as HTMLInputElement).value = "24", s.dispatchEvent(new Event("input", { bubbles: true }))));
 		await expect.poll(() => cssVar(page, "--ts-prose-size")).toBe("24px");
 		await openSection(page, "colours");
-		await pick(page, "body text", "red");
-		await expect.poll(() => colourOf(page, "text")).toBe(rgb("e67e80"));
+		await pick(page, "body text", "flash-a01");
+		await expect.poll(() => colourOf(page, "text")).toBe(rgb("e59e77"));
 	});
 
 	test("the sandbox's literals beat the colour settings, and nothing leaks: after leaving, no inline purpose is left and the app looks as it did", async ({ page }) => {
@@ -135,8 +135,8 @@ test.describe("the theme mode", () => {
 		const before = await probe();
 		await enter(page);
 		await openSection(page, "colours");
-		await pick(page, "Codex list", "aqua");
-		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("83c092")); // inline wins over :root[data-codex-colour]
+		await pick(page, "Codex list", "flash-b01");
+		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("87c0a6")); // inline wins over :root[data-codex-colour]
 		expect(await page.evaluate(() => [...document.documentElement.style].some((n) => n.startsWith("--purpose-")))).toBe(true);
 		await menu(page, "theme-mode");
 		await page.getByRole("button", { name: "Discard" }).click();
@@ -151,22 +151,22 @@ test.describe("the theme mode", () => {
 		await enter(page);
 		await controls(page).getByRole("combobox", { name: "prose font" }).selectOption("Aleo");
 		await openSection(page, "colours");
-		await pick(page, "panel background", "bg3");
+		await pick(page, "panel background", "ambient-dk03");
 		await controls(page).getByRole("button", { name: "Save", exact: true }).click();
-		const THEME = "_backstage/storyforge/themes/Everforest Soft Dark (modified).md";
-		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("theme: themes/Everforest Soft Dark (modified).md");
+		const THEME = "_backstage/storyforge/themes/Forge Temper (modified).md";
+		await expect.poll(async () => (await onDisk(page, PROJECT_MD)) ?? "").toContain("theme: themes/Forge Temper (modified).md");
 		const after = (await onDisk(page, PROJECT_MD)) ?? "";
 		const keys = (t: string) => new Set([...t.matchAll(/^([a-z0-9-]+):/gm)].map((m) => m[1]));
 		// One new key of Save's own; the file's creation also writes the marker and the two keys the settings code always writes with it (unchanged behaviour); no appearance or colour keys.
 		expect([...keys(after)].filter((k) => !keys(before).has(k) && !["format-version", "auto-focus", "layout"].includes(k))).toEqual(["theme"]);
 		const file = (await onDisk(page, THEME)) ?? "";
-		expect(file).toMatch(/^---\ntheme-format: 1\npalette: Everforest Soft Dark\n---\n\n# Everforest Soft Dark \(modified\)/);
-		expect(file).toContain("### sur-panel-bg\n4d5960 (bg3)\n");
+		expect(file).toMatch(/^---\ntheme-format: 1\npalette: Forge Temper\n---\n\n# Forge Temper \(modified\)/);
+		expect(file).toContain("### sur-panel-bg\n5e6167 (ambient-dk03)\n");
 		expect(file).toContain("### Prose\nAleo,");
 		await expect(controls(page).getByRole("combobox", { name: "theme" })).toHaveValue(`file:${THEME}`);
 		await leave(page); // saving was the clean point
 		await expect.poll(() => cssVar(page, "--ts-prose-family")).toContain("Aleo");
-		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("4d5960")); // the chosen theme colours the whole app
+		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("5e6167")); // the chosen theme colours the whole app
 	});
 
 	test("choosing a theme from the selector asks when there are unsaved changes (Save, Discard or Keep editing), and not when there aren't", async ({ page }) => {
@@ -175,15 +175,15 @@ test.describe("the theme mode", () => {
 		const selector = controls(page).getByRole("combobox", { name: "theme" });
 		await expect(selector).toHaveValue("builtin");
 		await openSection(page, "colours");
-		await pick(page, "panel background", "bg3");
+		await pick(page, "panel background", "ambient-dk03");
 		await expect(selector.locator("option:checked")).toHaveText(/\(modified\)/);
 		await selector.selectOption("builtin");
 		await expect(page.getByRole("dialog", { name: "Save this theme before changing?" })).toBeVisible();
 		await page.getByRole("button", { name: "Keep editing" }).click();
-		expect(await colourOf(page, "panel-bg")).toBe(rgb("4d5960"));
+		expect(await colourOf(page, "panel-bg")).toBe(rgb("5e6167"));
 		await selector.selectOption("builtin");
 		await page.getByRole("button", { name: "Discard" }).click();
-		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("293136"));
+		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("242422"));
 		await expect(selector).toHaveValue("builtin");
 		await controls(page).getByRole("button", { name: "Close" }).click();
 		await expect(layer(page)).toHaveCount(0); // nothing changed since: no question
@@ -324,7 +324,7 @@ test.describe("the theme mode", () => {
 		await page.evaluate(() => { (window as unknown as { __copied?: string }).__copied = ""; navigator.clipboard.writeText = async (t: string) => void ((window as unknown as { __copied: string }).__copied = t); });
 		await controls(page).getByRole("button", { name: "Copy" }).click();
 		const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
-		expect(copied).toContain("### sur-panel-bg\n293136 (bg_dim)");
+		expect(copied).toContain("### sur-panel-bg\n242422 (base-dk00)");
 		expect(copied).toContain("### cdx-ring");
 		// the colours tab's order, then the notices tab's
 		const ids = [...copied.matchAll(/^### ([a-z-]+)$/gm)].map((m) => m[1]).filter((id) => /^(sur|txt|acc|dec|cdx|ntc)-/.test(id));
@@ -373,7 +373,7 @@ test.describe("the theme mode", () => {
 		const d = await chipPath.getAttribute("d");
 		expect(d).toMatch(/^M12 2c-\.218/);
 		expect(await chipPath.evaluate((e) => getComputedStyle(e).stroke)).toBe(await colourOf(page, "border"));
-		expect(await chipPath.evaluate((e) => getComputedStyle(e).fill)).toBe(rgb("293136"));
+		expect(await chipPath.evaluate((e) => getComputedStyle(e).fill)).toBe(rgb("242422"));
 	});
 
 	test("the special-characters button is in the right panel's bottom row and inserts into the specimen only: the hidden real chapter and the project are untouched", async ({ page }) => {
@@ -651,8 +651,8 @@ test.describe("type rows carried over from Settings", () => {
 		await openProject(page);
 		await enter(page);
 		await openSection(page, "colours");
-		await pick(page, "Codex list", "purple");
-		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("d699b6"));
+		await pick(page, "Codex list", "flash-d01");
+		await expect.poll(() => colourOf(page, "codex")).toBe(rgb("d09dcf"));
 	});
 });
 
@@ -666,8 +666,8 @@ test("no hex code is shown in the theme mode: not on a colour row, not in the pa
 	await controls(page).getByRole("button", { name: "Choose panel background from the palette", exact: true }).click();
 	const picker = page.getByRole("listbox", { name: /Palette colours for/ });
 	expect(((await picker.textContent()) ?? "").match(/\b[0-9a-f]{6}\b/gi)).toBeNull();
-	await page.getByRole("option", { name: "bg3", exact: true }).click();
-	await expect(controls(page).getByText("bg3").first()).toBeVisible();
+	await page.getByRole("option", { name: "ambient-dk03", exact: true }).click();
+	await expect(controls(page).getByText("ambient-dk03").first()).toBeVisible();
 });
 
 test("the built-in theme links each region to the built-in palette colour it is drawn from, by role; a region an old setting changed is left 'not from the palette'", async ({ page }) => {
@@ -675,19 +675,19 @@ test("the built-in theme links each region to the built-in palette colour it is 
 	await enter(page);
 	await openSection(page, "colours");
 	const linkOf = (label: string) => controls(page).locator(".sf-tm-colour", { has: page.locator(".sf-tm-regionid", { hasText: new RegExp(`^${label}$`) }) }).locator(".sf-tm-link");
-	await expect(linkOf("panel background")).toHaveText("bg_dim");
-	await expect(linkOf("raised surfaces")).toHaveText("bg1");
-	await expect(linkOf("statistics")).toHaveText("grey1");
-	await expect(linkOf("invalid entry border")).toHaveText("red");
-	await expect(linkOf("Codex icons at rest")).toHaveText("grey0");
-	await expect(linkOf("links")).toHaveText("aqua");
+	await expect(linkOf("panel background")).toHaveText("base-dk00");
+	await expect(linkOf("raised surfaces")).toHaveText("ambient-dk01");
+	await expect(linkOf("statistics")).toHaveText("ambient-dk06");
+	await expect(linkOf("invalid entry border")).toHaveText("notification-error");
+	await expect(linkOf("Codex icons at rest")).toHaveText("ambient-dk05");
+	await expect(linkOf("links")).toHaveText("blue-an00");
 	await leave(page);
 	// An old Codex colour setting changes what the Codex list is drawn as: that region is no longer the palette's.
 	await seedProjectMd(page, "codex-colour: yellow");
 	await enter(page);
 	await openSection(page, "colours");
 	await expect(linkOf("Codex list")).toHaveText("not from the palette");
-	await expect(linkOf("panel background")).toHaveText("bg_dim");
+	await expect(linkOf("panel background")).toHaveText("base-dk00");
 });
 
 test("the palette maker's New, Rename, Duplicate and Delete fit on one line at the panel's 288 px minimum", async ({ page }) => {

@@ -205,11 +205,11 @@ test.describe("a cover that can't be shown", () => {
 		const box = page.locator('[data-cover="book:aaa"]');
 		await expect(box).toHaveAttribute("data-state", "error"); // the fixture's cover is not a real picture
 		const fill = await box.evaluate((e) => getComputedStyle(e).backgroundColor);
-		expect(fill).toBe("rgb(89, 70, 76)"); // bg_red #59464c
+		expect(fill).toBe("rgb(75, 48, 47)"); // bg_red #59464c
 		const icon = box.locator("svg");
 		await expect(icon).toHaveAttribute("aria-label", "The cover could not be shown");
 		const cut = await icon.evaluate((e) => getComputedStyle(e).color);
-		expect(cut).toBe("rgb(41, 49, 54)"); // bg_dim, the colour the box sits on
+		expect(cut).toBe("rgb(36, 36, 34)"); // bg_dim, the colour the box sits on
 		const w = await rect(box);
 		const i = await rect(icon);
 		expect(Math.abs(i.width - w.width / 2)).toBeLessThan(1.5); // half the box's width, as the no-cover icon is
@@ -232,6 +232,6 @@ test.describe("a cover that can't be shown", () => {
 		const image = page.locator(".sf-project-card-image").first();
 		await expect(image).toHaveClass(/is-error/);
 		await expect(image.locator("svg")).toHaveAttribute("aria-label", "The cover could not be shown");
-		expect(await image.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(89, 70, 76)");
+		expect(await image.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(75, 48, 47)");
 	});
 });
