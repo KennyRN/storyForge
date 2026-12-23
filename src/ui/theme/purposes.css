@@ -77,6 +77,7 @@
 	--purpose-find-current: var(--ef-orange);
 	/* Theme mode (Brief 25, decision 184): the current match's fill, today the same as the other matches'. */
 	--purpose-find-current-fill: var(--ef-bg2);
+	--purpose-edit-mark: var(--ef-yellow); /* the editing side: the line under each find of the open tool */
 	/* Emphasis colours (settings, default the text colour) take the same five. Red and green are excluded (decision 8). */
 	--purpose-colour-choice-yellow: var(--ef-yellow);
 	--purpose-colour-choice-aqua: var(--ef-aqua);

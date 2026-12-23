@@ -53,20 +53,20 @@ test.describe("the navigate menu", () => {
 		expect((await chevron(page).boundingBox())!.x).toBeGreaterThan(before + 20);
 	});
 
-	test("the menu holds Storytelling, the four tabs, a gap, Back Up Now, a gap and Open Project, with no project name", async ({ page }) => {
+	test("the menu holds Storytelling, Editing, the four tabs, a gap, Back Up Now, a gap and Open Project, with no project name", async ({ page }) => {
 		await openProject(page);
 		await chevron(page).click();
 		await expect(menu(page)).toBeVisible();
 		const rows = await menu(page).getByRole("menuitem").allInnerTexts();
-		expect(rows).toEqual(["Storytelling", "Codex", "Series", "Novel", "Archive", "Back Up Now", "Open Project"]);
+		expect(rows).toEqual(["Storytelling", "Editing", "Codex", "Series", "Novel", "Archive", "Back Up Now", "Open Project"]);
 		await expect(menu(page).locator(".sf-navmenu-name")).toHaveCount(0);
 		await expect(menu(page).getByRole("separator")).toHaveCount(2);
 		const order = await menu(page).evaluate((m) => Array.from(m.children).map((c) => c.getAttribute("role")));
-		expect(order).toEqual(["menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "separator", "menuitem", "separator", "menuitem"]);
+		expect(order).toEqual(["menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "separator", "menuitem", "separator", "menuitem"]);
 		expect(await menu(page).evaluate((e) => { const s = getComputedStyle(e); return [s.borderTopWidth, s.backgroundColor]; })).toEqual(["0px", await page.evaluate(() => { const d = document.createElement("i"); d.style.background = "var(--purpose-raised-bg)"; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })]);
 	});
 
-	test("the seven rows carry Kenny's icons at 32px, 0.5em before the text, the middle of the text's capital height on the icon's middle; all the text lines up in the one column; icons take the row's colour (decision 106, amended in 1.6.5)", async ({ page }) => {
+	test("the eight rows carry Kenny's icons at 32px, 0.5em before the text, the middle of the text's capital height on the icon's middle; all the text lines up in the one column; icons take the row's colour (decision 106, amended in 1.6.5)", async ({ page }) => {
 		await openProject(page);
 		await chevron(page).click();
 		const geo = await menu(page).evaluate((m) => Array.from(m.querySelectorAll<HTMLElement>("[role=menuitem]")).map((row) => {
@@ -94,7 +94,7 @@ test.describe("the navigate menu", () => {
 			expect(Math.abs(g.capBox - g.cap), `${g.label}: the label's box is its capital height`).toBeLessThan(1);
 			expect(g.fill, `${g.label}: the row's colour`).toBe(g.color);
 		}
-		expect(geo).toHaveLength(7);
+		expect(geo).toHaveLength(8);
 	});
 
 	test("where you are is a highlighted row (rule 1), on each side and each tab; every item does its job from both sides", async ({ page }) => {
@@ -155,7 +155,7 @@ test.describe("the navigate menu", () => {
 		await page.keyboard.press("Enter");
 		await expect(item(page, "Storytelling")).toBeFocused();
 		await page.keyboard.press("ArrowDown");
-		await expect(item(page, "Codex")).toBeFocused();
+		await expect(item(page, "Editing")).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(item(page, "Storytelling")).toBeFocused();
 		await page.keyboard.press("End");
@@ -164,6 +164,7 @@ test.describe("the navigate menu", () => {
 		await expect(menu(page)).toHaveCount(0);
 		await expect(chevron(page)).toBeFocused();
 		expect(await outline(chevron(page))).not.toBe("none");
+		await page.keyboard.press("ArrowDown");
 		await page.keyboard.press("ArrowDown");
 		await page.keyboard.press("ArrowDown");
 		await page.keyboard.press("Enter");

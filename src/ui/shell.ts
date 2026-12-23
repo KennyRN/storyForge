@@ -4,9 +4,11 @@ import { mountCharactersButton } from "./context/charactersButton";
 import { mountTabsLine } from "./tabsLine";
 import { mountChapterContext } from "./context/chapterContext";
 import { mountChapterLengthBar } from "./faces/chapterLengthBar";
+import { mountEditingTools } from "./context/editingTools";
 import { mountNovelContext } from "./context/novelContext";
 import { contextMode } from "./context/contextMode";
 import type { AppModel } from "./model";
+import { SIDES } from "./sides";
 import { EditorHost } from "./editor/editorHost";
 import { el, fill } from "./kit/dom";
 import { mountStorytellingFace } from "./faces/storytelling";
@@ -68,7 +70,8 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	// On the library side's novel tab the chosen chapter replaces the note here (Brief 14 §1.6); on every other tab the panel is unchanged.
 	const chapterHost = el("div", { class: "sf-chapter-context" });
 	const novelHost = el("div", { class: "sf-novel-context" }); // the series tab's chosen novel (Brief 19 §1.3)
-	lore.append(loreHost, chapterHost, novelHost, loreRow);
+	const editingHost = el("div", { class: "sf-editing-tools", attrs: { role: "region", "aria-label": "Editing tools" } }); // the editing side's tools, above the Codex entry (decision 181)
+	lore.append(editingHost, loreHost, chapterHost, novelHost, loreRow);
 	const apply = (): void => {
 		const shown = model.displayWidths();
 		left.style.width = `${shown.left}px`;
@@ -78,6 +81,8 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 		const noteShows = contextMode(model) === "note";
 		loreHost.hidden = !noteShows;
 		loreHost.inert = !noteShows;
+		lore.classList.toggle("sf-slot--tools", SIDES[model.nav.face].tools);
+		lore.classList.toggle("has-entry", !!model.editors?.pathIn("lore"));
 		loreBar.hidden = model.nav.loreHidden;
 	};
 	const leftBar = splitter("Resize the left panel", "left", () => model.displayWidths().left, (w) => (model.setPanelWidthPx("left", w), apply()));
@@ -100,22 +105,23 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	const offLengthBar = mountChapterLengthBar(lengthBar, model);
 	const offChapterContext = mountChapterContext(chapterHost, model);
 	const offNovelContext = mountNovelContext(novelHost, model);
+	const offEditingTools = mountEditingTools(editingHost, model);
 
 	fill(left, navMenu.button, faceHost);
 	let disposeFace: (() => void) | null = null;
-	let shownFace: string | null = null;
+	let shownLeft: string | null = null;
 	const drawFace = (): void => {
-		const face = model.nav.face;
-		if (face === shownFace) return;
-		shownFace = face;
-		left.dataset.face = face;
+		const side = SIDES[model.nav.face];
+		left.setAttribute("aria-label", side.name);
+		if (side.left === shownLeft) return; // storytelling and editing have the same left panel: it stays as it is, scrolled where it was
+		shownLeft = side.left;
+		left.dataset.face = side.left;
 		// Neither side has a header: the top band holds the traffic lights and the menu's chevron, and the project's name is in the menu.
 		fill(left, navMenu.button, faceHost);
 		disposeFace?.();
 		fill(faceHost);
 		faceHost.className = "sf-left-body";
-		left.setAttribute("aria-label", face === "storytelling" ? "Storytelling" : "Library");
-		disposeFace = face === "storytelling" ? mountStorytellingFace(faceHost, model) : mountStoryForgeFace(faceHost, model);
+		disposeFace = side.left === "storytelling" ? mountStorytellingFace(faceHost, model) : mountStoryForgeFace(faceHost, model);
 	};
 	drawFace();
 	const offFace = model.subscribe("face", drawFace);
@@ -130,6 +136,7 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 			offChapterContext();
 			offLengthBar();
 			offNovelContext();
+			offEditingTools();
 			overviews();
 			libraryLayer();
 			offFace();

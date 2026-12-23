@@ -100,4 +100,5 @@ export class SandboxModel extends AppModel {
 	override async switchNovel(): Promise<void> {}
 	override openLibraryTab(): void {}
 	override flipFace(): void {}
+	override showSide(): void {}
 }

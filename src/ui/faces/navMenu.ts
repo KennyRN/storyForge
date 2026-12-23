@@ -8,7 +8,7 @@ import type { AppModel, ForgeTab } from "../model";
 
 /**
  * The left panel's menu (Fix 7 polish, item 6): a chevron at the right end of the panel's top band, on both sides, opening where you
- * steer from: the storytelling side, the four library tabs, then Back Up Now and Open
+ * steer from: the storytelling side, the editing side, the four library tabs, then Back Up Now and Open
  * Project, each after a gap. Where you are is green. It is drawn in the panel, on the raised surface with no border, and its rows take the chapter
  * list's shape. Back Up Now and Open Project are the File menu's own items (`handleMenu`), so the reasons and the close are the same.
  */
@@ -56,7 +56,8 @@ export function mountNavMenu(host: HTMLElement, model: AppModel): { button: HTML
 		menu = el(
 			"div",
 			{ class: "sf-navmenu", attrs: { role: "menu", "aria-label": "Navigate" } },
-			item("Storytelling", () => model.flipFace(), { here: !onForge, icon: "storytelling" }),
+			item("Storytelling", () => model.showSide("storytelling"), { here: model.nav.face === "storytelling", icon: "storytelling" }),
+			item("Editing", () => model.showSide("editing"), { here: model.nav.face === "editing", icon: "editing" }),
 			tab("codex", "Codex"),
 			...(hideSeries ? [] : [tab("series", "Series")]),
 			tab("novel", "Novel"),

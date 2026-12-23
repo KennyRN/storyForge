@@ -7,6 +7,7 @@ import type { AppModel } from "../model";
 import { arriveWriting, setWritingFallback, trackWriting } from "./lastWriting";
 import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, type TextUpdate, openFind, openFindReplace, redo, undo } from "./editor";
 import { noticeForOutsideChange, noticesForSave, readOnlyBanner, type Banner } from "./saveNotices";
+import { goTo, showMarks, type MarkRange } from "./editMarks";
 import { noticeIcon } from "../kit/noticeIcons";
 
 /**
@@ -82,6 +83,18 @@ export class EditorHost {
 	liveText(path: string): string | null {
 		const slot = this.where(path);
 		return slot ? this.slots[slot].occupant!.mounted.view.state.doc.toString() : null;
+	}
+
+	/** Marks places in the text of the editor that holds `path` (the editing tools; an empty list clears them). Display only. */
+	markText(path: string, ranges: readonly MarkRange[]): void {
+		const slot = this.where(path);
+		if (slot) showMarks(this.slots[slot].occupant!.mounted.view, ranges);
+	}
+
+	/** Goes to a place in the text of the editor that holds `path`, selecting it. */
+	goTo(path: string, range: MarkRange): void {
+		const slot = this.where(path);
+		if (slot) goTo(this.slots[slot].occupant!.mounted.view, range);
 	}
 
 	private emitText(path: string, changes: Parameters<TextUpdate>[0], lengthBefore: number): void {

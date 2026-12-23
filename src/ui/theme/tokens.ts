@@ -23,6 +23,7 @@ export const PURPOSES = [
 	"find-match-outline",
 	"find-current",
 	"find-current-fill",
+	"edit-mark",
 	"alert-note-fill",
 	"alert-note-edge",
 	"alert-tip-fill",

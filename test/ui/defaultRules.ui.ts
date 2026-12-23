@@ -114,7 +114,7 @@ test.describe("rule 1: highlighted rows touch, as in the Codex list", () => {
 		expect(Math.abs(b!.y - (a!.y + a!.height))).toBeLessThan(0.6); // the two ticked, highlighted rows meet
 		await page.keyboard.press("Escape");
 		await chevron(page).click();
-		await touch(page.getByRole("menu", { name: "Navigate" }).getByRole("menuitem").filter({ hasText: /^(Storytelling|Codex|Series|Novel|Archive)$/ }), "the Navigate menu");
+		await touch(page.getByRole("menu", { name: "Navigate" }).getByRole("menuitem").filter({ hasText: /^(Storytelling|Editing|Codex|Series|Novel|Archive)$/ }), "the Navigate menu");
 		await page.keyboard.press("Escape");
 		await page.getByRole("button", { name: "Chapters" }).click();
 		await touch(page.locator(".sf-select-list .sf-select-row"), "the chapter list");
