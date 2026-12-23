@@ -932,3 +932,43 @@ describe("the series pane is hidden only by a standalone story (Brief 19)", () =
 		expect(seriesPaneHidden({ hideSeriesPane: false, storyKind: "standalone" })).toBe(false);
 	});
 });
+
+describe("typewriter scrolling (Brief 23): typewriter-scrolling and typewriter-line", () => {
+	const PROJECT_MD = (root: string) => path.join(root, PROJECT_SETTINGS_PATH);
+	const put = (root: string, body: string) => {
+		fs.mkdirSync(path.join(root, "_backstage/storyforge"), { recursive: true });
+		fs.writeFileSync(PROJECT_MD(root), `---\nformat-version: 1\n${body}---\n`);
+	};
+
+	it("is off, at the middle, with no key; opening writes nothing", async () => {
+		const root = copyFixture("series");
+		const before = snapshot(root);
+		const s = await loadSettings(await open(root), reader(root));
+		expect([s.values.typewriterScrolling, s.values.typewriterLine]).toEqual([false, "middle"]);
+		expect(diffSnapshots(before, snapshot(root))).toMatchObject({ changed: [], added: [] });
+	});
+
+	it("an unknown value draws the default and is never rewritten, even by a write of the other key", async () => {
+		const root = copyFixture("series");
+		put(root, "typewriter-scrolling: 'on'\ntypewriter-line: top\n");
+		const project = await open(root);
+		const s = await loadSettings(project, reader(root));
+		expect([s.values.typewriterScrolling, s.values.typewriterLine]).toEqual([false, "middle"]);
+		await setSetting(project, s, "typewriterScrolling", true);
+		const text = fs.readFileSync(PROJECT_MD(root), "utf8");
+		expect(text).toContain("typewriter-scrolling: true");
+		expect(text).toContain("typewriter-line: top");
+	});
+
+	it("an outside change applies live", async () => {
+		const root = copyFixture("series");
+		put(root, "typewriter-scrolling: true\n");
+		const project = await open(root);
+		const s = await loadSettings(project, reader(root));
+		expect(s.values.typewriterScrolling).toBe(true);
+		put(root, "typewriter-scrolling: true\ntypewriter-line: third\n");
+		await project.refresh(PROJECT_SETTINGS_PATH);
+		expect((await refreshSettings(project, s, reader(root))).changed).toEqual(["typewriterLine"]);
+		expect(s.values.typewriterLine).toBe("third");
+	});
+});

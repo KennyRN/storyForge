@@ -7,6 +7,8 @@ const NAMES: Partial<Record<keyof ProjectSettings, string>> = {
 	codexColour: "Codex colour",
 	dataColour: "Data colour",
 	chapterBarColour: "Chapter length bar colour",
+	typewriterScrolling: "Typewriter scrolling",
+	typewriterLine: "Caret line",
 	selectionColour: "Selection colour",
 	boldColour: "Bold colour",
 	italicColour: "Italic colour",

@@ -1,7 +1,7 @@
 import { DEFAULT_ELISIONS, OLD_ENGLISH_GROUP } from "../../core/typing/defaults";
 import { settingLabel } from "./settingNames";
 import { moved, normaliseElision, normaliseName, normaliseShortcodeCode, normaliseShortcodeText, normaliseSpecialCharacter, withEntry, withoutEntry } from "../../core/typing/lists";
-import type { ProjectSettings } from "../../app/settings";
+import type { ProjectSettings, TypewriterLine } from "../../app/settings";
 import { button } from "../kit/button";
 import { el } from "../kit/dom";
 
@@ -12,7 +12,9 @@ export interface TypingContext {
 	off: boolean;
 	change: <K extends keyof ProjectSettings>(key: K, value: ProjectSettings[K]) => Promise<void>;
 	/** A switch row, as the settings view draws them. */
-	check: (key: "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typingSpecialCharactersButton", label: string) => HTMLElement;
+	check: (key: "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typingSpecialCharactersButton" | "typewriterScrolling", label: string) => HTMLElement;
+	/** A row with a drop-down, as the settings view draws them. */
+	select: <K extends keyof ProjectSettings>(key: K, label: string, options: [string, string][], toValue: (v: string) => ProjectSettings[K]) => HTMLElement;
 	notify: (text: string) => void;
 }
 
@@ -124,6 +126,8 @@ export function typingSection(ctx: TypingContext): Record<string, HTMLElement[]>
 			el("p", { class: "sf-muted sf-setting-hint", text: "The Mac's own smart quotes, dashes, text replacements and autocorrection are off in the editor, so only these aids change what you type." }),
 			ctx.check("typingSmartPunctuation", "Curly quotes, dashes and ellipses as you type"),
 			listEditor({ key: "typingElisions", label: "Words that begin with an apostrophe", hint: "’tis, ’twas, ’em: the opening quote becomes an apostrophe.", placeholder: "tis", normalise: normaliseElision, refusal: "An elision is letters only, such as tis or twas.", fold: (s) => s, extra: [button({ label: "Restore the starting list", disabled: off, onClick: () => void ctx.change("typingElisions", [...DEFAULT_ELISIONS]) })] }),
+			ctx.check("typewriterScrolling", "Typewriter scrolling"),
+			ctx.select("typewriterLine", "Caret line", [["middle", "the middle"], ["third", "a third of the way down"]], (v) => v as TypewriterLine),
 		],
 		names: [
 			ctx.check("typingNameAutocorrect", "Correct Codex names as you type them"),

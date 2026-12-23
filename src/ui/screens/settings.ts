@@ -91,7 +91,7 @@ export function openSettings(model: AppModel): void {
 		input.addEventListener("change", () => void change(key, toValue(input.value)));
 		return row(label, input, key);
 	};
-	const check = (key: "hideSeriesPane" | "automaticBackup" | "showSessionReadout" | "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typingSpecialCharactersButton", label: string): HTMLElement => {
+	const check = (key: "hideSeriesPane" | "automaticBackup" | "showSessionReadout" | "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typingSpecialCharactersButton" | "typewriterScrolling", label: string): HTMLElement => {
 		const input = el("input", { attrs: { type: "checkbox", "aria-label": settingLabel(label) } });
 		input.checked = settings.values[key];
 		input.disabled = off;
@@ -482,7 +482,7 @@ export function openSettings(model: AppModel): void {
 				],
 			}),
 			Palettes: [paletteMakerPage()],
-			Writing: pick(Object.fromEntries(Object.entries(typingSection({ settings: settings.values, off, change, check, notify: (text) => model.notices.notify({ kind: "warning", text }) })).map(([k, v]) => [k, [section("Typing", v)]]))),
+			Writing: pick(Object.fromEntries(Object.entries(typingSection({ settings: settings.values, off, change, check, select, notify: (text) => model.notices.notify({ kind: "warning", text }) })).map(([k, v]) => [k, [section("Typing", v)]]))),
 			Sessions: [
 				section("Sessions", [
 					number("sessionIdleMinutes", "Session idle limit (minutes)", SESSION_LIMITS.idleMinutes),

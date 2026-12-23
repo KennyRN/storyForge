@@ -13,7 +13,7 @@ use storyforge_fs::machine::MachineStore;
 use storyforge_fs::ops::Project;
 use storyforge_fs::watch::{Batcher, SleepDetector};
 use std::collections::HashMap;
-use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager, State, Theme};
 
 mod quit_state;
@@ -32,6 +32,7 @@ pub struct AppState {
     last_progress: Mutex<Instant>,
     /// Which of the app's own menu items are enabled, as the window last said: kept so a rebuilt menu (the recent list changed) keeps it.
     menu_enabled: Mutex<HashMap<String, bool>>,
+    menu_checked: Mutex<HashMap<String, bool>>,
     /// What `peek_recent` last listed for each recent entry (its folder and its sorted book folders), so `peek_recent_book` can check that the
     /// folder it lists again still has the same book at that position. Display information only; never used as a path.
     peeked: Mutex<HashMap<usize, (String, Vec<String>)>>,
@@ -211,10 +212,11 @@ fn remember_project(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
 }
 
 /// The window says which of the app's own menu items apply now (no project open, nothing selected, a read-only
-/// project). This sets those items enabled or disabled. It touches no files and reads none.
+/// project), and which are ticked. This sets those items and nothing else. It touches no files and reads none.
 #[tauri::command]
-fn set_menu_state(app: tauri::AppHandle, state: State<'_, AppState>, enabled: HashMap<String, bool>) {
+fn set_menu_state(app: tauri::AppHandle, state: State<'_, AppState>, enabled: HashMap<String, bool>, checked: HashMap<String, bool>) {
     *state.menu_enabled.lock().unwrap() = enabled;
+    *state.menu_checked.lock().unwrap() = checked;
     apply_menu_state(&app);
 }
 
@@ -537,6 +539,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &item(app, "toggle-lore", "Show or Hide Context", Some("Alt+CmdOrCtrl+\\"))?,
             &PredefinedMenuItem::separator(app)?,
             &item(app, "theme-mode", "Theme Mode", None)?,
+            &CheckMenuItem::with_id(app, "typewriter-scrolling", "Typewriter Scrolling", true, false, None::<&str>)?,
         ],
     )?;
     // The diagnostic page exists only in development builds: this item is compiled out of a release.
@@ -562,12 +565,12 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     }
 }
 
-fn apply_items(items: Vec<MenuItemKind<tauri::Wry>>, enabled: &HashMap<String, bool>) {
+fn apply_items(items: Vec<MenuItemKind<tauri::Wry>>, enabled: &HashMap<String, bool>, checked: &HashMap<String, bool>) {
     for it in items {
         match it {
             MenuItemKind::Submenu(sub) => {
                 if let Ok(children) = sub.items() {
-                    apply_items(children, enabled);
+                    apply_items(children, enabled, checked);
                 }
             }
             MenuItemKind::MenuItem(mi) => {
@@ -575,17 +578,26 @@ fn apply_items(items: Vec<MenuItemKind<tauri::Wry>>, enabled: &HashMap<String, b
                     let _ = mi.set_enabled(*v);
                 }
             }
+            MenuItemKind::Check(mi) => {
+                if let Some(v) = enabled.get(&mi.id().0) {
+                    let _ = mi.set_enabled(*v);
+                }
+                if let Some(v) = checked.get(&mi.id().0) {
+                    let _ = mi.set_checked(*v);
+                }
+            }
             _ => {}
         }
     }
 }
 
-/// Re-applies the enabled flags the window last sent to the current menu.
+/// Re-applies the enabled flags and the ticks the window last sent to the current menu.
 fn apply_menu_state(app: &tauri::AppHandle) {
     let enabled = app.state::<AppState>().menu_enabled.lock().unwrap().clone();
+    let checked = app.state::<AppState>().menu_checked.lock().unwrap().clone();
     if let Some(menu) = app.menu() {
         if let Ok(items) = menu.items() {
-            apply_items(items, &enabled);
+            apply_items(items, &enabled, &checked);
         }
     }
 }
@@ -652,7 +664,7 @@ pub fn run() {
             let data_dir = app.path().app_local_data_dir()?;
             #[cfg(not(windows))]
             let data_dir = app.path().app_data_dir()?;
-            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None) });
+            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), menu_checked: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None) });
             restore_window_state(app);
             install_quit_routes(app.handle());
             let menu = build_menu(app.handle())?;

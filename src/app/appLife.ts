@@ -440,9 +440,9 @@ export class AppController {
 	}
 
 	/** Opens a chapter or Codex note for editing. An iCloud placeholder is downloaded first (one file, on demand). */
-	/** Tells Rust which of the app's own menu items are enabled (it touches no files). */
-	async setMenuState(enabled: Record<string, boolean>): Promise<void> {
-		await this.host.invoke("set_menu_state", { enabled });
+	/** Tells Rust which of the app's own menu items are enabled, and which are ticked (it touches no files). */
+	async setMenuState(enabled: Record<string, boolean>, checked: Record<string, boolean>): Promise<void> {
+		await this.host.invoke("set_menu_state", { enabled, checked });
 	}
 
 	/** Chooses a cover image: Rust shows the open panel, checks the image and installs it (the old cover is retired). Resolves to the new file name, or null if the panel was cancelled. */

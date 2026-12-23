@@ -8,9 +8,9 @@ import { openSettings } from "./screens/settings";
 import { isThemeModeOpen, themeModeFind, toggleThemeMode } from "./themeMode/themeMode";
 
 /** Items that need a project open. */
-const NEEDS_PROJECT = ["new-chapter", "close-project", "find", "replace", "flip-face", "toggle-lore", "backup-now", "settings", "archive", "rename", "theme-mode"];
+const NEEDS_PROJECT = ["new-chapter", "close-project", "find", "replace", "flip-face", "toggle-lore", "backup-now", "settings", "archive", "rename", "theme-mode", "typewriter-scrolling"];
 /** While the theme mode is open (Brief 25, decision 188): the real window is hidden and inert, so everything that acts on it is off, and so is Settings, so Appearance can't change under the sandbox. */
-const OFF_IN_THEME_MODE = ["new-chapter", "close-project", "flip-face", "toggle-lore", "backup-now", "settings", "archive", "rename"];
+const OFF_IN_THEME_MODE = ["new-chapter", "close-project", "flip-face", "toggle-lore", "backup-now", "settings", "archive", "rename", "typewriter-scrolling"];
 
 /** Which of the app's own menu items apply now (Edit's Undo and Redo, Open and New Project, Quit are always on). */
 export function menuState(model: AppModel): Record<string, boolean> {
@@ -22,22 +22,33 @@ export function menuState(model: AppModel): Record<string, boolean> {
 	for (const id of NEEDS_PROJECT) state[id] = open;
 	state["new-chapter"] = writable && !!model.nav.book;
 	state["backup-now"] = writable;
+	state["typewriter-scrolling"] = writable && !model.running!.settings.readOnly; // a setting: off where settings can't be changed
 	state["archive"] = writable && !!sel && (sel.kind === "chapter" || sel.kind === "codex-note" || sel.kind === "codex-folder");
 	state["rename"] = writable && !!sel;
 	if (isThemeModeOpen()) for (const id of OFF_IN_THEME_MODE) state[id] = false;
 	return state;
 }
 
-/** Tells Rust which items to grey out. Called whenever what applies could have changed. */
+/** The items with a tick, and whether it shows. */
+export function menuChecks(model: AppModel): Record<string, boolean> {
+	return { "typewriter-scrolling": model.typewriterLine() !== null };
+}
+
+/** Sends the menu's state again even if nothing changed: the system flips a tick by itself on a click, and a refused change must put it back. */
+let resendMenuState: () => void = () => undefined;
+
+/** Tells Rust which items to grey out and which to tick. Called whenever what applies could have changed. */
 export function syncMenuState(model: AppModel): () => void {
 	let last = "";
 	const send = (): void => {
 		const state = menuState(model);
-		const key = JSON.stringify(state);
+		const checked = menuChecks(model);
+		const key = JSON.stringify([state, checked]);
 		if (key === last) return;
 		last = key;
-		void model.controller.setMenuState(state).catch(() => undefined);
+		void model.controller.setMenuState(state, checked).catch(() => undefined);
 	};
+	resendMenuState = () => ((last = ""), send());
 	send();
 	return model.subscribe(["project", "nav", "face", "settings"], send);
 }
@@ -124,6 +135,9 @@ export function handleMenu(model: AppModel, id: string): boolean {
 			return true;
 		case "theme-mode":
 			if (requireProject()) void toggleThemeMode(model);
+			return true;
+		case "typewriter-scrolling":
+			if (requireProject()) void model.toggleTypewriter().finally(() => resendMenuState());
 			return true;
 		case "flip-face":
 			if (requireProject()) model.flipFace();

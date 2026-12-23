@@ -7,6 +7,8 @@ import type { ProseSession } from "../../core/proseWriter";
 import type { EditOrigin } from "../../core/sessions";
 import { emphasisKeymap, prose } from "./dressingView";
 import { codexLinks, type EditorLinks } from "./codexLinks";
+import { typewriter } from "./typewriter";
+import type { TypewriterLine } from "../../app/settings";
 import { typingAids, type TypingEditorOptions } from "./typingAids";
 
 /**
@@ -46,6 +48,8 @@ const common = [
 
 export interface MountedEditor {
 	view: EditorView;
+	/** Typewriter scrolling, at a height or off (null). Only a chapter's editor has it. */
+	setTypewriter?(line: TypewriterLine | null): void;
 	destroy(): void;
 }
 
@@ -57,7 +61,8 @@ export interface MountedEditor {
 /** Tells a watcher (the context panel's read-only copy of the chapter) that the document changed: the change, and the length it applies to. */
 export type TextUpdate = (changes: ChangeSet, lengthBefore: number) => void;
 
-export function mountSessionEditor(parent: HTMLElement, session: ProseSession, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate } = {}): MountedEditor {
+export function mountSessionEditor(parent: HTMLElement, session: ProseSession, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate; typewriter?: TypewriterLine | null } = {}): MountedEditor {
+	const writer = options.typewriter === undefined ? null : typewriter(options.typewriter);
 	const view: EditorView = new EditorView({
 		parent,
 		dispatchTransactions: (trs: readonly Transaction[]) => {
@@ -68,6 +73,7 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
 			doc: session.body,
 			extensions: [
 				...common,
+				...(writer ? [writer.extension] : []),
 				// The typing aids (docs/typing-aids.md): they only react to the author's own typing, each change its own undo step.
 				...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : []),
 				// While an overview covers this editor it refuses every change that isn't a reload from disk, whatever its
@@ -94,6 +100,7 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
 	});
 	return {
 		view,
+		...(writer ? { setTypewriter: (line: TypewriterLine | null) => writer.set(view, line) } : {}),
 		destroy() {
 			off();
 			view.destroy();
