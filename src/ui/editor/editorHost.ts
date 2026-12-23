@@ -54,8 +54,14 @@ export class EditorHost {
 		model.subscribe("project", () => {
 			if (!model.running) this.dropAll();
 		});
+		// Spelling follows the side: on in the editing side's chapter and Codex entry, off on the storytelling side.
+		model.subscribe("face", () => { for (const s of SLOTS) this.slots[s].occupant?.mounted.setSpelling?.(this.checked(s)); });
 		// Typewriter scrolling follows its settings live, wherever they were changed.
 		model.subscribe("settings", () => this.slots.centre.occupant?.mounted.setTypewriter?.(model.typewriterLine()));
+	}
+
+	private checked(slot: Slot): boolean {
+		return CHECKED.includes(slot) || this.model.nav.face === "editing";
 	}
 
 	/**
@@ -230,7 +236,7 @@ export class EditorHost {
 				return;
 			}
 			const editorHost = el("div", { class: "sf-editor" });
-			const mounted = session ? mountSessionEditor(editorHost, session, { covered: () => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false), typing: () => this.model.typingOptions(), links: this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive"), onUpdate: (c, n) => this.emitText(path, c, n), spelling: CHECKED.includes(slot), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
+			const mounted = session ? mountSessionEditor(editorHost, session, { covered: () => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false), typing: () => this.model.typingOptions(), links: this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive"), onUpdate: (c, n) => this.emitText(path, c, n), spelling: this.checked(slot), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
 			occupant = { path: session?.path ?? project.entry(path)?.path ?? path, mounted, session, offs: [] };
 			trackWriting(mounted.view);
 			if (session) this.watch(occupant, session);
