@@ -19,9 +19,12 @@
 	display: flex;
 	flex-direction: column;
 }
-.sf-tm-notecard { flex: 4 1 0; }
+.sf-tm-notecard, .sf-tm-contextcard { flex: 4 1 0; }
+.sf-tm-notecard[hidden], .sf-tm-contextcard[hidden] { display: none; }
+/* The library side's context panels keep their own cards on the panel's background; the stack has the margins. */
+.sf-tm-contextcard { min-height: 0; display: flex; flex-direction: column; }
+.sf-tm-contextcard > .sf-chapter-context, .sf-tm-contextcard > .sf-novel-context { padding-left: 0; padding-right: 0; }
 .sf-tm-controlscard { flex: 6 1 0; }
-.sf-tm-stack > .sf-tm-controlscard:only-child { flex: 1; }
 .sf-tm-note { flex: 1; min-height: 0; }
 .sf-tm-note .sf-editor-pane { height: 100%; }
 .sf-tm-note .sf-editor .cm-content { padding: 24px 20px 40px; }
@@ -67,8 +70,13 @@
 .sf-width-compact-cell .sf-width-cell, .sf-width-compact-cell .sf-width-slider { width: 100%; }
 
 /* ---- Brief 26: the theme selector, the palette tool button, the picker, a linked row and the palette maker */
-.sf-tm-makerbutton { order: -1; margin-right: 8px; padding: 2px 4px; color: var(--purpose-codex-rest); }
-.sf-tm-makerbutton:hover { color: var(--purpose-accent); }
+.sf-tm-toolbutton { order: -1; margin-right: 8px; padding: 2px 4px; color: var(--purpose-codex-rest); }
+.sf-tm-toolbutton:hover { color: var(--purpose-accent); }
+
+/* ---- Brief 27: the history in place of the chapter, on the ground its dialog has. */
+.sf-tm-layer .sf-slot--centre { position: relative; }
+.sf-tm-history { position: absolute; inset: 0; box-sizing: border-box; padding: var(--space-4); background: var(--purpose-raised-bg); color: var(--purpose-text); }
+.sf-tm-history > .sf-history { height: 100%; }
 .sf-tm-selector { width: 100%; }
 .sf-tm-link { font-size: var(--ts-hint-size); }
 .sf-tm-link.is-missing { color: var(--purpose-notice-warning-edge); }

@@ -5,12 +5,12 @@ import type { AppModel } from "./model";
 import { openRenameCodex } from "./screens/renameCodex";
 import { openNewProject } from "./screens/start";
 import { openSettings } from "./screens/settings";
-import { isThemeModeOpen, themeModeFind, toggleThemeMode } from "./themeMode/themeMode";
+import { isThemeModeOpen, themeModeFind, themeModeFlip, toggleThemeMode } from "./themeMode/themeMode";
 
 /** Items that need a project open. */
 const NEEDS_PROJECT = ["new-chapter", "close-project", "find", "replace", "flip-face", "toggle-lore", "backup-now", "settings", "archive", "rename", "theme-mode", "typewriter-scrolling"];
 /** While the theme mode is open (Brief 25, decision 188): the real window is hidden and inert, so everything that acts on it is off, and so is Settings, so Appearance can't change under the sandbox. */
-const OFF_IN_THEME_MODE = ["new-chapter", "close-project", "flip-face", "toggle-lore", "backup-now", "settings", "archive", "rename", "typewriter-scrolling"];
+const OFF_IN_THEME_MODE = ["new-chapter", "close-project", "toggle-lore", "backup-now", "settings", "archive", "rename", "typewriter-scrolling"];
 
 /** Which of the app's own menu items apply now (Edit's Undo and Redo, Open and New Project, Quit are always on). */
 export function menuState(model: AppModel): Record<string, boolean> {
@@ -140,7 +140,7 @@ export function handleMenu(model: AppModel, id: string): boolean {
 			if (requireProject()) void model.toggleTypewriter().finally(() => resendMenuState());
 			return true;
 		case "flip-face":
-			if (requireProject()) model.flipFace();
+			if (requireProject() && !themeModeFlip()) model.flipFace(); // in the theme mode it flips the specimen, never the window under it
 			return true;
 		case "toggle-lore":
 			if (requireProject()) model.toggleLoreSlot();

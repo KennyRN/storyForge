@@ -59,6 +59,18 @@ export function claimWriting(view: EditorView): () => void {
 	};
 }
 
+/**
+ * Notes where the author was writing, for the theme mode: its library side's fields register themselves as they take focus. The returned function puts the
+ * real place back as it was.
+ */
+export function holdWriting(): () => void {
+	const held = last;
+	return () => {
+		last = held;
+		notify();
+	};
+}
+
 export function setWritingFallback(fn: () => EditorView | null): void {
 	fallback = fn;
 }

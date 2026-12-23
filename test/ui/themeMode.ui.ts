@@ -218,7 +218,7 @@ test.describe("the theme mode", () => {
 		expect(n / (n + c)).toBeLessThan(0.42);
 		await shot(page, "theme-mode-note");
 		await tree.getByRole("treeitem", { name: "Hereward", exact: true }).click();
-		await expect(note).toHaveCount(0);
+		await expect(note).toBeHidden();
 	});
 
 	test("Codex actions in the specimen do nothing: no notice, nothing created, the list unchanged", async ({ page }) => {

@@ -8,6 +8,8 @@ import { todayISOInEngland } from "../../../core/historyMath";
 import { getSeriesBooks } from "../../../core/series";
 import { readBookFrontmatter } from "../../../core/book";
 import { bookBackstagePath, libraryChapterPath } from "../../../core/paths";
+import { DEFAULT_PROJECT_SETTINGS } from "../../../app/settings";
+import { averagePace, bookOfChapter } from "../../../core/sessionFigures";
 import { heatScale, heatStep } from "../../screens/history/heatmap";
 import { chapterLengthBarState } from "../../overviews/bars";
 
@@ -41,7 +43,9 @@ describe("the theme mode's sample project", () => {
 		expect(stats.todayNet).toBe(240);
 		expect(stats.weekNet).toBeGreaterThan(240);
 		expect(stats.current).toBe(Object.values(stats.daily).reduce((n, d) => n + d.net, 0)); // the days account for every word
-		expect(readSessions(s.project).sessions.length).toBe(2);
+		const { sessions } = readSessions(s.project);
+		expect(sessions.map((r) => bookOfChapter(r.chapters[0].path))).toEqual([s.book, s.book]);
+		expect(averagePace(sessions, { minShownMinutes: DEFAULT_PROJECT_SETTINGS.sessionMinShownMinutes, editingWpm: DEFAULT_PROJECT_SETTINGS.sessionEditingWpm }).sessions).toBe(2); // the history shows a pace
 		const tree = getCodexView(s.project, "codex");
 		expect(JSON.stringify(tree)).toContain("Hereward");
 		expect(todayISOInEngland(now)).toBe("2026-12-18");

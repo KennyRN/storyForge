@@ -189,10 +189,10 @@ export async function buildSampleProject(now: Date = new Date()): Promise<Sample
 	const session = (id: string, day: string, hour: number, net: number): SessionRecord => ({
 		id,
 		start: `${day}T${String(hour).padStart(2, "0")}:00:00+00:00`,
-		end: `${day}T${String(hour + 1).padStart(2, "0")}:10:00+00:00`,
+		end: `${day}T${String(hour).padStart(2, "0")}:45:00+00:00`,
 		day,
 		net,
-		chapters: [{ path: libraryChapterPath(book, specimen), net }],
+		chapters: [{ path: `${book}/${specimen}`, net }],
 		unreliable: false,
 		recovered: false,
 	});
