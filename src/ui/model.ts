@@ -10,7 +10,7 @@ import type { MachineProjectState, StatsCount, ViewWidths } from "../app/setting
 import type { TypingEditorOptions } from "./editor/typingAids";
 import type { EditorLinks } from "./editor/codexLinks";
 import { collectCodexLinkEntries, linkWorldOf } from "../core/codexLinkSource";
-import { isCodexNoteArchived } from "../core/codex";
+import { codexNameClash, createCodexNote, isCodexNoteArchived } from "../core/codex";
 import { buildNameIndex, EMPTY_NAMES, type NameIndex } from "../core/typing/names";
 import { collectNameSources } from "../core/typing/nameSources";
 import { withEntry } from "../core/typing/lists";
@@ -462,6 +462,51 @@ export class AppModel {
 			await editors.open("lore", path);
 			this.touch("nav");
 		}
+	}
+
+	/** The placed chapters either side of the open one (the right-click menu's Previous and Next Chapter). Both are null in an unplaced chapter. */
+	chapterNeighbours(): { previous: string | null; next: string | null } {
+		const running = this.running;
+		const { book, chapter } = this.nav;
+		if (!running || !book || !chapter) return { previous: null, next: null };
+		const ordered = getBookChapters(running.opened.project, book).ordered;
+		const at = ordered.findIndex((e) => e.name === chapter);
+		if (at < 0) return { previous: null, next: null };
+		return { previous: ordered[at - 1]?.name ?? null, next: ordered[at + 1]?.name ?? null };
+	}
+
+	/** Previous Chapter lands at the previous chapter's end, Next Chapter at the next one's start (decision 179). The open chapter is saved by the usual route first. */
+	async goToNeighbour(which: "previous" | "next"): Promise<void> {
+		const book = this.nav.book;
+		const target = this.chapterNeighbours()[which];
+		if (!book || !target) return;
+		await this.openChapter(book, target);
+		this.editors?.placeCaret("centre", which === "previous" ? "end" : "start");
+	}
+
+	/** Whether any Codex note, archived or not, already has this name (case and accents ignored). */
+	codexNameTaken(name: string): boolean {
+		return !!this.running && codexNameClash(this.running.opened.project, "note", null, name);
+	}
+
+	/** Creates a Codex entry at the top level, with no type, by the existing route; returns its path, or null when it failed (a notice says why). */
+	async createCodexEntry(name: string): Promise<string | null> {
+		const running = this.running;
+		if (!running || running.readOnlyReason) return null;
+		const made = await this.guard(() => createCodexNote(running.opened.project, null, { filename: `${name.trim().replace(/\.md$/i, "")}.md` }), "create the Codex entry");
+		if (!made) return null;
+		this.touch("codex", "library");
+		return made.path;
+	}
+
+	/** Show in Codex Tab: the library side's Codex tab with the entry open (an archived one in the Archive tab). */
+	async showEntryInLibrary(path: string): Promise<void> {
+		const running = this.running;
+		const editors = this.editors;
+		if (!running || !editors) return;
+		const archived = isCodexNoteArchived(running.opened.project, path);
+		this.openLibraryTab(archived ? "archive" : "codex");
+		await editors.open(archived ? "archive" : "codex", path);
 	}
 
 	private canonical(path: string): string {

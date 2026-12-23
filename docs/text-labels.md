@@ -521,3 +521,7 @@ Notes on conventions used below:
 | src/view/IconAuditModal.ts | 4 |
 | src/main.ts | 3 |
 | **Total** | **283** |
+
+## The right-click menu (Brief 28)
+
+Paste, Select Paragraph, Select All, Find…, Typewriter Scrolling, Special Characters, Link to Codex Entry…, Previous Chapter, Next Chapter, New Chapter, Cut, Copy, Bold, Italic, New Codex Entry…, "42 words" (a quiet line), Open Codex Entry, Show in Codex Tab, Remove Link. The dialogs: "Link to Codex Entry" and "New Codex Entry" (Create and link).

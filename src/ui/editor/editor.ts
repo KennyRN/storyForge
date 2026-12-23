@@ -5,6 +5,7 @@ import { redoKeymap } from "./redoKeymap";
 import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
 import type { ProseSession } from "../../core/proseWriter";
 import type { EditOrigin } from "../../core/sessions";
+import { contextMenu, type EditorMenuHooks } from "./contextMenu";
 import { emphasisKeymap, prose } from "./dressingView";
 import { editMarks } from "./editMarks";
 import { codexLinks, type EditorLinks } from "./codexLinks";
@@ -71,7 +72,7 @@ export interface MountedEditor {
 /** Tells a watcher (the context panel's read-only copy of the chapter) that the document changed: the change, and the length it applies to. */
 export type TextUpdate = (changes: ChangeSet, lengthBefore: number) => void;
 
-export function mountSessionEditor(parent: HTMLElement, session: ProseSession, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate; spelling?: boolean; typewriter?: TypewriterLine | null } = {}): MountedEditor {
+export function mountSessionEditor(parent: HTMLElement, session: ProseSession, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate; spelling?: boolean; typewriter?: TypewriterLine | null; menu?: EditorMenuHooks } = {}): MountedEditor {
 	const spellingSlot = new Compartment();
 	const writer = options.typewriter === undefined ? null : typewriter(options.typewriter);
 	const view: EditorView = new EditorView({
@@ -85,6 +86,7 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
 			extensions: [
 				...common,
 				...(writer ? [writer.extension] : []),
+				...(options.menu ? [contextMenu(options.menu, () => options.covered?.() === true)] : []),
 				spellingSlot.of(spelling(options.spelling === true)),
 				// The typing aids (docs/typing-aids.md): they only react to the author's own typing, each change its own undo step.
 				...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : []),

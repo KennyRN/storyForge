@@ -105,3 +105,10 @@ export function insertWriting(text: string): boolean {
 	view.focus();
 	return true;
 }
+
+/** Puts `text` in at one editor's selection as typing with its own undo step (the right-click menu's special characters: the same route as the button). */
+export function insertInto(view: EditorView, text: string): void {
+	const { from, to } = view.state.selection.main;
+	view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: INSERTION_EVENT, annotations: isolateHistory.of("full"), scrollIntoView: true });
+	view.focus();
+}

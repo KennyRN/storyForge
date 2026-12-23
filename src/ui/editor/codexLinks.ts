@@ -45,7 +45,7 @@ let counter = 0;
 const QUERY = /\[\[([^\[\]\n]{0,60})$/;
 
 /** The link at the caret (the Link node holding `pos`), with its target text, if there is one. */
-function linkAt(state: EditorState, pos: number): { target: string; from: number; to: number } | null {
+export function linkAt(state: EditorState, pos: number): { target: string; from: number; to: number } | null {
 	for (let n: import("@lezer/common").SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1); n; n = n.parent) {
 		if (n.name === "Link") {
 			const url = n.getChild("URL");

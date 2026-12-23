@@ -251,3 +251,42 @@
 	border: 0;
 	pointer-events: none;
 }
+
+/* The right-click menu's extras (Brief 28): shortcuts, a tick, a submenu arrow, a quiet line and a gap with no line. */
+.sf-menu-item--rich {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+}
+.sf-menu-item--rich .sf-menu-label {
+	flex: 1;
+}
+.sf-menu-tick {
+	width: 1em;
+	flex: none;
+}
+.sf-menu-key {
+	flex: none;
+	margin-left: 18px;
+	color: var(--purpose-text-muted);
+}
+.sf-menu--rows .sf-menu-item--rich:hover .sf-menu-key,
+.sf-menu--rows .sf-menu-item--rich:focus-visible .sf-menu-key {
+	color: inherit;
+}
+.sf-menu-gap {
+	height: 8px;
+}
+.sf-menu-quiet {
+	padding: 5px 10px;
+	color: var(--purpose-text-muted);
+	cursor: default;
+}
+.sf-menu .sf-menu-item[aria-disabled="true"] {
+	opacity: 0.5;
+}
+.sf-menu--rows .sf-menu-item[aria-disabled="true"]:hover,
+.sf-menu--rows .sf-menu-item[aria-disabled="true"]:focus-visible {
+	background: transparent;
+	color: var(--purpose-text-muted);
+}
