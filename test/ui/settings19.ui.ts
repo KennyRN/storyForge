@@ -66,7 +66,7 @@ test("no 'default', 'this project' or settings-source text in any page of Settin
 	await openSettingsDialog(page);
 	const d = dialog(page);
 	await expect(d.locator(".sf-settings-subtabs").getByRole("tab")).toHaveText(["general", "sidebar widths"]);
-	for (const top of ["General", "Appearance", "Writing", "Sessions", "Backups"]) {
+	for (const top of ["General", "Writing", "Sessions", "Backups"]) {
 		await d.locator(".sf-settings-tabs").getByRole("tab", { name: top.toLowerCase(), exact: true }).click();
 		const subs = await d.locator(".sf-settings-subtabs").getByRole("tab").allInnerTexts();
 		for (const s of subs.length ? subs : [""]) {

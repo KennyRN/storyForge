@@ -60,16 +60,15 @@ test("changing a setting that was changed elsewhere says so, quietly, and keeps 
 	await openProject(page);
 	await openSettingsDialog(page);
 	const dialog = page.getByRole("dialog");
-	await dialog.getByRole("tab", { name: "appearance", exact: true }).click();
-	await dialog.getByRole("tab", { name: "data and overviews", exact: true }).click();
-	await outside(page, "---\nformat-version: 1\ndata-colour: blue\nstory-kind: standalone\n---\n");
-	await expect(dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "blue-an00", exact: true })).toBeChecked();
-	// Elsewhere again, before the window has heard (no batch emitted): the window still holds blue.
-	await page.evaluate((p) => window.__preview.touch(p, "---\nformat-version: 1\ndata-colour: purple\nstory-kind: series\n---\n"), SETTINGS);
-	await dialog.getByRole("radiogroup", { name: "bar colour", exact: true }).getByRole("radio", { name: "amber-tn01", exact: true }).click();
-	await expect(page.getByRole("status").filter({ hasText: "elsewhere" })).toContainText("Changed “Data colour” to yellow. It had been changed to purple elsewhere; that change is replaced.");
+	const numbering = dialog.getByLabel("Series numbering");
+	await outside(page, "---\nformat-version: 1\nseries-numbering-style: roman-upper\nstory-kind: standalone\n---\n");
+	await expect(numbering).toHaveValue("roman-upper");
+	// Elsewhere again, before the window has heard (no batch emitted): the window still holds roman-upper.
+	await page.evaluate((p) => window.__preview.touch(p, "---\nformat-version: 1\nseries-numbering-style: alpha-upper\nstory-kind: series\n---\n"), SETTINGS);
+	await numbering.selectOption("words-title");
+	await expect(page.getByRole("status").filter({ hasText: "elsewhere" })).toContainText("Changed “Series numbering” to words-title. It had been changed to alpha-upper elsewhere; that change is replaced.");
 	const disk = (await onDisk(page))!;
-	expect(disk).toContain("data-colour: yellow");
+	expect(disk).toContain("series-numbering-style: words-title");
 	expect(disk).toContain("story-kind: series"); // the other outside change is kept
 });
 

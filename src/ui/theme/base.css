@@ -656,20 +656,7 @@ input[aria-invalid="true"] {
 	gap: var(--space-2);
 	min-width: 0;
 }
-.sf-options-line {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-}
-.sf-options-spacer { width: 12em; flex: none; } /* Body bold follows the Interface font: its font column is empty, so its weight sits under Body's (Tweaks 3 §1.1) */
-.sf-options-tag {
-	min-width: 2.6em;
-}
 .sf-grid-preview {
-	min-width: 0;
-}
-.sf-options-line .sf-setting-control {
-	width: 12em;
 	min-width: 0;
 }
 .sf-size-cell {
@@ -699,37 +686,13 @@ input[aria-invalid="true"] {
 	}
 }
 /* A preview: the style in the colour and on the background it really has. */
-.sf-preview {
-	padding: 6px 10px;
-	border-radius: 6px;
-	min-width: 0;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	color: var(--purpose-text);
-	font-variant-ligatures: none;
-	font-synthesis: none;
-}
-.sf-preview--panel { background: var(--purpose-panel-bg); }
-.sf-preview--card { background: var(--purpose-editor-bg); }
-.sf-preview--raised { background: var(--purpose-raised-bg); }
-.sf-preview--small-heading { background: var(--purpose-panel-bg); color: var(--purpose-small-heading); }
-.sf-preview--hint { background: var(--purpose-panel-bg); color: var(--purpose-text-muted); }
 
-.sf-preview--library-header { background: var(--purpose-panel-bg); color: var(--purpose-library-header); letter-spacing: 0.04em; }
 .sf-grid-preview--tall { grid-row: span 2; align-self: start; }
-.sf-preview-row { padding: 5px 6px; border-radius: var(--radius); overflow: hidden; text-overflow: ellipsis; }
-.sf-preview-row--placed { font-family: var(--ts-placed-family); font-weight: var(--ts-placed-weight); font-size: var(--ts-placed-size); font-variation-settings: var(--ts-placed-var); color: var(--purpose-placed); }
-.sf-preview-row--placed.is-selected { background: var(--purpose-placed); color: var(--purpose-editor-bg); }
-.sf-preview-row--unplaced { font-family: var(--ts-unplaced-family); font-weight: var(--ts-unplaced-weight); font-size: var(--ts-unplaced-size); font-variation-settings: var(--ts-unplaced-var); color: var(--purpose-unplaced); }
-.sf-preview-row--unplaced.is-selected { background: var(--purpose-unplaced); color: var(--purpose-panel-bg); }
 /* A complete data bar: the rail, a partial bar in it and the chapter's name across both. */
 .sf-bar-demo { position: relative; height: 34px; }
 .sf-bar-demo-rail { position: absolute; inset: 0; border-radius: 4px; background: var(--purpose-data-frame); }
 .sf-bar-demo-fill { position: absolute; top: 4px; left: 4px; height: 26px; width: 55%; border-radius: 4px; background: var(--purpose-data-fill); }
 .sf-bar-demo-name { position: absolute; left: 14px; right: 14px; bottom: 8px; }
-.sf-preview-accent { color: var(--purpose-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sf-preview-codex { color: var(--purpose-codex); background: var(--purpose-editor-bg); border-radius: 10px; padding: 6px 10px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-style {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 15em;
@@ -794,61 +757,12 @@ input[aria-invalid="true"] {
 .sf-swatch.is-chosen {
 	border-color: var(--purpose-accent);
 }
-.sf-swatch--colour {
-	width: 24px;
-	height: 24px;
-	padding: 0;
-	border: 0;
-	border-radius: 6px;
-	background: transparent;
-}
-.sf-swatch--colour.is-chosen {
-	/* A ring, so the choice isn't shown by colour alone. */
-	outline: 2px solid var(--purpose-text);
-	outline-offset: 2px;
-}
-.sf-swatch--colour .sf-swatch-dot {
-	display: block;
-	width: 100%;
-	height: 100%;
-	border-radius: 6px;
-}
-.sf-swatches:has(.sf-swatch--colour) {
-	gap: 8px;
-	padding: 4px;
-}
 .sf-swatch:disabled {
 	opacity: 0.6; /* the ordinary disabled look: the text chips (A series, One standalone novel) keep it; colour swatches are crossed out instead (decision 159) */
 	cursor: default;
 }
-.sf-swatch--colour:disabled {
-	opacity: 1;
-}
 /* A colour swatch that can't be chosen (decision 159): not muted; a line in the surface's background colour crosses it from its top-right corner to its bottom-left. The swatches live on the dialog's raised surface. */
 .sf-swatch { position: relative; }
-.sf-swatch--colour:disabled::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	border-radius: inherit;
-	pointer-events: none;
-	background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--purpose-raised-bg) calc(50% - 1px), var(--purpose-raised-bg) calc(50% + 1px), transparent calc(50% + 1px));
-}
-.sf-swatch-dot {
-	width: 14px;
-	height: 14px;
-	border-radius: 50%;
-}
-.sf-swatch-dot--text { background: var(--purpose-codex-choice-text); }
-.sf-swatch-dot--steel { background: var(--purpose-steel-fill); }
-.sf-swatch-dot--data { background: var(--purpose-data-fill); }
-.sf-swatch-dot--yellow { background: var(--purpose-codex-choice-yellow); }
-.sf-swatch-dot--green { background: var(--purpose-codex-choice-green); }
-.sf-swatch-dot--aqua { background: var(--purpose-codex-choice-aqua); }
-.sf-swatch-dot--blue { background: var(--purpose-codex-choice-blue); }
-.sf-swatch-dot--purple { background: var(--purpose-codex-choice-purple); }
-.sf-swatch-dot--orange { background: var(--purpose-codex-choice-orange); }
-.sf-swatch-dot--grey { background: var(--purpose-codex-choice-grey); }
 .sf-setting-control {
 	width: auto;
 	min-width: 12em;
@@ -963,19 +877,7 @@ input[aria-invalid="true"] {
 .sf-sample-selected {
 	background: var(--purpose-selection);
 }
-.sf-swatch-dot--muted { background: var(--purpose-text-muted); }
-.sf-swatch-dot--rail-bg1 { background: var(--purpose-rail-choice-one); }
-.sf-swatch-dot--rail-bg2 { background: var(--purpose-rail-choice-two); }
-.sf-swatch-dot--rail-bg3 { background: var(--purpose-rail-choice-three); }
-.sf-swatch-dot--rail-bg4 { background: var(--purpose-rail-choice-four); }
-.sf-swatch-dot--sel-plum { background: var(--purpose-selection-choice-plum); }
-.sf-swatch-dot--sel-blue { background: var(--purpose-selection-choice-blue); }
-.sf-swatch-dot--sel-green { background: var(--purpose-selection-choice-green); }
-.sf-swatch-dot--sel-grey { background: var(--purpose-selection-choice-grey); }
 
-.sf-setting-row--colour {
-	grid-template-columns: 11em auto;
-}
 
 /* Settings ▸ General ▸ this computer: the three sets of side-panel widths (round five). */
 .sf-width-set {

@@ -2,16 +2,9 @@ import { NUMBERING_STYLE_OPTIONS, type NumberingStyle } from "../../core/numberi
 import { openWindowsNames } from "./summary";
 import { settingLabel } from "./settingNames";
 import type { AutomaticBackupFrequency } from "../../core/backup";
-import { APPEARANCE_BASE_PX, APPEARANCE_PARTS, APPEARANCE_SIZE_RANGE, APPEARANCE_SIZE_STEP, APPEARANCE_SIZE_STEP_SHIFT, CHAPTER_BAR_COLOURS, CODEX_COLOURS, DATA_COLOURS, EMPHASIS_COLOURS, LABEL_COLOURS, RAIL_COLOURS, SELECTION_COLOURS, SESSION_LIMITS, appearanceKey, typeKey, setSetting, type AppearancePart, type ChapterBarColour, type CodexColour, type DataColour, type EmphasisColour, type LabelColour, type RailColour, type SelectionColour, type ProjectSettings, type StoryKind } from "../../app/settings";
-import { FAMILY_INFO, FONT_FAMILIES, isFontFamily, nearestWeight, type FontFamily } from "../../core/fontFamilies";
-import { px, sampleStyle, styleLook } from "../appearance";
-import { BUILTIN_PALETTE } from "../../core/palette";
+import { SESSION_LIMITS, setSetting, type ProjectSettings, type StoryKind } from "../../app/settings";
 import { paletteIcon } from "../kit/paletteIcon";
 import { mountPaletteMaker, type PaletteMaker } from "./paletteMaker";
-import { getCodexView } from "../../core/codex";
-import { FOLLOW, styleOf, resolvedFont, type TypeStyle, type TypeStyleId } from "../../core/typeStyles";
-import { getBookChapters, numberedChapterTitle, readBookFrontmatter } from "../../core/book";
-import { numberedBookTitle, readSeriesFrontmatter } from "../../core/series";
 import { button } from "../kit/button";
 import { navIcon, type NavIconName } from "../kit/navIcons";
 import { bringForward, openDialog } from "../kit/dialog";
@@ -20,28 +13,14 @@ import { typingSection } from "./typingSettings";
 import { widthsSettings } from "./widthsSettings";
 import type { AppModel } from "../model";
 
-const DATA_COLOUR_NAMES: Record<DataColour, string> = { yellow: "amber-tn01", aqua: "flash-b01", blue: "blue-an00", orange: "flash-a01", purple: "flash-d01" };
-const CHAPTER_BAR_COLOUR_NAMES: Record<ChapterBarColour, string> = { steel: "blue-an00 (default)", data: "Same as the data bars", ...DATA_COLOUR_NAMES };
-const CODEX_COLOUR_NAMES: Record<CodexColour, string> = { text: "text-dk00", yellow: "amber-tn01", green: "amber-an00", aqua: "flash-b01", blue: "blue-an00", purple: "flash-d01", orange: "flash-a01", grey: "ambient-dk06" };
-const SELECTION_COLOUR_NAMES: Record<SelectionColour, string> = { plum: "flash-d02", blue: "blue-sh05", green: "amber-sh03", grey: "ambient-dk03" };
-const EMPHASIS_COLOUR_NAMES: Record<EmphasisColour, string> = { text: "text-dk00", ...DATA_COLOUR_NAMES };
-/** A swatch's tooltip while choosing: the Temper name and what it is for. Once chosen, only the swatch shows. */
-const paletteTitle = (name: string): string => { const c = BUILTIN_PALETTE.colours.find((x) => x.name === name.replace(" (default)", "")); return c?.description ? `${name}: ${c.description}` : name; };
-const PART_NAMES: Record<AppearancePart, string> = { codex: "codex list", novel: "novel title", series: "series name", chapter: "selected chapter" };
-const LABEL_COLOUR_NAMES: Record<LabelColour, string> = { text: "text-dk00", muted: "ambient-dk06", ...DATA_COLOUR_NAMES };
-const RAIL_COLOUR_NAMES: Record<RailColour, string> = { bg1: "ambient-dk01", bg2: "ambient-dk02", bg3: "ambient-dk03", bg4: "ambient-dk04" };
-const PART_SAMPLES: Record<AppearancePart, string> = { codex: "Cast · Jane Harbour · Ælfric", novel: "Book 1: The Harbour Wakes", series: "The Lantern Cycle", chapter: "Chapter 1: The Storm" };
-const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-const PAGES = ["General", "Appearance", "Palettes", "Writing", "Sessions", "Backups"] as const;
+const PAGES = ["General", "Palettes", "Writing", "Sessions", "Backups"] as const;
 type Page = (typeof PAGES)[number];
-/** General and Appearance are single entries with sub-pages across the top of their panes (round two; General's in round five: "this Mac" says those settings are kept on this Mac). */
-/** Appearance keeps the five swatches the theme's colour regions don't cover; colours and type live in the theme mode (decision 198). */
-const APPEARANCE_PAGES = ["data and overviews"] as const;
+/** General and Writing are single entries with sub-pages across the top of their panes. Every colour and text style lives in the theme mode (decisions 198 and 205): the keys the old Appearance page wrote are still read, and never rewritten. */
 const GENERAL_PAGES = ["general", "sidebar widths"] as const;
 const WRITING_PAGES = ["typing behaviours", "names", "shortcodes", "special characters"] as const;
-const SUB_PAGES: Partial<Record<Page, readonly string[]>> = { General: GENERAL_PAGES, Appearance: APPEARANCE_PAGES, Writing: WRITING_PAGES };
+const SUB_PAGES: Partial<Record<Page, readonly string[]>> = { General: GENERAL_PAGES, Writing: WRITING_PAGES };
 /** Each entry of the left-hand list has Kenny's icon (volcanicMole's Rounded Settings, Layout Dashboard, Keyboard and Clipboard Data, and the Back Up shield). */
-const SETTINGS_ICONS: Partial<Record<Page, NavIconName>> = { General: "settings", Appearance: "dashboard", Writing: "keyboard", Sessions: "clipboard", Backups: "backup" };
+const SETTINGS_ICONS: Partial<Record<Page, NavIconName>> = { General: "settings", Writing: "keyboard", Sessions: "clipboard", Backups: "backup" };
 /** Pages whose icon is drawn by something other than a nav icon: the palette maker's stand-in (decision 198). */
 const CUSTOM_ICON_PAGES: readonly Page[] = ["Palettes"];
 const FREQUENCIES: Record<AutomaticBackupFrequency, string> = { "every-open": "Every time the project opens", daily: "Once a day", weekly: "Once a week" };
@@ -60,8 +39,6 @@ export function openSettings(model: AppModel): void {
 	// Live: a settings file that can't be read, or is from a newer storyForge, switches the controls off while the dialog is open.
 	const isOff = (): boolean => !!running.readOnlyReason || settings.readOnly;
 	let off = isOff();
-	/** Why every control is off: the reason a swatch's tooltip gives (decision 159). */
-	const unavailableReason = (): string => running.readOnlyReason ?? "this project's settings can't be changed";
 	// One rule for every redraw (decisions 96 and 99, and the dialog's own writes): everything is rebuilt except the controls in use. A text
 	// box with focus and text not yet committed keeps its text, caret and focus; a control whose own change is still being saved isn't
 	// replaced under the person's hand. Once that change lands the control shows the stored value, like the rest.
@@ -92,77 +69,14 @@ export function openSettings(model: AppModel): void {
 		input.value = String(settings.values[key]);
 		input.disabled = off;
 		input.addEventListener("change", () => void change(key, toValue(input.value)));
-		return row(label, input, key);
+		return row(label, input);
 	};
 	const check = (key: "hideSeriesPane" | "automaticBackup" | "showSessionReadout" | "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typingSpecialCharactersButton" | "typewriterScrolling", label: string): HTMLElement => {
 		const input = el("input", { attrs: { type: "checkbox", "aria-label": settingLabel(label) } });
 		input.checked = settings.values[key];
 		input.disabled = off;
 		input.addEventListener("change", () => void change(key, input.checked));
-		return row(label, input, key);
-	};
-	/** Unnamed colour squares, one chosen (a radio group): the name is for the screen reader and the tooltip; the chosen one has a ring. */
-	const swatches = (key: "codexColour" | "dataColour" | "chapterBarColour" | "selectionColour" | "boldColour" | "italicColour" | "boldItalicColour" | "smallHeadingColour" | "libraryHeaderColour" | "placedColour" | "unplacedColour" | "dataLabelColour" | "dataValueColour" | "railColour", label: string, choices: readonly string[], names: Record<string, string>, dot: (choice: string) => string, unavailable?: (choice: string) => boolean): HTMLElement => {
-		const group = el("div", { class: "sf-swatches", attrs: { role: "radiogroup", "aria-label": label } });
-		for (const choice of choices) {
-			const chosen = settings.values[key] === choice;
-			const b = el("button", { class: `sf-swatch sf-swatch--colour${chosen ? " is-chosen" : ""}`, dataset: { choice }, attrs: { type: "button", role: "radio", "aria-checked": String(chosen), "aria-label": names[choice], title: paletteTitle(names[choice]) } }, el("span", { class: `sf-swatch-dot ${dot(choice)}` }));
-			b.disabled = off || !!unavailable?.(choice);
-			if (b.disabled) b.title = `${names[choice]}: unavailable, ${unavailable?.(choice) ? "the bar's own colour" : unavailableReason()}`; // a swatch that can't be chosen is crossed out, not muted (decision 159), and says why
-			b.addEventListener("click", () => void change(key, choice as never));
-			group.append(b);
-		}
-		return group;
-	};
-	/** One Appearance style (round five): a row of three columns, all aligned to its top: the name, the options (stacked: font and weight on one line, the size slider, the colour swatches) and the preview. */
-	const gridRow = (name: string, lines: (HTMLElement | null)[], preview: HTMLElement | null, omitPreview = false): HTMLElement[] => {
-		const options = el("div", { class: "sf-grid-options" }, ...lines.filter((l): l is HTMLElement => !!l));
-		const tail = omitPreview ? [] : [preview ? (preview.classList.add("sf-grid-preview"), preview) : el("div", { class: "sf-grid-preview" })]; // a row beside a shared preview leaves its cell out
-		return [el("div", { class: "sf-grid-name", text: settingLabel(name) }), options, ...tail];
-	};
-	const line = (...cells: (HTMLElement | null)[]): HTMLElement => el("div", { class: "sf-options-line" }, ...cells.filter((c): c is HTMLElement => !!c));
-	const dot = (c: string): string => `sf-swatch-dot--${c}`;
-	const codexColour = (): HTMLElement => swatches("codexColour", "codex colour", CODEX_COLOURS, CODEX_COLOUR_NAMES, dot);
-	const tagged = (tag: string, group: HTMLElement): HTMLElement => line(el("span", { class: "sf-muted sf-options-tag", text: tag }), group); // the bar has two swatch rows, so they are tagged
-	const barColour = (): HTMLElement => tagged("bar", swatches("dataColour", "bar colour", DATA_COLOURS, DATA_COLOUR_NAMES, dot));
-	const railColour = (): HTMLElement => tagged("rail", swatches("railColour", "rail colour", RAIL_COLOURS, RAIL_COLOUR_NAMES, (c) => `sf-swatch-dot--rail-${c}`));
-	const chapterBarColour = (): HTMLElement => swatches("chapterBarColour", "chapter length bar colour", CHAPTER_BAR_COLOURS, CHAPTER_BAR_COLOUR_NAMES, (c) => (c === "steel" ? "sf-swatch-dot--steel" : dot(c)));
-	const smallHeadingColour = (): HTMLElement => swatches("smallHeadingColour", "small heading colour", EMPHASIS_COLOURS, EMPHASIS_COLOUR_NAMES, dot);
-	const libraryHeaderColour = (): HTMLElement => swatches("libraryHeaderColour", "library header colour", EMPHASIS_COLOURS, EMPHASIS_COLOUR_NAMES, dot);
-	const placedColour = (): HTMLElement => swatches("placedColour", "placed colour", CODEX_COLOURS, CODEX_COLOUR_NAMES, dot);
-	const unplacedColour = (): HTMLElement => swatches("unplacedColour", "unplaced colour", CODEX_COLOURS, CODEX_COLOUR_NAMES, dot);
-	const labelDot = (c: string): string => (c === "muted" ? "sf-swatch-dot--muted" : dot(c));
-	const dataLabelColour = (): HTMLElement => swatches("dataLabelColour", "data label colour", LABEL_COLOURS, LABEL_COLOUR_NAMES, labelDot);
-	const dataValueColour = (): HTMLElement => swatches("dataValueColour", "data colour", LABEL_COLOURS, LABEL_COLOUR_NAMES, labelDot);
-	const swatchRow = (key: "selectionColour" | "boldColour" | "italicColour" | "boldItalicColour", label: string, choices: readonly string[], names: Record<string, string>, dot: (choice: string) => string): HTMLElement =>
-		el("div", { class: "sf-setting-row sf-setting-row--colour" }, el("span", { class: "sf-setting-label", text: settingLabel(label) }), swatches(key, settingLabel(label), choices, names, dot));
-	/** The text colours page: five rows with a sample line (the dressing's own classes, so a choice shows as it will in the editor) beside them. */
-	const textColours = (): HTMLElement[] => {
-		const sample = el(
-			"div",
-			{ class: "sf-text-sample", attrs: { role: "group", "aria-label": "Sample of the text colours" } },
-			"Plain, ",
-			el("span", { class: "sf-strong", text: "bold" }),
-			", ",
-			el("span", { class: "sf-em", text: "italic" }),
-			", ",
-			el("span", { class: "sf-strong sf-em", text: "bold italic" }),
-			", ",
-			" and ",
-			el("span", { class: "sf-sample-selected", text: "selected" }),
-			" text.",
-		);
-		return [
-			el("div", { class: "sf-style sf-style--colours" },
-				el("div", { class: "sf-style-controls" },
-					swatchRow("selectionColour", "Selection colour", SELECTION_COLOURS, SELECTION_COLOUR_NAMES, (c) => `sf-swatch-dot--sel-${c}`),
-					swatchRow("boldColour", "Bold colour", EMPHASIS_COLOURS, EMPHASIS_COLOUR_NAMES, (c) => `sf-swatch-dot--${c}`),
-					swatchRow("italicColour", "Italic colour", EMPHASIS_COLOURS, EMPHASIS_COLOUR_NAMES, (c) => `sf-swatch-dot--${c}`),
-					swatchRow("boldItalicColour", "Bold italic colour", EMPHASIS_COLOURS, EMPHASIS_COLOUR_NAMES, (c) => `sf-swatch-dot--${c}`),
-				),
-				sample,
-			),
-		];
+		return row(label, input);
 	};
 	/** A whole-number field. Committed when it loses focus or Return is pressed; a value outside the range is put back. Blank means off, where `nullable`. */
 	const number = (key: "sessionIdleMinutes" | "sessionMinShownMinutes" | "sessionEditingWpm", label: string, [lo, hi]: readonly [number, number], nullable = false): HTMLElement => {
@@ -177,227 +91,13 @@ export function openSettings(model: AppModel): void {
 			if (!ok) return (committed.set(input, input.value), void redraw()); // refused: the box is put back, not kept as typed
 			void change(key, next as never);
 		});
-		return row(label, input, key);
+		return row(label, input);
 	};
-	const row = (label: string, control: HTMLElement, key: keyof ProjectSettings): HTMLElement => el("label", { class: "sf-setting-row" }, el("span", { class: "sf-setting-label", text: settingLabel(label) }), control);
-
-	/**
-	 * A size slider (round two): a drag previews live (the value beside it, the sample and the page) and the size is saved once, on release;
-	 * the arrow keys step by `step` and, where `shiftStep` is given, Shift steps by that. Out-of-range figures can't be entered.
-	 */
-	const sizeSlider = (o: { label: string; lo: number; hi: number; step: number; shiftStep?: number; now: number; text: (v: number) => string; commit: (v: number) => void; preview: (v: number) => void }): [HTMLInputElement, HTMLElement] => {
-		const slider = el("input", { class: "sf-slider sf-setting-control", attrs: { type: "range", min: String(o.lo), max: String(o.hi), step: String(o.step), "aria-label": o.label, "aria-valuetext": o.text(o.now) } });
-		const value = el("span", { class: "sf-muted sf-setting-source", text: o.text(o.now) });
-		slider.value = String(o.now);
-		slider.disabled = off;
-		const read = (): number => Math.round(Number(slider.value) * 1000) / 1000;
-		slider.addEventListener("input", () => {
-			value.textContent = o.text(read());
-			slider.setAttribute("aria-valuetext", o.text(read()));
-			o.preview(read());
-		});
-		slider.addEventListener("change", () => {
-			if (read() !== o.now) o.commit(read());
-		});
-		if (o.shiftStep) {
-			const shiftStep = o.shiftStep;
-			slider.addEventListener("keydown", (e) => {
-				const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-				if (!e.shiftKey || !dir) return;
-				e.preventDefault();
-				slider.value = String(Math.min(o.hi, Math.max(o.lo, Math.round((read() + dir * shiftStep) * 1000) / 1000)));
-				slider.dispatchEvent(new Event("input", { bubbles: true }));
-				slider.dispatchEvent(new Event("change", { bubbles: true }));
-			});
-		}
-		return [slider, value];
-	};
-	/** The names the previews use: the open project's own where there are any. */
-	const names = (): { series: string; novel: string; chapter: string } => {
-		const book = model.nav.book;
-		const chapter = model.nav.chapter;
-		const safe = <T,>(f: () => T, fallback: T): T => { try { return f(); } catch { return fallback; } };
-		return {
-			series: safe(() => readSeriesFrontmatter(project).seriesTitle, "The Lantern Cycle"),
-			novel: safe(() => (book ? numberedBookTitle(project, book, undefined, settings.values.seriesNumberingStyle) : "Book 1"), "Book 1"),
-			chapter: safe(() => (book && chapter ? numberedChapterTitle(project, book, chapter, settings.values.chapterNumberingStyle) : "Chapter 1"), "Chapter 1"),
-		};
-	};
-	/** The first few entries of the project's Codex, in the list's own order; examples only for an empty Codex. */
-	const codexNames = (): string[] => {
-		try {
-			const real = (getCodexView(project, "codex")?.children ?? []).map((c) => c.name).slice(0, 4);
-			if (real.length) return real;
-		} catch { /* an unreadable Codex: the examples */ }
-		return ["Cast", "Jane Harbour", "Ælfric"];
-	};
-	/** A preview: the style drawn in the colour and on the background it really has, in text of the kind it is used for. */
-	const preview = (name: string, text: string, where: string, font: string, inner?: HTMLElement): HTMLElement => {
-		const box = el("div", { class: `sf-preview sf-preview--${where}`, attrs: { role: "img", "aria-label": `Sample of the ${name.toLowerCase()} style` } }, inner ?? text);
-		box.setAttribute("style", font);
-		return box;
-	};
-	const fontOf = (look: { family: string; weight: number; size: string; variation: string }): string => `font-family: ${look.family}; font-weight: ${look.weight}; font-size: ${look.size}; font-variation-settings: ${look.variation};`;
-	const previewText = (style: TypeStyle): { text: string; where: string } => {
-		const n = names();
-		switch (style.id) {
-			case "body": return { text: "Back Up Now · Open Project… · Hide the series pane", where: "panel" };
-			case "bodyBold": return { text: n.series, where: "panel" };
-			case "smallHeading": return { text: "storytelling · placed", where: "small-heading" };
-			case "hint": return { text: "Between 0.75 and 2 rem", where: "hint" };
-			case "heading": return { text: "Settings", where: "raised" };
-			case "title": return { text: "Series overview", where: "panel" };
-			case "libraryHeader": return { text: "Placed Chapters · Unplaced Chapters", where: "library-header" };
-			default: return { text: style.sample, where: "card" };
-		}
-	};
-	/** The chapters the list previews show: the open novel's own, else examples. */
-	const chapterNames = (placed: boolean): string[] => {
-		try {
-			const book = model.nav.book;
-			if (book) {
-				const { ordered, unplaced } = getBookChapters(project, book);
-				const list = (placed ? ordered : unplaced).slice(0, 3).map((c) => numberedChapterTitle(project, book, c.name, settings.values.chapterNumberingStyle));
-				if (list.length) return list;
-			}
-		} catch { /* the examples */ }
-		return placed ? ["Chapter 1: The Storm", "Chapter 2: The Harbour Wakes"] : ["Chapter 9: The Return", "Chapter 10: Loose ends"];
-	};
-	/** The styles whose preview is built from the app's own classes, so a drag of their slider shows on it at once. */
-	const customPreview = (style: TypeStyle): HTMLElement | null => {
-		const frame = (name: string, where: string, ...kids: HTMLElement[]): HTMLElement => el("div", { class: `sf-preview sf-preview--${where}`, attrs: { role: "img", "aria-label": `Sample of the ${name} style` } }, ...kids);
-		if (style.id === "placed" || style.id === "unplaced") {
-			const rows = chapterNames(style.id === "placed").slice(0, 2).map((t, i) => el("div", { class: `sf-preview-row sf-preview-row--${style.id}${i === 1 ? " is-selected" : ""}`, text: t }));
-			return frame(style.name, style.id === "placed" ? "card" : "panel", ...rows);
-		}
-		if (style.id === "barName") {
-			const demo = el("div", { class: "sf-bar-demo" }, el("div", { class: "sf-bar-demo-rail" }), el("div", { class: "sf-bar-demo-fill" }), el("span", { class: "sf-bar-name-text sf-bar-demo-name", text: names().chapter }));
-			return frame(style.name, "panel", demo);
-		}
-		return null;
-	};
-	/** The data label and the data share one preview: "Default PoV: Jane Harbour", with the project's own value where there is one. */
-	const dataPreview = (): HTMLElement => {
-		let value = "Jane Harbour";
-		try { const book = model.nav.book; const fm = book ? readBookFrontmatter(project, book) : null; if (fm?.defaultPovPath) value = fm.defaultPovName ?? value; } catch { /* the example */ }
-		return el("div", { class: "sf-preview sf-preview--panel sf-grid-preview--tall", attrs: { role: "img", "aria-label": "Sample of the data label and data styles" } }, el("span", { class: "sf-data-label", text: "Default PoV: " }), el("span", { class: "sf-data-value", text: value }));
-	};
-	/** Which family a style's weights come from: its own, and for Body bold Body's. */
-	const familyOf = (style: TypeStyle): FontFamily => styleLook(style, settings.values).name;
-	/** One type style as grid cells: its name, font (or the base font), weight, size and a preview. A style without one of them leaves that cell empty. */
-	const typeStyle = (style: TypeStyle, shared?: { preview?: HTMLElement; omit?: boolean; extra?: HTMLElement[] }): HTMLElement[] => {
-		const name = style.name;
-		const baseName = style.base === "interface" ? "Interface font" : "Writing font";
-		const fontKey = typeKey(style.id as never, "Font");
-		const weightKey = typeKey(style.id as never, "Weight");
-		const sizeKey = typeKey(style.id as never, "Size");
-		const followsBody = style.id === "bodyBold"; // only a weight of its own: Body's font and size
-		const base = style.base === "interface" ? settings.values.typeInterfaceFont : settings.values.typeWritingFont;
-		const fontNow = settings.values[fontKey] as FontFamily | typeof FOLLOW;
-		const family = familyOf(style);
-		const { text, where } = previewText(style);
-		const look = styleLook(style, settings.values);
-		const sampleEl = shared?.preview ?? customPreview(style) ?? preview(name, text, where, fontOf(look));
-
-		let fontCell: HTMLElement | null = null;
-		if (!followsBody) {
-			const fontSelect = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${name} font` } }, el("option", { text: settingLabel(baseName), attrs: { value: FOLLOW } }), ...FONT_FAMILIES.map((f) => el("option", { text: f, attrs: { value: f } })));
-			fontSelect.value = fontNow;
-			fontSelect.disabled = off;
-			fontSelect.addEventListener("change", () => {
-				const picked = fontSelect.value as FontFamily | typeof FOLLOW;
-				const chosen = resolvedFont(picked, style.base === "interface" ? settings.values.typeInterfaceFont : settings.values.typeWritingFont);
-				void (async () => {
-					await change(fontKey, picked as never);
-					const kept = settings.values[weightKey] as number;
-					if (nearestWeight(chosen, kept) !== kept) await change(weightKey, nearestWeight(chosen, kept) as never);
-				})();
-			});
-			fontCell = fontSelect;
-		}
-		let weightCell: HTMLElement | null = null;
-		let sizeCell: HTMLElement | null = null;
-		if (!style.fixed) {
-			const weightSelect = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${name} weight` } }, ...FAMILY_INFO[family].weights.map((w) => el("option", { text: settingLabel(`${WEIGHT_NAMES[w] ?? w} (${w})`), attrs: { value: String(w) } })));
-			weightSelect.value = String(nearestWeight(family, settings.values[weightKey] as number));
-			weightSelect.disabled = off;
-			weightSelect.addEventListener("change", () => void change(weightKey, Number(weightSelect.value) as never));
-			weightCell = weightSelect;
-			if (!followsBody) {
-				const [lo, hi] = style.range;
-				const [slider, hint] = sizeSlider({
-					label: `${name} size (px)`, lo, hi, step: 1, now: settings.values[sizeKey] as number, text: (v) => `${v} px`,
-					commit: (next) => void change(sizeKey, next as never),
-					preview: (v) => { if (!shared && !["placed", "unplaced", "barName", "dataLabel", "data"].includes(style.id)) sampleEl.style.fontSize = `${v}px`; document.documentElement.style.setProperty(`--ts-${style.id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-size`, `${v}px`); },
-				});
-				sizeCell = el("div", { class: "sf-size-cell" }, slider); void hint;
-			}
-		}
-		return gridRow(name, [line(fontCell ?? (followsBody ? el("div", { class: "sf-options-spacer", attrs: { "aria-hidden": "true" } }) : null), weightCell), sizeCell, ...(shared?.extra ?? [])], sampleEl, shared?.omit);
-	};
-	/** A size in rem, with its pixel equivalent against the one named base. */
-	const remText = (rem: number): string => `${+rem.toFixed(4)} rem (${+(rem * APPEARANCE_BASE_PX).toFixed(1)} px)`;
-	/** One of the Navigator's parts (now "storytelling mode"), on the same grid; its size is in rem. */
-	const appearancePart = (part: AppearancePart, extra: HTMLElement[] = []): HTMLElement[] => {
-		const name = PART_NAMES[part];
-		const [lo, hi] = APPEARANCE_SIZE_RANGE[part];
-		const fontNow = settings.values[appearanceKey(part, "Font")];
-		const font = resolvedFont(fontNow, settings.values.typeInterfaceFont);
-		const weightNow = settings.values[appearanceKey(part, "Weight")] as number;
-		const sizeNow = settings.values[appearanceKey(part, "Size")] as number;
-		const fontKey = appearanceKey(part, "Font");
-
-		const fontSelect = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${name} font` } }, el("option", { text: settingLabel("Interface font"), attrs: { value: FOLLOW } }), ...FONT_FAMILIES.map((f) => el("option", { text: f, attrs: { value: f } })));
-		fontSelect.value = fontNow;
-		fontSelect.disabled = off;
-		fontSelect.addEventListener("change", () => {
-			const picked = fontSelect.value as FontFamily | typeof FOLLOW;
-			const chosen = resolvedFont(picked, settings.values.typeInterfaceFont);
-			void (async () => {
-				await change(fontKey, picked as never);
-				// The weight goes with the author to the new font where it has it, else the nearest it does have.
-				const weightKey = appearanceKey(part, "Weight");
-				const kept = settings.values[weightKey] as number; // read now, not when the page was drawn: a weight just chosen may have landed since
-				if (nearestWeight(chosen, kept) !== kept) await change(weightKey, nearestWeight(chosen, kept) as never);
-			})();
-		});
-		const weightSelect = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${name} weight` } }, ...FAMILY_INFO[font].weights.map((w) => el("option", { text: settingLabel(`${WEIGHT_NAMES[w] ?? w} (${w})`), attrs: { value: String(w) } })));
-		weightSelect.value = String(nearestWeight(font, weightNow));
-		weightSelect.disabled = off;
-		weightSelect.addEventListener("change", () => void change(appearanceKey(part, "Weight"), Number(weightSelect.value) as never));
-
-		const n = names();
-		const text = part === "series" ? n.series : part === "novel" ? n.novel : part === "chapter" ? n.chapter : "";
-		const sampleEl = el("div", { class: "sf-preview sf-preview--panel" });
-		const inner = el("div", { class: part === "codex" ? "sf-preview-codex" : "sf-preview-accent", text });
-		if (part === "codex") for (const entry of codexNames()) inner.append(el("div", { class: "sf-preview-codex-row", text: entry }));
-		inner.setAttribute("style", sampleStyle(part, settings.values));
-		sampleEl.append(inner);
-		sampleEl.setAttribute("role", "img");
-		sampleEl.setAttribute("aria-label", `Sample of the ${name.toLowerCase()}`);
-		const [sizeSliderEl] = sizeSlider({
-			label: `${name} size (rem)`, lo, hi, step: APPEARANCE_SIZE_STEP, shiftStep: APPEARANCE_SIZE_STEP_SHIFT, now: sizeNow, text: remText,
-			commit: (next) => void change(appearanceKey(part, "Size"), next as never),
-			preview: (v) => { inner.style.fontSize = px(v); document.documentElement.style.setProperty(`--ap-${part}-size`, px(v)); },
-		});
-		const rows = gridRow(name, [line(fontSelect, weightSelect), el("div", { class: "sf-size-cell" }, sizeSliderEl), ...extra], sampleEl);
-		return rows;
-	};
-	/** One of the two base fonts (Brief 18): the Interface font or the Writing font, which every style that names none of its own follows. */
-	const baseFont = (which: "Interface" | "Writing"): HTMLElement[] => {
-		const key = which === "Interface" ? "typeInterfaceFont" : "typeWritingFont";
-		const select = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${which.toLowerCase()} font` } }, ...FONT_FAMILIES.map((f) => el("option", { text: f, attrs: { value: f } })));
-		select.value = settings.values[key];
-		select.disabled = off;
-		select.addEventListener("change", () => void change(key, select.value as never));
-		return gridRow(`${which.toLowerCase()} font`, [line(select)], el("div", { class: "sf-muted sf-grid-hint", text: which === "Interface" ? "Every part of the app's own text that has no font of its own below." : "The chapter and note editors, the fields and the reading text." }));
-	};
-	const grid = (...groups: HTMLElement[][]): HTMLElement[] => [el("div", { class: "sf-grid" }, ...groups.flat())];
-	const styles = (...ids: TypeStyleId[]): HTMLElement[][] => ids.map((id) => typeStyle(styleOf(id)));
+	const row = (label: string, control: HTMLElement): HTMLElement => el("label", { class: "sf-setting-row" }, el("span", { class: "sf-setting-label", text: settingLabel(label) }), control);
 
 	let page: Page = "General";
 	let maker: PaletteMaker | null = null; // the Palettes page's one maker, kept for the dialog's life
-	let subPage: string = GENERAL_PAGES[0]; // the sub-page of the page shown (General or Appearance); the first when a page is chosen
+	let subPage: string = GENERAL_PAGES[0]; // the sub-page of the page shown (General or Writing); the first when a page is chosen
 	const body = el("div", { class: "sf-settings" });
 	// Which control an event came from, for the synchronous part of its handler (change() reads it): a change, a click or Return in a box.
 	for (const type of ["change", "click", "keydown"]) {
@@ -449,7 +149,7 @@ export function openSettings(model: AppModel): void {
 			return el("div", { class: "sf-setting-row" }, el("span", { class: "sf-setting-label", text: settingLabel("This story is") }), group);
 		};
 		const windowsNamesRow = (): HTMLElement => el("div", { class: "sf-setting-row" }, el("span", { class: "sf-setting-label", text: settingLabel("Names Windows can't use") }), button({ label: "Show…", kind: "quiet", onClick: () => openWindowsNames(model) }));
-		const pick = (m: Record<string, HTMLElement[]>): HTMLElement[] => m[subPage] ?? []; // the sub-page of General or Appearance
+		const pick = (m: Record<string, HTMLElement[]>): HTMLElement[] => m[subPage] ?? []; // the sub-page of General or Writing
 		const paletteMakerPage = (): HTMLElement => {
 		// One maker for the dialog's life: a redraw puts the same element back, so rows being edited are never lost.
 		maker ??= mountPaletteMaker({ lib: () => model.themeLib, notify: (n) => model.notices.notify(n), writeBlocked: () => (running.readOnlyReason ?? (settings.readOnly || settings.frozen ? "settings can’t be changed" : null)) });
@@ -469,20 +169,6 @@ export function openSettings(model: AppModel): void {
 					]),
 				],
 				"sidebar widths": [section("Sidebar widths", [widthsSettings(model)])],
-			}),
-			Appearance: pick({
-				"data and overviews": [
-					section("Data and overviews", [
-						el("p", { class: "sf-muted", text: "Colours and type are chosen in the theme mode (View ▸ Theme Mode). These are the colours it doesn’t cover." }),
-						...([
-							["Bar colour", barColour()],
-							["Rail colour", railColour()],
-							["Chapter length bar colour", chapterBarColour()],
-							["Placed colour", placedColour()],
-							["Unplaced colour", unplacedColour()],
-						] as const).map(([label, control]) => el("div", { class: "sf-setting-row sf-setting-row--colour" }, el("span", { class: "sf-setting-label", text: settingLabel(label) }), control)),
-					]),
-				],
 			}),
 			Palettes: [paletteMakerPage()],
 			Writing: pick(Object.fromEntries(Object.entries(typingSection({ settings: settings.values, off, change, check, select, notify: (text) => model.notices.notify({ kind: "warning", text }) })).map(([k, v]) => [k, [section("Typing", v)]]))),

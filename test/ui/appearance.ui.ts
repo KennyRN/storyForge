@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { flipFace, openPreview, openSettingsDialog } from "./helpers";
 
-// Brief 13, commit 4: the settings sections and the Appearance page (decisions 79 to 83).
+// Brief 13, commit 4: the settings sections.
 
 async function openProject(page: Page): Promise<void> {
 	await openPreview(page);
@@ -9,23 +9,20 @@ async function openProject(page: Page): Promise<void> {
 	await page.waitForFunction(() => !!window.__app?.editors);
 }
 const dialog = (page: Page) => page.getByRole("dialog");
-async function openSettings(page: Page, section?: string, sub = section === "Appearance" ? "storytelling mode" : ""): Promise<void> {
+async function openSettings(page: Page, section?: string, sub = ""): Promise<void> {
 	await openSettingsDialog(page);
 	await expect(dialog(page)).toBeVisible();
 	if (section) await dialog(page).locator(".sf-settings-tabs").getByRole("tab", { name: section.toLowerCase(), exact: true }).click();
-	if (sub) await dialog(page).locator(".sf-settings-subtabs").getByRole("tab", { name: sub, exact: true }).click(); // the sub-pages of Appearance (round two) and General (round five)
+	if (sub) await dialog(page).locator(".sf-settings-subtabs").getByRole("tab", { name: sub, exact: true }).click(); // the sub-pages of General
 }
 const projectMd = (page: Page) => page.evaluate(() => window.__preview.read("_backstage/storyforge/project.md").catch(() => ""));
-const style = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => { const s = getComputedStyle(e); return { family: s.fontFamily, weight: s.fontWeight, size: s.fontSize, variation: s.fontVariationSettings }; });
-const font = (page: Page, part: string) => dialog(page).getByLabel(`${part.toLowerCase()} font`);
-const size = (page: Page, part: string) => dialog(page).getByLabel(`${part.toLowerCase()} size (rem)`);
 
 test.describe("settings sections", () => {
 	test("a list of sections down the side, one page at a time, and opening settings writes nothing", async ({ page }) => {
 		await openProject(page);
 		await openSettings(page);
 		const tabs = dialog(page).locator(".sf-settings-tabs").getByRole("tab");
-		expect(await tabs.allInnerTexts()).toEqual(["general", "appearance", "palettes", "writing", "sessions", "backups"]);
+		expect(await tabs.allInnerTexts()).toEqual(["general", "palettes", "writing", "sessions", "backups"]);
 		expect(await dialog(page).locator(".sf-settings-subtabs").getByRole("tab").allInnerTexts()).toEqual(["general", "sidebar widths"]); // General is one entry with three sub-pages
 		await expect(dialog(page).locator(".sf-settings-tabs").getByRole("tab", { name: "general", exact: true })).toHaveAttribute("aria-selected", "true");
 		await expect(dialog(page).getByRole("tabpanel")).toHaveCount(1);
@@ -33,8 +30,9 @@ test.describe("settings sections", () => {
 		await expect(dialog(page).getByLabel("Series numbering")).toBeVisible(); // general and story are one sub-page (Brief 19)
 		await dialog(page).locator(".sf-settings-tabs").getByRole("tab", { name: "general", exact: true }).focus();
 		await page.keyboard.press("ArrowDown");
-		await expect(dialog(page).getByRole("tab", { name: "Appearance" })).toHaveAttribute("aria-selected", "true");
-		await expect(dialog(page).getByRole("tab", { name: "Appearance" })).toBeFocused();
+		await expect(dialog(page).getByRole("tab", { name: "palettes", exact: true })).toHaveAttribute("aria-selected", "true");
+		await expect(dialog(page).getByRole("tab", { name: "palettes", exact: true })).toBeFocused();
+		await expect(dialog(page).getByText("appearance", { exact: true })).toHaveCount(0); // every colour and text style is in the theme mode (decision 205)
 		expect(await projectMd(page)).toBe("");
 	});
 
@@ -54,8 +52,6 @@ test.describe("settings sections", () => {
 });
 
 test.describe("the data colour (Brief 15)", () => {
-	const group = (page: Page) => dialog(page).getByRole("radiogroup", { name: "bar colour" });
-
 	test("bg_dim on each of the five colours is 4.5:1 or more, and on the frame's grey0 3:1 or more, by measurement; the heatmap keeps blue", async ({ page }) => {
 		await openProject(page);
 		const lum = (c: string): number => {
@@ -80,7 +76,4 @@ test.describe("the data colour (Brief 15)", () => {
 			expect(c.heat, `${name}: the heatmap does not follow`).toBe(colours.aqua.fill);
 		}
 	});
-});
-
-test.describe("Appearance", () => {
 });

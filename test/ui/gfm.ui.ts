@@ -516,17 +516,4 @@ test.describe("the chapter length bar (decision 160)", () => {
 		}
 		expect(await onDisk(page, SETTINGS)).toContain("chapter-bar-colour: grey"); // and is never rewritten
 	});
-
-	test("Settings ▸ Appearance ▸ data and overviews has the chapter length bar's swatches, the data colour's five and 'same as the data bars'", async ({ page }) => {
-		await openWith(page, 100);
-		await openSettingsDialog(page);
-		await page.getByRole("dialog").getByRole("tab", { name: "appearance", exact: true }).click();
-		await page.getByRole("dialog").getByRole("tab", { name: "data and overviews", exact: true }).click();
-		const group = page.getByRole("radiogroup", { name: "chapter length bar colour" });
-		await expect(group.getByRole("radio")).toHaveCount(7);
-		await expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName("blue-an00 (default)");
-		await group.getByRole("radio", { name: "flash-d01" }).click();
-		await expect.poll(() => page.evaluate((p) => window.__preview.read(p).catch(() => ""), SETTINGS)).toContain("chapter-bar-colour: purple");
-		await expect(group.getByRole("radio", { checked: true })).toHaveAccessibleName("flash-d01");
-	});
 });

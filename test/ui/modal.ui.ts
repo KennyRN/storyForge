@@ -40,7 +40,7 @@ test.describe("modal dialogs", () => {
 
 	test("after clicking each tab with the mouse, focus is inside the dialog and Escape closes it", async ({ page }) => {
 		await openProject(page);
-		for (const name of ["general", "sidebar widths", "appearance", "writing", "sessions", "backups"]) {
+		for (const name of ["general", "sidebar widths", "palettes", "writing", "sessions", "backups"]) {
 			await openSettingsDialog(page);
 			const where = name === "sidebar widths" ? ".sf-settings-subtabs" : ".sf-settings-tabs";
 			await dialogs(page).locator(where).getByRole("tab", { name, exact: true }).click();
