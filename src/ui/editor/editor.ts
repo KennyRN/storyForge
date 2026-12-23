@@ -38,11 +38,17 @@ const common = [
 	history(),
 	drawSelection(),
 	EditorView.lineWrapping,
-	EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "off", autocapitalize: "off", "aria-label": "Text" }),
+	EditorView.contentAttributes.of({ autocorrect: "off", autocapitalize: "off", "aria-label": "Text" }),
 	search({ top: true }),
 	prose(),
 	keymap.of([...emphasisKeymap, ...searchKeymap, ...redoKeymap, ...historyKeymap, ...defaultKeymap]),
 ];
+
+/**
+ * The webview's own spelling and grammar marks, on or off for one editor. The attribute is on the whole editor as well as its text, so the find
+ * and replace boxes follow it too. An editor that doesn't ask (the theme mode's specimen, a read-only view) has them off.
+ */
+const spelling = (on: boolean) => [EditorView.contentAttributes.of({ spellcheck: String(on) }), EditorView.editorAttributes.of({ spellcheck: String(on) })];
 
 export interface MountedEditor {
 	view: EditorView;
@@ -57,7 +63,7 @@ export interface MountedEditor {
 /** Tells a watcher (the context panel's read-only copy of the chapter) that the document changed: the change, and the length it applies to. */
 export type TextUpdate = (changes: ChangeSet, lengthBefore: number) => void;
 
-export function mountSessionEditor(parent: HTMLElement, session: ProseSession, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate } = {}): MountedEditor {
+export function mountSessionEditor(parent: HTMLElement, session: ProseSession, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate; spelling?: boolean } = {}): MountedEditor {
 	const view: EditorView = new EditorView({
 		parent,
 		dispatchTransactions: (trs: readonly Transaction[]) => {
@@ -68,6 +74,7 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
 			doc: session.body,
 			extensions: [
 				...common,
+				spelling(options.spelling === true),
 				// The typing aids (docs/typing-aids.md): they only react to the author's own typing, each change its own undo step.
 				...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : []),
 				// While an overview covers this editor it refuses every change that isn't a reload from disk, whatever its
@@ -109,7 +116,7 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
 export function mountSpecimenEditor(parent: HTMLElement, body: string, options: { typing?: () => TypingEditorOptions; links?: EditorLinks } = {}): MountedEditor {
 	const view = new EditorView({
 		parent,
-		state: EditorState.create({ doc: body, extensions: [...common, ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : [])] }),
+		state: EditorState.create({ doc: body, extensions: [...common, spelling(false), ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : [])] }),
 	});
 	return { view, destroy: () => view.destroy() };
 }
@@ -118,7 +125,7 @@ export function mountSpecimenEditor(parent: HTMLElement, body: string, options: 
 export function mountReadOnlyEditor(parent: HTMLElement, body: string, options: { onUpdate?: TextUpdate } = {}): MountedEditor {
 	const view = new EditorView({
 		parent,
-		state: EditorState.create({ doc: body, extensions: [...common, EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.updateListener.of((u) => u.docChanged && options.onUpdate?.(u.changes, u.startState.doc.length))] }),
+		state: EditorState.create({ doc: body, extensions: [...common, spelling(false), EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.updateListener.of((u) => u.docChanged && options.onUpdate?.(u.changes, u.startState.doc.length))] }),
 	});
 	return { view, destroy: () => view.destroy() };
 }

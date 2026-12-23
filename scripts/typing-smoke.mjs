@@ -12,7 +12,7 @@
 // It drives the window with System Events: the terminal needs Accessibility permission and the screen must be
 // unlocked. Usage: npm run test:typing [-- path/to/storyForge.app] [--shot path/to/window.png]
 //   --aid-shots <prefix> saves two pictures of a plot note, <prefix>-name.png (a corrected name) and <prefix>-popup.png (an open shortcode popup).
-//   --shot saves a picture of the app's window after typing a misspelled sentence, to look at the red underlines
+//   --shot saves a picture of the app's window after typing a misspelled sentence, to see that the chapter has no red underlines (spelling is off on the storytelling side)
 //   (they can't be detected through accessibility).
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
