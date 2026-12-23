@@ -1,0 +1,8 @@
+/**
+ * The sample novel's cover (Brief 27 §3): a simple drawing made for the specimen, a tower on an isle in the fens under a moon. No third-party art.
+ * An indexed PNG, 192 by 288, kept as text so that nothing is fetched.
+ */
+const PNG =
+	"iVBORw0KGgoAAAANSUhEUgAAAMAAAAEgBAMAAAAQwWECAAAAGFBMVEUeKjouQlhKYnbe0KoUHCQ6VFxgfHiWeE6rfN0/AAADAUlEQVR42u3aUY6bMBAG4Eg9AeIGK6S+tora99JpewACe4AE9wTbXL8UgwXGXtt4TCH5fylSEJE/xjgTSHI6IQiCIAiCIAiCIAiCIMiB8uEsk3r8VMJ5kk9Jjz9NDfPxEwja+OyTpBfAXsJifOYSlgUwl2AYn7UEUwGsJSQHjOMzzpG5AMYSjg9Yxuc7CakB2wyxzdGegGxVciugvxIAAAAA0gGZbfzPhwFyzxl6YiDzPAXrgdyvgB0Dmd8MRQC5VwERQOZVQAyQ+xQQA2Q+BUQBuUcBUYAmZPxA5pygWGBSg+0VkYASslSAMwAYAJrnGwAAa5ZpxPAAAAAAwAp8P58BAHhc4MWdCVC+hOZ5gCEAAAAAAAAAAAAAjgsUtAwfQNaUDAA5UkYBBfkkDPh4v9+DhvcijAAFpAwHCgpLKEDBKYMAIl5BAwpaF2+AiElQK4YLKFMDusAPaEICgJzAr0igdABFLEAOgKKB8l2goPgYgXoIw/j0o1Z57YD+yWbAhQOgBwZeY1foAuiOuN4IEGIAhLiR+Be5oxFjLNtXw79zJvsvcjBxmszYZXoEzlQG4N0pCgWsmQ8GAMCaZfqfge7J206AoHMgN9MAsjt1m7LZdTv/yD1C627e278HYGh2olW9bwDe5q9v68BtWcFt1k1TThE/oAbrpQhguUq/ANj4HDwrUE8vkR8dqGzXXXNAdivVTQX99O1uV/OVo2gHoG+ri24qhgoabTzDtgVo+wqa2wgc+ST3DwCHBpxvtN0DteUDDSc5FJCXlhdqVDf1vBG3b4/dtB/wJGpHNw33xm4qgT2fg+TL9PgA2jWAeKCyfGO3MTB2U6F1U48b+6vx0nTopqrZteZuuv5GXx64OEQ3BbADwPxxAACriP/a1HwjHtPtfLqpx42+fbsDGp5uijca3gcANgAq82+9jwZsdiNu66Yrvljg66Z4H+wAMH4cAMAqOuC1qeNGPPQXfWG+Eb+NQCsBz0vd6TL9qvar38y6Rxs3RZXx31GM5yA5sIdV9BfG1fk/jyAtAAAAAABJRU5ErkJggg==";
+
+export const specimenCover = (): Uint8Array => Uint8Array.from(atob(PNG), (c) => c.charCodeAt(0));
