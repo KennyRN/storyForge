@@ -16,6 +16,8 @@ import { noticeIcon } from "../kit/noticeIcons";
  */
 export type Slot = "centre" | "lore" | "codex" | "archive";
 export const SLOTS: readonly Slot[] = ["centre", "lore", "codex", "archive"];
+/** The slots whose editors are checked for spelling and grammar: the library side's. The storytelling side's two are not (decisions 179 and 180). */
+const CHECKED: readonly Slot[] = ["codex", "archive"];
 
 /** A box the author types in: a text field, a name box, an editor. */
 const isTypingPlace = (e: Element | null): boolean => e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement || (e instanceof HTMLElement && e.isContentEditable);
@@ -215,7 +217,7 @@ export class EditorHost {
 				return;
 			}
 			const editorHost = el("div", { class: "sf-editor" });
-			const mounted = session ? mountSessionEditor(editorHost, session, { covered: () => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false), typing: () => this.model.typingOptions(), links: this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive"), onUpdate: (c, n) => this.emitText(path, c, n), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
+			const mounted = session ? mountSessionEditor(editorHost, session, { covered: () => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false), typing: () => this.model.typingOptions(), links: this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive"), onUpdate: (c, n) => this.emitText(path, c, n), spelling: CHECKED.includes(slot), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
 			occupant = { path: session?.path ?? project.entry(path)?.path ?? path, mounted, session, offs: [] };
 			trackWriting(mounted.view);
 			if (session) this.watch(occupant, session);

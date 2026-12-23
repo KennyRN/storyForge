@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New: **typewriter scrolling** (View ▸ Typewriter Scrolling, off by default): in the chapter editor the line you are writing is held at a steady height, the middle of the box or a third of the way down (Settings ▸ Writing ▸ typing behaviours). Writing and moving the caret from the keyboard move the text; a click, a drag or the wheel never does, and the next keystroke brings your line back. A chapter scrolled to the top looks as it did.
+- Changed: **spelling and grammar checking is off on the storytelling side**: the chapter, a Codex entry in the context panel, and their find boxes. It stays on in the library: a Codex entry on the Codex tab, plot notes, the synopsis and the series description.
 
 ## 1.14.0: the theme mode, palettes and saved themes
 
