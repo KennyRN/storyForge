@@ -156,8 +156,8 @@ test.describe("the context panel on the novel page", () => {
 		await open(page, "novel");
 		const before = await plotTop(page);
 		await setProject(page, "---\nformat-version: 1\nappearance-title-size: 28\n---\n");
+		await expect.poll(() => plotTop(page)).not.toBe(before); // first: the two agree before the new size lands, too
 		await expect.poll(async () => Math.abs((await plotTop(page)) - (await synopsisTop(page)))).toBeLessThan(1);
-		expect(await plotTop(page)).not.toBe(before);
 		const at = await plotTop(page);
 		await overview(page).evaluate((e) => ((e as HTMLElement).scrollTop = 120));
 		await page.waitForTimeout(150);

@@ -75,8 +75,8 @@ const realPlace = (page: Page) => page.evaluate(() => { const n = window.__app!.
 test.describe("the theme mode's library side", () => {
 	test("flipping, visiting every tab, choosing, trying to change things, typing and leaving leave the project byte for byte as it was, and the real window where it was", async ({ page }) => {
 		const errors: string[] = [];
-		page.on("pageerror", (e) => errors.push(e.message));
 		await openProject(page);
+		page.on("pageerror", (e) => errors.push(e.message)); // from here: openPreview's own reload cuts off the start screen's requests, which WebKit reports as errors
 		const dir = (await page.evaluate(() => window.__preview.root()))!;
 		const before = folderState(dir);
 		const place = await realPlace(page);
