@@ -81,14 +81,15 @@ test.describe("the selection", () => {
 		await page.evaluate(() => { document.documentElement.dataset.window = "active"; });
 		expect(await selectionOf()).toBe(BLUE);
 		await outside(page, "---\nformat-version: 1\nselection-colour: green\n---\n");
-		await expect.poll(selectionOf).toBe("oklab(0.38453 0.004383 0.022501)");
+		const rounded = async () => ((await selectionOf()).match(/-?[\d.]+/g) ?? []).map((n) => Number(n).toFixed(3)); // the engines write a mixed colour to different lengths
+		await expect.poll(rounded).toEqual(["0.385", "0.004", "0.023"]);
 		// The app marks the page when the window loses or gets focus; inactive, the same text draws neutral bg2.
 		await page.evaluate(() => window.dispatchEvent(new Event("blur")));
 		await expect(page.locator("html")).toHaveAttribute("data-window", /active|inactive/);
 		await page.evaluate(() => { document.documentElement.dataset.window = "inactive"; });
 		expect(await selectionOf()).toBe(BG2);
 		await page.evaluate(() => { document.documentElement.dataset.window = "active"; });
-		expect(await selectionOf()).toBe("oklab(0.38453 0.004383 0.022501)");
+		expect(await rounded()).toEqual(["0.385", "0.004", "0.023"]);
 	});
 });
 
