@@ -1,6 +1,6 @@
 import { CODEX_ROOT } from "../paths";
 import type { Project } from "../project";
-import type { NameSource } from "./names";
+import type { NameSource } from "../../../shared/editor/typing/names";
 
 /** One word of a name: letters, marks and digits, with an apostrophe or hyphen only between them. */
 const TOKEN = /^[\p{L}\p{M}\p{Nd}]+(?:['’-][\p{L}\p{M}\p{Nd}]+)*$/u;

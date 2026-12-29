@@ -1,15 +1,15 @@
 import { syntaxTree } from "@codemirror/language";
 import type { Extension, Range } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import { alertIcon, type AlertKind } from "../kit/noticeIcons";
+import { alertIcon, type AlertKind } from "./alertIcons";
 import { ALERT_NAMES, dressingPlan, type PlanItem } from "./dressingPlan";
 import { toggleEmphasis } from "./dressing";
-import { classifierOf } from "./codexLinks";
+import { classifierOf } from "./links";
 import { markdownLanguage } from "./markdownLanguage";
 
 /**
  * The prose dressing (decisions 25, 149 and 157; Brief 20): GitHub Flavored Markdown, read from the parse tree
- * (`@lezer/markdown`, `core/markdownTree.ts`) and drawn as decorations. Markers are hidden except on any line
+ * (`@lezer/markdown`, `markdownTree.ts`) and drawn as decorations. Markers are hidden except on any line
  * holding the caret or a selection, where they show so they can be edited. **Display only**: the plan is a list
  * of decorations and this file dispatches no change, so what is saved is what was typed.
  *

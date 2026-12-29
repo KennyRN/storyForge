@@ -1,7 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { readBookSynopsis } from "../../core/book";
-import { prose } from "../editor/dressingView";
+import { prose } from "../../../shared/editor/dressingView";
 import { el } from "../kit/dom";
 import type { AppModel } from "../model";
 

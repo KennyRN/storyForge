@@ -3,10 +3,9 @@ import { EditorView, drawSelection, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
 import { redoKeymap } from "./redoKeymap";
 import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
-import type { ProseSession } from "../../core/proseWriter";
-import type { EditOrigin } from "../../core/sessions";
+import type { EditOrigin, EditorDocument } from "./document";
 import { emphasisKeymap, prose } from "./dressingView";
-import { codexLinks, type EditorLinks } from "./codexLinks";
+import { editorLinks, type EditorLinks } from "./links";
 import { typingAids, type TypingEditorOptions } from "./typingAids";
 
 /**
@@ -57,7 +56,7 @@ export interface MountedEditor {
 /** Tells a watcher (the context panel's read-only copy of the chapter) that the document changed: the change, and the length it applies to. */
 export type TextUpdate = (changes: ChangeSet, lengthBefore: number) => void;
 
-export function mountSessionEditor(parent: HTMLElement, session: ProseSession, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate } = {}): MountedEditor {
+export function mountSessionEditor(parent: HTMLElement, session: EditorDocument, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate } = {}): MountedEditor {
 	const view: EditorView = new EditorView({
 		parent,
 		dispatchTransactions: (trs: readonly Transaction[]) => {
@@ -69,7 +68,7 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
 			extensions: [
 				...common,
 				// The typing aids (docs/typing-aids.md): they only react to the author's own typing, each change its own undo step.
-				...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : []),
+				...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [editorLinks(options.links, null)] : []),
 				// While an overview covers this editor it refuses every change that isn't a reload from disk, whatever its
 				// source (decision 36). Two walls, because the history commands skip transaction filters: the browser's own
 				// input (WebKit's undo and redo, a drop, a spellcheck correction, dictation) is stopped before it touches the
@@ -103,13 +102,13 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
 
 /**
  * The theme mode's specimen (Brief 25 §2.5): the chapter editor's own extensions (the typing aids, the dressing, find and the links) over a
- * piece of text that belongs to nobody. Editable, in memory only: it takes no `ProseSession`, imports no writer and no tracker, and reports
+ * piece of text that belongs to nobody. Editable, in memory only: it takes no `EditorDocument`, imports no writer and no tracker, and reports
  * nothing to either. An architecture test keeps it so.
  */
 export function mountSpecimenEditor(parent: HTMLElement, body: string, options: { typing?: () => TypingEditorOptions; links?: EditorLinks } = {}): MountedEditor {
 	const view = new EditorView({
 		parent,
-		state: EditorState.create({ doc: body, extensions: [...common, ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : [])] }),
+		state: EditorState.create({ doc: body, extensions: [...common, ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [editorLinks(options.links, null)] : [])] }),
 	});
 	return { view, destroy: () => view.destroy() };
 }

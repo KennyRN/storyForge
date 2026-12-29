@@ -1,6 +1,6 @@
-import { DEFAULT_ELISIONS, OLD_ENGLISH_GROUP } from "../../core/typing/defaults";
+import { DEFAULT_ELISIONS, OLD_ENGLISH_GROUP } from "../../../shared/editor/typing/defaults";
 import { settingLabel } from "./settingNames";
-import { moved, normaliseElision, normaliseName, normaliseShortcodeCode, normaliseShortcodeText, normaliseSpecialCharacter, withEntry, withoutEntry } from "../../core/typing/lists";
+import { moved, normaliseElision, normaliseName, normaliseShortcodeCode, normaliseShortcodeText, normaliseSpecialCharacter, withEntry, withoutEntry } from "../../../shared/editor/typing/lists";
 import type { ProjectSettings } from "../../app/settings";
 import { button } from "../kit/button";
 import { el } from "../kit/dom";

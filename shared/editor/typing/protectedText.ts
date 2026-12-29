@@ -4,7 +4,7 @@ import { markdownParser } from "../markdownTree";
 /**
  * Text no typing aid may act inside (docs/typing-aids.md §3; Brief 20, decision 157): inline and fenced code, link
  * targets and titles, bare URLs and autolinks, HTML tags and comments, footnote labels, link-reference definitions and a
- * table's alignment row. **Read from the markdown parse tree** (`core/markdownTree.ts`), nothing else: in the editor it is
+ * table's alignment row. **Read from the markdown parse tree** (`markdownTree.ts`), nothing else: in the editor it is
  * the editor's own incremental tree, and a caller with no tree gets one parsed from the text. Pure and DOM-free.
  *
  * Indented lines are not code (decision 22: fiction is often indented; the parser has indented code switched off).

@@ -7,13 +7,14 @@ import type { ThemeLibrary } from "../app/themeLibrary";
 import { clampPx, convertUnit, displayWidths, DEFAULT_LEFT_WIDTH_PX, DEFAULT_LORE_WIDTH_PX, DEFAULT_WIDTH_UNIT, fromPx, rangeIn, toPx, type Panel, type PanelWidths, type Range, type WidthUnit } from "./panelWidths";
 import type { AppController, CoverTarget, OpenOutcome, Running } from "../app/appLife";
 import type { MachineProjectState, StatsCount, ViewWidths } from "../app/settings";
-import type { TypingEditorOptions } from "./editor/typingAids";
-import type { EditorLinks } from "./editor/codexLinks";
+import type { TypingEditorOptions } from "../../shared/editor/typingAids";
+import type { EditorLinks } from "../../shared/editor/links";
+import { codexEditorLinks } from "./editor/codexLinks";
 import { collectCodexLinkEntries, linkWorldOf } from "../core/codexLinkSource";
 import { isCodexNoteArchived } from "../core/codex";
-import { buildNameIndex, EMPTY_NAMES, type NameIndex } from "../core/typing/names";
+import { buildNameIndex, EMPTY_NAMES, type NameIndex } from "../../shared/editor/typing/names";
 import { collectNameSources } from "../core/typing/nameSources";
-import { withEntry } from "../core/typing/lists";
+import { withEntry } from "../../shared/editor/typing/lists";
 import { type SettingReplaced, setSetting } from "../app/settings";
 import { settingName, settingValue } from "./screens/settingNames";
 import { getBookChapters, removeBookCover, writeBookCoverName } from "../core/book";
@@ -419,13 +420,13 @@ export class AppModel {
 	 */
 	codexLinksFor(fromFile: string, live = true): EditorLinks {
 		const project = () => this.running!.opened.project;
-		return {
+		return codexEditorLinks({
 			fromFile,
 			live,
 			entries: () => (this.running ? collectCodexLinkEntries(project()) : []),
 			world: () => linkWorldOf(project()),
 			open: (path) => void this.followCodexLink(path),
-		};
+		});
 	}
 
 	/**
@@ -568,7 +569,7 @@ export class AppModel {
 	 */
 	typingOptions(): TypingEditorOptions {
 		const values = this.running?.settings.values;
-		if (!values) return { smartPunctuation: false, elisions: new Set(), nameAutocorrect: false, names: EMPTY_NAMES, shortcodes: false, shortcodeList: {}, shortcodeNames: false };
+		if (!values) return { smartPunctuation: false, elisions: new Set(), nameAutocorrect: false, names: EMPTY_NAMES, shortcodes: false, shortcodeList: {}, shortcodeNames: false, shortcodeNamesHint: "Codex" };
 		if (this.elisionCache.source !== values.typingElisions) this.elisionCache = { source: values.typingElisions, words: new Set(values.typingElisions.map((w) => w.toLowerCase())) };
 		return {
 			smartPunctuation: values.typingSmartPunctuation,
@@ -578,6 +579,7 @@ export class AppModel {
 			shortcodes: values.typingShortcodes,
 			shortcodeList: values.typingShortcodeList,
 			shortcodeNames: values.typingShortcodeNames,
+			shortcodeNamesHint: "Codex",
 			onLowercaseCorrectionUndone: (name) => this.offerToStopCorrecting(name),
 		};
 	}

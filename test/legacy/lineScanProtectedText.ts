@@ -1,5 +1,5 @@
 // The old line-by-line scan of protected text (docs/typing-aids.md §3), kept only in tests this release (Brief 20): the runtime reads the
-// parse tree (src/core/typing/protectedText.ts) and this is the check on the fixtures, with every disagreement listed
+// parse tree (shared/editor/typing/protectedText.ts) and this is the check on the fixtures, with every disagreement listed
 // (src/core/__tests__/protectedAgreement.test.ts). It still knows `%%` and `[[ ]]`, which the app no longer does.
 /**
  * Text no typing aid may act inside (docs/typing-aids.md §3, Brief 9 §1.3): `[[links]]` and `![[embeds]]`, markdown

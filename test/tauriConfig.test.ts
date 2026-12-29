@@ -81,7 +81,7 @@ describe("the window's permissions", () => {
 		// with `img-src 'self' data:` while the cover box drew `blob:` URLs, and showed "No cover" for a cover that was saved).
 		const csp: string = json("tauri.conf.json").app.security.csp;
 		const img = (/img-src([^;]*)/.exec(csp)?.[1] ?? "").trim().split(/\s+/);
-		const ui = readdirSyncRecursive(fileURLToPath(new URL("../src/ui/", import.meta.url)));
+		const ui = ["../src/ui/", "../shared/"].flatMap((dir) => readdirSyncRecursive(fileURLToPath(new URL(dir, import.meta.url))));
 		const used = new Set<string>();
 		for (const text of ui) {
 			if (/URL\.createObjectURL/.test(text)) used.add("blob:");

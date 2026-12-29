@@ -9,13 +9,14 @@ import { APPEARANCE_BASE_PX } from "../../app/settings";
 
 /** Brief 18 (decision 123): every piece of text is drawn by a named type style; no rule names a font, a size or a weight of its own. */
 const uiRoot = path.join(fileURLToPath(new URL("../", import.meta.url)));
+const sharedRoot = fileURLToPath(new URL("../../../shared/", import.meta.url)); // the editor shared with documentForge is drawn here too
 const css = (dir: string): string[] =>
 	readdirSync(dir).flatMap((name) => {
 		const full = path.join(dir, name);
 		if (statSync(full).isDirectory()) return name === "__tests__" || name === "fonts" ? [] : css(full);
 		return name.endsWith(".css") ? [full] : [];
 	});
-const files = css(uiRoot).filter((f) => !/theme[\\/](typeStyles|fonts)\.css$/.test(f));
+const files = [...css(uiRoot), ...css(sharedRoot)].filter((f) => !/theme[\\/](typeStyles|fonts)\.css$/.test(f));
 const kebab = (id: string): string => id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /**

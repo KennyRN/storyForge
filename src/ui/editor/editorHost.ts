@@ -4,7 +4,7 @@ import { foldKey } from "../../core/pathRules";
 import { el, fill } from "../kit/dom";
 import type { AppModel } from "../model";
 import { arriveWriting, setWritingFallback, trackWriting } from "./lastWriting";
-import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, type TextUpdate, openFind, openFindReplace, redo, undo } from "./editor";
+import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, type TextUpdate, openFind, openFindReplace, redo, undo } from "../../../shared/editor/editor";
 import { noticeForOutsideChange, noticesForSave, readOnlyBanner, type Banner } from "./saveNotices";
 import { noticeIcon } from "../kit/noticeIcons";
 

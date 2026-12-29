@@ -6,9 +6,9 @@
  */
 import { countWords } from "./wordCount";
 import { todayISOInEngland } from "./historyMath";
+import type { EditOrigin } from "../../shared/editor/document";
 
-/** Where an edit came from, as CodeMirror's user events say. An edit with no origin is treated as typing. */
-export type EditOrigin = "type" | "delete" | "paste" | "drop" | "cut" | "undo" | "redo" | "other";
+export type { EditOrigin };
 
 /** A single paste or drop that adds more than this many words makes a session unreliable. Not a setting. */
 export const UNRELIABLE_PASTE_WORDS = 30;

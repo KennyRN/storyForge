@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { protectedRanges } from "../typing/protectedText";
+import { protectedRanges } from "../../../shared/editor/typing/protectedText";
 import { lineScanProtectedRanges } from "../../../test/legacy/lineScanProtectedText";
 
 /**

@@ -1,10 +1,10 @@
 import { isolateHistory } from "@codemirror/commands";
 import { EditorSelection, StateField, type Extension, type Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { aidChanges, type AidOptions } from "../../core/typing/aids";
+import { aidChanges, type AidOptions } from "./typing/aids";
 import { protectedAt } from "./protection";
-import { codexLinks, type EditorLinks } from "./codexLinks";
-import type { AidChange } from "../../core/typing/smartPunctuation";
+import { editorLinks, type EditorLinks } from "./links";
+import type { AidChange } from "./typing/smartPunctuation";
 import { shortcodePopup } from "./shortcodePopup";
 
 /** A name correction the aid made: where it sits now, what was typed, and what it became. */
@@ -17,10 +17,12 @@ interface Correction {
 
 /** What the aids need to know, read afresh at every keystroke so a settings change applies at once. */
 export interface TypingEditorOptions extends AidOptions {
-	/** The shortcode popup (docs/typing-aids.md §6), its codes (`th` for `~th`), and whether Codex names are offered in it. */
+	/** The shortcode popup (docs/typing-aids.md §6), its codes (`th` for `~th`), and whether known names are offered in it. */
 	shortcodes: boolean;
 	shortcodeList: Readonly<Record<string, string>>;
 	shortcodeNames: boolean;
+	/** What the popup says beside a known name, to tell it from a code (storyForge: "Codex"). */
+	shortcodeNamesHint: string;
 	/**
 	 * The author undid a name correction that had changed an all-lower-case word (the Mac's ⌘Z straight after it):
 	 * the app may offer to stop correcting that name.
@@ -170,10 +172,10 @@ export function typingAids(options: () => TypingEditorOptions, where: { field?: 
 
 	return [
 		run,
-		// `[[` offers the Codex entries (Brief 20); an accepted one is the aid's own history step, like a shortcode.
+		// `[[` offers the app's link suggestions (Brief 20); an accepted one is the aid's own history step, like a shortcode.
 		...(where.links
 			? [
-					codexLinks(where.links, {
+					editorLinks(where.links, {
 						run,
 						field: where.field === true,
 						apply: (view, span) => {

@@ -1,4 +1,4 @@
-import { spokenName } from "../../core/typing/characterNames";
+import { spokenName } from "../../../shared/editor/typing/characterNames";
 import { insertWriting, onWritingChange, writingState } from "../editor/lastWriting";
 import { el } from "../kit/dom";
 import { specialCharsIcon } from "../kit/specialCharsIcon";
