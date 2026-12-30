@@ -223,7 +223,7 @@ The header is a thin bar over the left panel: the face switch (one icon button, 
 ### 6.2 Storytelling face
 
 - **Navigator** (`navigator.ts`, from `CodexFocusNavigator` + `renderTopPanel`'s navigator mode): the current novel's title; the current chapter row (the chapter's numbered title, highlighted accent when `highlight-active-chapter`); a chevron that expands a five-row scrollable list of the novel's chapters; and the "add the next chapter" tile, which calls `createContinuingChapter` and opens the result. Clicking a chapter opens it in the centre.
-- **Codex pane** (`codexPane.ts`, from `BottomPanel`): header "Codex" with new-file and new-folder icon buttons; the virtual-folder tree with type icons, drag to reorder and into folders (`dragReorderTree`), a context menu (Rename…, Set type…, Archive, Archive Entire Folder, Remove Folder and Keep Items). The "Codex archive" button of the plugin goes (the archive tab takes it over). A click calls `storytellingCodexClickAction` against the lore slot's current path: open, or close if it is already the occupant.
+- **Codex pane** (`codexPane.ts`, from `BottomPanel`): header "Codex" with new-file and new-folder icon buttons; the virtual-folder tree with type icons, drag to reorder and into folders (`dragReorderTree`), a context menu (Rename…, Set Type…, Archive, Archive Entire Folder, Remove Folder and Keep Items). The "Codex archive" button of the plugin goes (the archive tab takes it over). A click calls `storytellingCodexClickAction` against the lore slot's current path: open, or close if it is already the occupant.
 - **Stats** (`stats.ts`, from `StatsPanel`, 57 lines): four modes (daily, weekly, chapter, story wordcount), a switch button cycling them, and the count. The calendar button is not rendered (history view is v1.1).
 
 ### 6.3 storyForge face
@@ -393,6 +393,8 @@ See `docs/colours.md` for the survey, the rulings and §As built. In short: the 
 
 ## Default rules for selection and floating menus (3 November 2026)
 
+> **Changed by Brief 31 (30 December 2026), after the family style guide (4.3, 8.2.4, 8.3, 9.5.1).** Every menu has one look: the right-click menus, a project card's, a cover's and the Navigate menu. `--purpose-menu-bg` (the editor's surface), 8 px corners, the shared shadow, no border; rows in `--purpose-text`; the row under the pointer, the focused row and the chosen row in `--purpose-row-chosen` (blue) with `--purpose-on-row-chosen`; a gap between groups, never a line; greyed-out rows at half strength. So the Navigate menu no longer follows rule 1's accent fill or the "unselected rows are muted" rule below. The filter popover, the chapter list, the Settings list and the Codex lists are as they were. Icons have no box and take the colour round them.
+
 Kenny's design. Both are **defaults**: a new list or menu follows them unless Kenny names an exception, and each exception is recorded by name (`src/ui/__tests__/defaultRules.test.ts` holds the list, and fails on a new one that doesn't follow the rule).
 
 **Rule 1: a selected text row is highlighted as in the Codex list.**
@@ -407,7 +409,7 @@ Kenny's design. Both are **defaults**: a new list or menu follows them unless Ke
 - **Exceptions, by name:** the colour swatches, the overview's card-size buttons and icon buttons (not text rows); the library's tab icons.
 
 **Rule 2: every floating surface has the same shadow.**
-- It applies to anything that opens over the window: the chapter dropdown, the Navigate menu, the filter popover, the special-characters popover, the shortcode popup, context menus and notices. All use `--floating-shadow` (`0 4px 12px` of `--purpose-shadow`), defined once in `theme/purposes.css`; no shadow is written out elsewhere. The raised `bg1` surface has no border.
+- It applies to anything that opens over the window: the chapter dropdown, the Navigate menu, the filter popover, the shortcode popup, context menus and notices. All use `--floating-shadow` (`0 4px 12px` of `--purpose-shadow`), defined once in `theme/purposes.css`; no shadow is written out elsewhere. The raised `bg1` surface has no border.
 - **The chapter selector and its dropdown are one joined piece** (decision 97): while the list is open the shadow is drawn round the pair as one silhouette (`--floating-shadow-filter`, a drop-shadow of the same size, defined beside the first), so there is no shadow line across the join.
 - **Exception, by name:** the modal dialog keeps its own deeper shadow (it is not a menu or popover).
 

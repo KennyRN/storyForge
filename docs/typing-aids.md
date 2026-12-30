@@ -167,6 +167,8 @@ An **unclosed** `[[`, backtick or `%%` while typing protects from its opener to 
 
 ## 7. The special-characters button (§2.4)
 
+> **Replaced by Brief 31 (30 December 2026).** The button and its palette are gone. The project's characters are in **Edit ▸ Special Characters** on every side, and in the right-click menu on the storytelling side. A chosen character still goes in as typing at the caret of the editor last written in, one ⌘Z takes it back, and the submenu is greyed when there is nowhere to put it. The rest of this section is the history.
+
 - **Where:** bottom-right corner of the context panel **only while it is blank**; absent if the context panel is hidden. Absent too when the switch is off. The Edit menu's Emoji & Symbols item (§1.4) needs nothing.
 - **Behaviour:** a `<button aria-haspopup>` opens a small palette (a popover, not a dialog) of the project's characters. **The button and the palette take `mousedown` without moving focus** (`preventDefault`), so the chapter keeps its selection and caret while the palette is open. Clicking a character (or pressing Return on it) asks the editor host to **insert at the centre chapter's current selection, replacing it**, as ordinary typing (`userEvent: "input.type"`), then moves focus back to the chapter with the caret just after the character. Opening and closing the palette moves nothing.
 - **Disabled, with a short reason,** when no chapter is open, or the editor is read-only, archived or covered by an overview.
@@ -184,7 +186,7 @@ A **Typing** group in the settings view, written to `project.md` only when a val
 | `typing-name-autocorrect` | boolean | `true` |
 | `typing-shortcodes` | boolean | `true` |
 | `typing-shortcode-names` | boolean (Codex names in the popup) | `true` |
-| `typing-special-characters-button` | boolean | `true` |
+| `typing-special-characters-button` | boolean; **no longer read** (Brief 31), and never rewritten or removed | |
 | `typing-elisions` | list of strings | `tis, twas, twere, twill, twould, em, til, cause` |
 | `typing-name-opt-outs` | list of strings (names) | empty |
 | `typing-word-list` | list of strings (names without a note) | empty |

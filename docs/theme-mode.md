@@ -237,7 +237,7 @@ Names used exactly as written, in Appendix A's sections and order. "Rows" is wha
 | | five alert pairs | `alert-*-fill`, `-edge` | the notes |
 | | `sur-editor-bqu` **N**, `-edg` | `quote-bg` **N**, `quote-edge` | a quote in a note |
 | | `sur-editor-cde`, `txt-link`, `txt-table-hdr` | `code-bg`, `link`, `table-head` | the notes |
-| Buttons | `sur-button-std`, `sur-button-dsb` | `chars`, `chars-off` | the special-characters icon |
+| ~~Buttons~~ | ~~`sur-button-std`, `sur-button-dsb`~~ | ~~`chars`, `chars-off`~~ | gone with the special-characters button (Brief 31); a theme file that names them still opens, and nothing in it is rewritten |
 | Codex | `cdx-main` | `codex` | the list |
 | | `cdx-icons-rst` | `codex-rest` | strip icons |
 | | `cdx-ring` | `codex-ring`, own literal | focus ring on a row |

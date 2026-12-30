@@ -7,6 +7,11 @@
 - New: **the built-in theme is Forge Temper**, replacing Everforest Soft Dark. A project that names the old one still opens.
 - Removed: **Settings ▸ Appearance.** Everything it held is in the theme mode. Colours already set there are kept.
 - Fixed: a theme saved by 1.14.0 no longer warns that its palette is missing, and a theme no longer overrides the chapter bars' own colours when it doesn't name them.
+- Changed: **every menu looks the same**: the right-click menus, the Codex list's, a project card's, a cover's and the Navigate menu share one surface, with no border and a blue row under the pointer.
+- Changed: **special characters are in the Edit menu** (Edit ▸ Special Characters), wherever you last wrote, on every side. The button in the bottom-right corner, its box and its setting are gone; the right-click submenu stays.
+- Changed: **right-clicking with nothing selected no longer offers Link to Codex Entry**; it is there when text is selected.
+- Changed: **new icons, without boxes**, for the library's tabs, the Navigate menu, Settings and the theme mode. Adding is a hollow circle plus everywhere, and the Codex's Place pin is solid.
+- Changed: **notifications are in Atkinson Hyperlegible Next**, a little larger (15px), and it is no longer a font you can choose. The interface and the Codex list are SN Pro by default; a project or theme that chose Atkinson shows SN Pro, and its files aren't changed.
 - New: **typewriter scrolling** (View ▸ Typewriter Scrolling, off by default): in the chapter editor the line you are writing is held at a steady height, the middle of the box or a third of the way down (Settings ▸ Writing ▸ typing behaviours). Writing and moving the caret from the keyboard move the text; a click, a drag or the wheel never does, and the next keystroke brings your line back. A chapter scrolled to the top looks as it did.
 - Changed: **spelling and grammar checking is off on the storytelling side**: the chapter, a Codex entry in the context panel, and their find boxes. It stays on in the library: a Codex entry on the Codex tab, plot notes, the synopsis and the series description.
 

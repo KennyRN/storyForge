@@ -524,4 +524,11 @@ Notes on conventions used below:
 
 ## The right-click menu (Brief 28)
 
-Paste, Select Paragraph, Select All, Find…, Typewriter Scrolling, Special Characters, Link to Codex Entry…, Previous Chapter, Next Chapter, New Chapter, Cut, Copy, Bold, Italic, New Codex Entry…, "42 words" (a quiet line), Open Codex Entry, Show in Codex Tab, Remove Link. The dialogs: "Link to Codex Entry" and "New Codex Entry" (Create and link).
+Paste, Select Paragraph, Select All, Find…, Typewriter Scrolling, Special Characters, Previous Chapter, Next Chapter, New Chapter, Cut, Copy, Bold, Italic, Link to Codex Entry…, New Codex Entry…, "42 words" (a quiet line), Open Codex Entry, Show in Codex Tab, Remove Link. The dialogs: "Link to Codex Entry" and "New Codex Entry" (Create and link).
+
+## Brief 31: menus, icons and notifications
+
+- **Edit ▸ Special Characters**: the project's characters, or "None: add some in Settings". The right-click submenu says the same when the list is empty.
+- The notice when a chosen character has nowhere to go gives the reason; the new one is "Close the dialog to put a character in."
+- "Set Type…" and "Convert to Folder" (capitals, as the other menu rows).
+- Gone: the "Special characters" button and its box, and the "Special-characters button" setting.

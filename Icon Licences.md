@@ -131,6 +131,14 @@ This project uses icons from the following third-party, open-source icon sets. A
 
 ---
 
+## Coolicons
+
+- **Author:** Kryston Schwarze
+- **Source:** https://github.com/krystonschwarze/coolicons
+- **Licence:** MIT License — *see [MIT License](#mit-license) below; Coolicons' own LICENSE reads "MIT License, Copyright (c) 2026 Kryston Schwarze", the same text* (checked at the source, 30 December 2026)
+
+---
+
 ## IconPark Solid
 
 - **Author:** ByteDance
@@ -459,12 +467,12 @@ This project uses icons from the following third-party, open-source icon sets. A
 
 ## MIT License
 
-*Applies to: Heroicons, Famicons, Mynaui Icons, Siemens Industrial Experience Icons (ix), Mono Icons, Tabler Icons, Framework7 Icons, Bootstrap Icons, Feather Icon (fe), @icons (at-icons), Huge Icons, Akar Icons, Fluent UI System Icons, Phosphor Icons, Majesticons, Simple Line Icons, Ionicons*
+*Applies to: Heroicons, Coolicons, Famicons, Mynaui Icons, Siemens Industrial Experience Icons (ix), Mono Icons, Tabler Icons, Framework7 Icons, Bootstrap Icons, Feather Icon (fe), @icons (at-icons), Huge Icons, Akar Icons, Fluent UI System Icons, Phosphor Icons, Majesticons, Simple Line Icons, Ionicons*
 
 ```
 MIT License
 
-Copyright (c) respective icon set authors (Heroicons — Tailwind Labs, Inc.; Famicons — Family; Mynaui Icons — Myna UI; Siemens Industrial Experience Icons — Siemens AG; Mono Icons — Mono Company BV; Tabler Icons — Tabler (Paweł Kuna); Framework7 Icons — Vladimir Kharlampidi; Bootstrap Icons — The Bootstrap Authors; Feather Icon (fe) — Megumi Hano; @icons (at-icons) — Valentin Fossati; Huge Icons — Hugeicons; Akar Icons — Arturo Wibawa; Fluent UI System Icons — Microsoft Corporation; Phosphor Icons — Phosphor Icons; Majesticons — Gerrit Halfmann; Simple Line Icons — Sabbir Ahmed & contributors; Ionicons — Ionic (ionic-team))
+Copyright (c) respective icon set authors (Heroicons — Tailwind Labs, Inc.; Coolicons — Kryston Schwarze; Famicons — Family; Mynaui Icons — Myna UI; Siemens Industrial Experience Icons — Siemens AG; Mono Icons — Mono Company BV; Tabler Icons — Tabler (Paweł Kuna); Framework7 Icons — Vladimir Kharlampidi; Bootstrap Icons — The Bootstrap Authors; Feather Icon (fe) — Megumi Hano; @icons (at-icons) — Valentin Fossati; Huge Icons — Hugeicons; Akar Icons — Arturo Wibawa; Fluent UI System Icons — Microsoft Corporation; Phosphor Icons — Phosphor Icons; Majesticons — Gerrit Halfmann; Simple Line Icons — Sabbir Ahmed & contributors; Ionicons — Ionic (ionic-team))
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -562,3 +570,5 @@ The filter by type button in the Codex strip, under New Folder and New Note, on 
 **1.12.0 (alerts):** the five alerts' icons. NOTE, WARNING and CAUTION use the notice icons (information, warning, error, above). **TIP is Tabler's filled `square-rounded-check` and IMPORTANT is Tabler's filled `square-rounded-arrow-right`** (version 2.2, MIT; the notice is in the MIT section above), both supplied by Kenny and unchanged. TIP's shape is the same as the success notice's. The paths are in `src/ui/kit/noticeIcons.ts`.
 
 **1.12.3 (special characters):** the special-characters button at the foot of the context panel is **"Rounded Special Characters", volcanicMole's own work (Kenny), MIT**: a solid rounded square with an æ cut out of it, on a 24 px grid, drawn at 24 px (it replaces the typeset æ in a circle, whose 17 px and 18 px sizes were decision 130 ruling 10's exception). Its path is in `src/ui/kit/specialCharsIcon.ts`. **Box shape (18 December 2026):** the rounded square is now Tabler's **square-rounded** (filled; Tabler Icons, MIT; the notice is in the MIT section above), so it matches the rounded boxes behind the app's other icons; the æ cut-out is unchanged.
+
+**Brief 31 (30 December 2026): icons without boxes.** This replaces what the notes above say about the navigator, Navigate menu, Settings list, special-characters, palette and "add" icons; Kenny's own boxed drawings of those are no longer in the app. Supplied by Kenny: Tabler's **sunset-2** (archive), **world** (codex), **book** (novel), **edit** (editing), **folder-open** (Open Project) and filled **map-pin** (the Codex type Place); MingCute's **book-5** (series) and **quill-pen** (storytelling), Apache 2.0, with their fixed near-black fill changed to the current colour; Coolicons' **shield-check** (Back Up Now) and **circle-plus** (every add button). The Settings list and the theme mode use Tabler's filled icons, **palette** included, and the theme mode's Save and Close are Tabler's **folder-check** and **circle-x**. Tabler and Coolicons are MIT. The paths are in `src/ui/kit/navIconShapes.ts`, `circlePlus.ts` and `actionIcons.ts`, and `src/core/icons.ts`. The "tell this story" icon is the new storytelling icon too.
