@@ -16,7 +16,7 @@ const TABS: { id: ForgeTab; label: string; icon: NavIconName }[] = [
 	{ id: "novel", label: "novel", icon: "novel" },
 ];
 
-/** The storyForge face's left panel: four tabs (archive, codex, series, novel, left to right) and the storytelling flip, as Kenny's 32 px icons across the top line, spread evenly. The selected tab shows in the accent colour (grey0 at rest, the text colour on hover); there is no ink bar. The tab's pane is below. */
+/** The storyForge face's left panel: four tabs (archive, codex, series, novel, left to right) and the storytelling flip, as 28 px icons across the top line, spread evenly. The selected tab shows in the accent colour (grey0 at rest, the text colour on hover); there is no ink bar. The tab's pane is below. */
 export function mountStoryForgeFace(host: HTMLElement, model: AppModel): () => void {
 	host.classList.add("sf-face", "sf-face--storyforge");
 	const rail = el("div", { class: "sf-rail", attrs: { role: "tablist", "aria-orientation": "horizontal", "aria-label": "Library" } });
@@ -63,14 +63,14 @@ export function mountStoryForgeFace(host: HTMLElement, model: AppModel): () => v
 						},
 					},
 				},
-				navIcon(t.icon, "32px"),
+				navIcon(t.icon, "28px"),
 			);
 			attachTooltip(tab, t.label);
 			rail.append(tab);
 			if (active && focus) queueMicrotask(() => tab.focus());
 		}
 		// The storytelling flip: a button, not a tab (it flips the side, as ⌘\ does). It is never the selected one.
-		const flip = el("button", { class: "sf-tab sf-tab--flip", attrs: { type: "button", "aria-label": "storytelling" }, on: { click: () => model.flipFace() } }, navIcon("storytelling", "32px"));
+		const flip = el("button", { class: "sf-tab sf-tab--flip", attrs: { type: "button", "aria-label": "storytelling" }, on: { click: () => model.flipFace() } }, navIcon("storytelling", "28px"));
 		attachTooltip(flip, "storytelling");
 		rail.append(flip);
 	};

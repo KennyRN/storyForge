@@ -117,7 +117,6 @@ export function menuRows(c: RowContext): Row[] {
 		add({ id: "find", label: "Find…", shortcut: "⌘F" });
 		if (c.inChapter) add(c.typewriterAvailable ? { id: "typewriter", label: "Typewriter Scrolling", checked: c.typewriterOn } : { id: "typewriter", label: "Typewriter Scrolling", checked: c.typewriterOn, disabled: true, reason: "Settings can't be changed here." }, true);
 		add({ id: "special-characters", label: "Special Characters", submenu: true, ...(c.readOnly ? { disabled: true, reason: READ_ONLY } : {}) }, !c.inChapter);
-		add(linkRow());
 		if (c.inChapter) {
 			add(c.hasPrevious ? { id: "previous-chapter", label: "Previous Chapter" } : { id: "previous-chapter", label: "Previous Chapter", disabled: true, reason: "This is the first placed chapter." }, true);
 			add(c.hasNext ? { id: "next-chapter", label: "Next Chapter" } : { id: "next-chapter", label: "Next Chapter", disabled: true, reason: "This is the last placed chapter." });

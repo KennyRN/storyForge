@@ -9,8 +9,7 @@ import type { AppModel, ForgeTab } from "../model";
 /**
  * The left panel's menu (Fix 7 polish, item 6): a chevron at the right end of the panel's top band, on both sides, opening where you
  * steer from: the storytelling side, the editing side, the four library tabs, then Back Up Now and Open
- * Project, each after a gap. Where you are is green. It is drawn in the panel, on the raised surface with no border, and its rows take the chapter
- * list's shape. Back Up Now and Open Project are the File menu's own items (`handleMenu`), so the reasons and the close are the same.
+ * Project, each after a gap. Where you are is the blue row. It is drawn in the panel, with the look of every menu (kit.css). Back Up Now and Open Project are the File menu's own items (`handleMenu`), so the reasons and the close are the same.
  */
 export function mountNavMenu(host: HTMLElement, model: AppModel): { button: HTMLElement; dispose(): void } {
 	let menu: HTMLElement | null = null;
@@ -42,8 +41,8 @@ export function mountNavMenu(host: HTMLElement, model: AppModel): { button: HTML
 		const rows: HTMLButtonElement[] = [];
 		const item = (label: string, action: () => void, opts: { here?: boolean; disabled?: string | boolean; icon?: NavIconName } = {}): HTMLButtonElement => {
 			const row = el("button", { class: `sf-navmenu-row${opts.here ? " is-here" : ""}`, attrs: { type: "button", role: "menuitem", tabindex: "-1", ...(opts.here ? { "aria-current": "true" } : {}) } }, el("span", { class: "sf-navmenu-label", text: label }));
-			// Kenny's icon at 32px (the library tabs' size) before the text (the middle of the text's capital height on the icon's middle, 0.5em between); every row has one.
-			if (opts.icon) row.prepend(navIcon(opts.icon, "32px"));
+			// The place's icon at 24px before the text (the middle of the text's capital height on the icon's middle, 0.5em between); every row has one.
+			if (opts.icon) row.prepend(navIcon(opts.icon, "24px"));
 			if (opts.disabled) {
 				row.disabled = true;
 				if (typeof opts.disabled === "string") row.title = opts.disabled;

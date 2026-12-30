@@ -243,10 +243,6 @@ test.describe("the Codex card on the storytelling side", () => {
 			expect(b.tree).toBeCloseTo(b.stats - 12, 0);
 			expect(b.lore).toBeCloseTo(b.stats - 12, 0);
 			expect(b.left).toBeCloseTo(b.loreSlot, 0); // the panels end together, so the two bottoms are comparable
-			// the bottom row, with the special-characters button, is still beneath the card
-			const button = await rect(page, ".sf-chars-button");
-			expect(button.t).toBeGreaterThanOrEqual(b.lore);
-			expect(button.b).toBeLessThanOrEqual(b.loreSlot);
 		});
 	}
 

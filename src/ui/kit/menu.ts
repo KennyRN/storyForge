@@ -4,8 +4,7 @@ export interface MenuItem {
 	label?: string;
 	onSelect?: () => void | Promise<void>;
 	disabled?: boolean;
-	separator?: boolean;
-	/** A gap with no line (Brief 28), as in the Navigate menu. */
+	/** A gap with no line between groups, as in the Navigate menu. */
 	gap?: boolean;
 	/** The key shown at the row's right, already in the platform's form. */
 	shortcut?: string;
@@ -19,13 +18,13 @@ export interface MenuItem {
 	title?: string;
 }
 
-/** The next enabled, non-separator index from `from` in direction `dir`, wrapping; -1 if there is none. */
+/** The next enabled, choosable index from `from` in direction `dir`, wrapping; -1 if there is none. */
 export function nextEnabledIndex(items: readonly MenuItem[], from: number, dir: 1 | -1): number {
 	const n = items.length;
 	for (let step = 1; step <= n; step++) {
 		const i = (((from + dir * step) % n) + n) % n;
 		const item = items[i];
-		if (!item.separator && !item.gap && !item.quiet && !item.disabled) return i;
+		if (!item.gap && !item.quiet && !item.disabled) return i;
 	}
 	return -1;
 }
@@ -42,7 +41,7 @@ function place(menu: HTMLElement, at: { x: number; y: number }, flipTo?: number)
 }
 
 /** A context menu or small picker drawn in the page. Arrow keys move, Enter selects, Escape closes; focus returns to where it was. */
-export function showMenu(items: MenuItem[], at: { x: number; y: number }, options: { className?: string; label?: string; returnTo?: HTMLElement | null } = {}): void {
+export function showMenu(items: MenuItem[], at: { x: number; y: number }, options: { label?: string; returnTo?: HTMLElement | null } = {}): void {
 	open?.close();
 	const returnTo = options.returnTo === undefined ? (document.activeElement as HTMLElement | null) : options.returnTo;
 	const menus: HTMLElement[] = [];
@@ -66,7 +65,7 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number }, option
 	/** Builds one level. `parentRow` is the row a submenu hangs from. */
 	const build = (list: MenuItem[], parent: { menu: HTMLElement; row: HTMLElement } | null): { menu: HTMLElement; focusRow: (i: number) => void } => {
 		const rows: (HTMLElement | null)[] = [];
-		const menu = el("div", { class: `sf-menu${options.className ? ` ${options.className}` : ""}`, attrs: { role: "menu", tabindex: "-1", ...(options.label ? { "aria-label": options.label } : {}) } });
+		const menu = el("div", { class: "sf-menu", attrs: { role: "menu", tabindex: "-1", ...(options.label ? { "aria-label": options.label } : {}) } });
 		let current = -1;
 		let sub: { menu: HTMLElement } | null = null;
 		const closeSub = (): void => {
@@ -96,11 +95,6 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number }, option
 
 		const anyRich = list.some((x) => x.shortcut !== undefined || x.checked !== undefined || x.submenu !== undefined);
 		list.forEach((item, i) => {
-			if (item.separator) {
-				menu.append(el("div", { class: "sf-menu-separator", attrs: { role: "separator" } }));
-				rows.push(null);
-				return;
-			}
 			if (item.gap) {
 				menu.append(el("div", { class: "sf-menu-gap", attrs: { role: "separator", "aria-hidden": "true" } }));
 				rows.push(null);

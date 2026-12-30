@@ -12,7 +12,7 @@ export interface TypingContext {
 	off: boolean;
 	change: <K extends keyof ProjectSettings>(key: K, value: ProjectSettings[K]) => Promise<void>;
 	/** A switch row, as the settings view draws them. */
-	check: (key: "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typingSpecialCharactersButton" | "typewriterScrolling", label: string) => HTMLElement;
+	check: (key: "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typewriterScrolling", label: string) => HTMLElement;
 	/** A row with a drop-down, as the settings view draws them. */
 	select: <K extends keyof ProjectSettings>(key: K, label: string, options: [string, string][], toValue: (v: string) => ProjectSettings[K]) => HTMLElement;
 	notify: (text: string) => void;
@@ -140,11 +140,10 @@ export function typingSection(ctx: TypingContext): Record<string, HTMLElement[]>
 			shortcodes(),
 		],
 		"special characters": [
-			ctx.check("typingSpecialCharactersButton", "Special-characters button in the context panel"),
 			listEditor({
 				key: "typingSpecialCharacters",
 				label: "Special characters",
-				hint: "In the palette, in this order.",
+				hint: "In Edit ▸ Special Characters and the right-click menu, in this order.",
 				placeholder: "ð",
 				normalise: normaliseSpecialCharacter,
 				refusal: "A special character is a single visible character.",

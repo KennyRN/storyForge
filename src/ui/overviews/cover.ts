@@ -57,7 +57,7 @@ export function coverBox(model: AppModel, target: CoverTarget, title: string): H
 				{ label: "Remove Cover", onSelect: () => model.removeCover(target) },
 			],
 			menuPoint(box),
-			{ className: "sf-menu--rows", label: `Cover of ${title}` },
+			{ label: `Cover of ${title}` },
 		);
 	});
 	/** A cover that is recorded but can't be shown (Tweaks 1, §1.8): a `bg_red` box with the "!" rounded square cut out of it, in the cover's shape; the colour is the signal. */

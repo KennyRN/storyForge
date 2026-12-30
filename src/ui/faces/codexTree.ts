@@ -214,7 +214,7 @@ export function mountCodexTree(host: HTMLElement, model: AppModel, options: { he
 				});
 				const items2: MenuItem[] = [
 					...(item.path ? [{ label: "Rename…", onSelect: () => openRenameCodex(model, item.path!) }] : []),
-					...(item.path ? [{ label: "Set type…", onSelect: () => showMenu(typeMenu(item.path!), { x: header.getBoundingClientRect().left + 24, y: header.getBoundingClientRect().bottom }) }] : []),
+					...(item.path ? [{ label: "Set Type…", onSelect: () => showMenu(typeMenu(item.path!), { x: header.getBoundingClientRect().left + 24, y: header.getBoundingClientRect().bottom }) }] : []),
 					{ label: "Archive Entire Folder", onSelect: () => void run("archive the folder", () => archiveCodexItem(project(), item.id)) },
 					{ label: "Remove Folder and Keep Items", onSelect: () => void run("remove the folder", () => removeCodexFolder(project(), item.id)) },
 				];
@@ -252,9 +252,9 @@ export function mountCodexTree(host: HTMLElement, model: AppModel, options: { he
 					rowMenu(
 						[
 							{ label: "Rename…", onSelect: () => openRenameCodex(model, item.path) },
-							{ label: "Set type…", onSelect: () => showMenu(typeMenu(item.path), { x: row.getBoundingClientRect().left + 24, y: row.getBoundingClientRect().bottom }) },
+							{ label: "Set Type…", onSelect: () => showMenu(typeMenu(item.path), { x: row.getBoundingClientRect().left + 24, y: row.getBoundingClientRect().bottom }) },
 							{ label: "Archive", onSelect: () => void run("archive the note", () => archiveCodexItem(project(), item.path)) },
-							{ label: "Convert to folder", onSelect: () => void run("convert the note to a folder", () => convertCodexNoteToFolder(project(), item.path)) },
+							{ label: "Convert to Folder", onSelect: () => void run("convert the note to a folder", () => convertCodexNoteToFolder(project(), item.path)) },
 						],
 						row,
 					);
@@ -386,7 +386,7 @@ export function mountCodexTree(host: HTMLElement, model: AppModel, options: { he
 		fill(
 			strip,
 			button({ icon: "folder-plus", name: "New folder", tooltip: noWriting() ?? "New folder", disabled: readOnly(), kind: "quiet", onClick: () => beginDraft("folder") }),
-			button({ icon: "file-plus", name: "New note", tooltip: noWriting() ?? "New note", disabled: readOnly(), kind: "quiet", onClick: () => beginDraft("note") }),
+			button({ icon: "circle-plus", name: "New note", tooltip: noWriting() ?? "New note", disabled: readOnly(), kind: "quiet", onClick: () => beginDraft("note") }),
 			filterButton,
 		);
 	};

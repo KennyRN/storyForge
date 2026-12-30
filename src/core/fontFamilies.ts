@@ -1,8 +1,9 @@
 /**
  * The families the author can choose for the storytelling side's four parts (decision 79), with what each file really has
  * (docs/navigator.md §1, read from the files with fontTools). Pure data and two small functions.
+ * Atkinson Hyperlegible Next still ships but is not here: it is the notifications' own face (Brief 31, theme/typeStyles.css) and can't be chosen. A stored one draws its place's default.
  */
-export const FONT_FAMILIES = ["SN Pro", "Aleo", "Atkinson Hyperlegible Next", "Courier Prime", "Fraunces", "Sofia Sans", "Sofia Sans Semi Condensed", "Sofia Sans Condensed"] as const;
+export const FONT_FAMILIES = ["SN Pro", "Aleo", "Courier Prime", "Fraunces", "Sofia Sans", "Sofia Sans Semi Condensed", "Sofia Sans Condensed"] as const;
 export type FontFamily = (typeof FONT_FAMILIES)[number];
 
 export interface FamilyInfo {
@@ -20,7 +21,6 @@ const FALLBACK = 'Arial, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sa
 export const FAMILY_INFO: Record<FontFamily, FamilyInfo> = {
 	"SN Pro": { weights: hundreds(200, 900), softWonk: false, css: `"SN Pro", ${FALLBACK}` },
 	Aleo: { weights: hundreds(100, 900), softWonk: false, css: `"Aleo", ${FALLBACK}` },
-	"Atkinson Hyperlegible Next": { weights: hundreds(200, 800), softWonk: false, css: `"Atkinson Hyperlegible Next", ${FALLBACK}` },
 	"Courier Prime": { weights: [400, 700], softWonk: false, css: `"Courier Prime", ${FALLBACK}` },
 	Fraunces: { weights: hundreds(100, 900), softWonk: true, css: `"Fraunces", ${FALLBACK}` },
 	// Sofia Sans (1.10.0, in Inter's place): three widths, each its own family with a real italic; the variable axis runs 1 to 1000, offered in hundreds.

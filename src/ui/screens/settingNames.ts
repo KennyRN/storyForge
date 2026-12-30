@@ -35,7 +35,6 @@ const NAMES: Partial<Record<keyof ProjectSettings, string>> = {
 	typingNameAutocorrect: "Name autocorrect",
 	typingShortcodes: "Shortcodes",
 	typingShortcodeNames: "Names in the shortcode popup",
-	typingSpecialCharactersButton: "Special-characters button",
 	typingElisions: "Elisions",
 	typingNameOptOuts: "Names not corrected",
 	typingWordList: "Word list",

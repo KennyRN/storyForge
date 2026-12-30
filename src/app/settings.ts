@@ -75,7 +75,7 @@ export const APPEARANCE_SIZE_STEP_SHIFT = 0.25;
 export const APPEARANCE_BASE_PX = 16;
 /** The author's defaults for each part (decision 84): font, weight and size in rem. A stored value that no longer exists falls back to these and is never rewritten. */
 export const APPEARANCE_DEFAULTS: Record<AppearancePart, { font: FontFamily; weight: number; size: number }> = {
-	codex: { font: "Atkinson Hyperlegible Next", weight: 400, size: 1 },
+	codex: { font: "SN Pro", weight: 400, size: 1 },
 	novel: { font: "Sofia Sans", weight: 900, size: 1 },
 	series: { font: "Sofia Sans", weight: 600, size: 0.75 },
 	chapter: { font: "SN Pro", weight: 300, size: 1.375 },
@@ -174,7 +174,6 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 	typingShortcodes: boolean;
 	/** Codex names are offered in the shortcode popup too. */
 	typingShortcodeNames: boolean;
-	typingSpecialCharactersButton: boolean;
 	/** Words that begin with an apostrophe (`tis` for `’tis`). */
 	typingElisions: string[];
 	/** Names the autocorrect never puts in place of an all-lower-case word. */
@@ -183,7 +182,7 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 	typingWordList: string[];
 	/** Shortcodes: the letters after `~`, and the full text. */
 	typingShortcodeList: Record<string, string>;
-	/** The characters in the palette, in order. */
+	/** The characters in Edit ▸ Special Characters and the right-click menu, in order. */
 	typingSpecialCharacters: string[];
 }
 
@@ -235,7 +234,6 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	typingNameAutocorrect: true,
 	typingShortcodes: true,
 	typingShortcodeNames: true,
-	typingSpecialCharactersButton: true,
 	typingElisions: [...DEFAULT_ELISIONS],
 	typingNameOptOuts: [],
 	typingWordList: [],
@@ -299,7 +297,6 @@ const FIELDS: Record<Key, { file: string; plugin: string; valid: (v: unknown) =>
 	typingNameAutocorrect: { file: "typing-name-autocorrect", plugin: "-", valid: (v) => typeof v === "boolean" },
 	typingShortcodes: { file: "typing-shortcodes", plugin: "-", valid: (v) => typeof v === "boolean" },
 	typingShortcodeNames: { file: "typing-shortcode-names", plugin: "-", valid: (v) => typeof v === "boolean" },
-	typingSpecialCharactersButton: { file: "typing-special-characters-button", plugin: "-", valid: (v) => typeof v === "boolean" },
 	typingElisions: { file: "typing-elisions", plugin: "-", valid: isElisionList },
 	typingNameOptOuts: { file: "typing-name-opt-outs", plugin: "-", valid: isNameList },
 	typingWordList: { file: "typing-word-list", plugin: "-", valid: isNameList },

@@ -99,7 +99,7 @@ describe("NoticeCenter", () => {
 });
 
 describe("menu navigation", () => {
-	const items: MenuItem[] = [{ label: "a" }, { separator: true }, { label: "b", disabled: true }, { label: "c" }];
+	const items: MenuItem[] = [{ label: "a" }, { gap: true }, { label: "b", disabled: true }, { label: "c" }];
 	it("skips separators and disabled items, wrapping", () => {
 		expect(nextEnabledIndex(items, -1, 1)).toBe(0);
 		expect(nextEnabledIndex(items, 0, 1)).toBe(3);
@@ -107,6 +107,6 @@ describe("menu navigation", () => {
 		expect(nextEnabledIndex(items, 0, -1)).toBe(3);
 	});
 	it("returns -1 when nothing can be chosen", () => {
-		expect(nextEnabledIndex([{ separator: true }, { label: "x", disabled: true }], -1, 1)).toBe(-1);
+		expect(nextEnabledIndex([{ gap: true }, { label: "x", disabled: true }], -1, 1)).toBe(-1);
 	});
 });

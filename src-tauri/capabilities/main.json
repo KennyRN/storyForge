@@ -42,6 +42,7 @@
     "allow-download-placeholder",
     "allow-reveal-in-finder",
     "allow-set-menu-state",
+    "allow-set-special-characters",
     "allow-quit-ready",
     "allow-close-progress",
     "core:event:allow-listen",

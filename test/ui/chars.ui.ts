@@ -1,17 +1,18 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { DOC_END, DOC_START, flipFace, openPreview } from "./helpers";
 
-// Brief 10, commit 6: the special-characters button always shows (the bottom row of the context panel) and puts its
-// character in the editor the author last wrote in: the chapter, a Codex note, a plot note, the synopsis or the series
-// description. It goes in as typing, the caret ends up just after it, one ⌘Z takes it back, a click on the button never
-// takes the focus out of a field (so the field is not committed by it), and it is greyed when there is nowhere safe.
+// Edit ▸ Special Characters (Brief 31, in the place of Brief 10's button): the project's own characters, put in the editor the author last wrote in:
+// the chapter, a Codex note, a plot note, the synopsis or the series description. It goes in as typing, the caret ends up just after it, one ⌘Z takes
+// it back, and the submenu is greyed when there is nowhere safe. The preview has no native menu: a chosen item is its event, and what the window told
+// Rust about the submenu (its rows and whether it is on) is recorded by the preview's host.
 
 const MOD = "ControlOrMeta";
 const BOOK = "_story-library/novel-aaa.md";
 const SERIES = "_story-library/series.md";
-const CHARS = (page: Page) => page.getByRole("button", { name: "Special characters", exact: true });
-const palette = (page: Page) => page.getByRole("group", { name: "Special characters" });
-const ash = (page: Page) => palette(page).getByRole("button", { name: "ash", exact: true });
+const choose = (page: Page, character: string) => page.evaluate((c) => window.__preview.emit("menu", `char:${c}`), character);
+const isOn = (page: Page) => page.evaluate(() => window.__preview.menuStates.at(-1)?.["special-characters"]);
+const rows = (page: Page) => page.evaluate(() => window.__preview.menuCharacters);
+const notices = (page: Page) => page.getByRole("region", { name: "Notices" });
 const centre = (page: Page) => page.locator(".sf-slot--centre .cm-content");
 const lore = (page: Page) => page.locator(".sf-slot--lore .cm-content");
 const flipSide = (page: Page) => flipFace(page);
@@ -23,17 +24,14 @@ async function openProject(page: Page, options: Parameters<typeof openPreview>[1
 	await page.locator("[data-recent='0']").click();
 	await page.waitForFunction(() => !!window.__app?.editors);
 }
-/** The whole of it, with the mouse: open the palette, choose ash. The editor keeps its focus throughout. */
-async function pressAsh(page: Page): Promise<void> {
-	await CHARS(page).click();
-	await ash(page).click();
-}
+/** Edit ▸ Special Characters ▸ æ. */
+const pressAsh = (page: Page): Promise<void> => choose(page, "æ");
 const endOf = async (box: Locator, page: Page) => {
 	await box.click();
 	await page.keyboard.press(DOC_END);
 };
 
-test.describe("the special-characters button: where it puts the character", () => {
+test.describe("Edit ▸ Special Characters: where it puts the character", () => {
 	test("in the chapter, as typing, with the caret just after it, and one ⌘Z takes it back", async ({ page }) => {
 		await openProject(page);
 		await endOf(centre(page), page);
@@ -95,7 +93,7 @@ const FIELDS = [
 ] as const;
 
 for (const f of FIELDS) {
-	test.describe(`the special-characters button in ${f.name}`, () => {
+	test.describe(`Edit ▸ Special Characters in ${f.name}`, () => {
 		test("goes in at the caret, keeps the focus in the field, commits nothing by itself, and one ⌘Z takes it back", async ({ page }) => {
 			await openProject(page);
 			await flipSide(page);
@@ -105,14 +103,12 @@ for (const f of FIELDS) {
 			await endOf(box, page);
 			await page.keyboard.type("x ");
 			const before = await onDisk(page, f.file);
-			await CHARS(page).click();
-			await expect(box).toBeFocused(); // clicking the button takes nothing from the field
-			await ash(page).click();
+			await pressAsh(page);
 			await expect(box).toBeFocused();
 			expect((await lines(box)).endsWith("x æ")).toBe(true);
 			await page.keyboard.type("Z");
 			expect((await lines(box)).endsWith("x æZ")).toBe(true);
-			expect(await onDisk(page, f.file)).toBe(before); // still only in the field: nothing was committed by the button
+			expect(await onDisk(page, f.file)).toBe(before); // still only in the field: nothing was committed by the menu
 			await page.keyboard.press(`${MOD}+z`); // the Z
 			await page.keyboard.press(`${MOD}+z`); // one more: the character, and nothing else
 			expect((await lines(box)).endsWith("x æ")).toBe(false);
@@ -125,20 +121,18 @@ for (const f of FIELDS) {
 	});
 }
 
-test.describe("the special-characters button: when it is greyed out", () => {
+test.describe("Edit ▸ Special Characters: when it is greyed", () => {
+	/** Greyed, and a choice that arrives all the same (the menu was open as things changed) puts nothing in and says why. */
 	const off = async (page: Page, reason: RegExp) => {
-		await expect(CHARS(page)).toHaveClass(/is-off/);
-		await CHARS(page).click({ force: true }); // aria-disabled: it still opens the palette, which says why (Tweaks 3 §1.7)
-		await expect(palette(page)).toContainText(reason);
-		await expect(ash(page)).toBeDisabled();
-		await page.keyboard.press("Escape");
+		await expect.poll(() => isOn(page)).toBe(false);
+		await pressAsh(page);
+		await expect(notices(page)).toContainText(reason);
 	};
 
-	test("it is there with no note open, and ready: the chapter is the target", async ({ page }) => {
-		await openProject(page);
-		await expect(CHARS(page)).toBeVisible();
-		await expect(CHARS(page)).not.toHaveClass(/is-off/);
-		await expect(page.locator(".sf-lore-host")).toBeEmpty();
+	test("with no project open", async ({ page }) => {
+		await openPreview(page);
+		await expect.poll(() => isOn(page)).toBe(false);
+		expect(await rows(page)).toEqual([]);
 	});
 
 	test("before any editor has been focused: the open chapter is the target; with no chapter open it is greyed", async ({ page }) => {
@@ -148,7 +142,7 @@ test.describe("the special-characters button: when it is greyed out", () => {
 		const module = `/@fs${cwd.startsWith("/") ? "" : "/"}${cwd}/src/ui/editor/lastWriting.ts`; // the preview's own copy of the module the app loaded
 		const forget = () => page.evaluate(async (m) => (await import(/* @vite-ignore */ m)).writingTestHooks.sfWritingTestHookForget(), module);
 		await forget();
-		await expect(CHARS(page)).not.toHaveClass(/is-off/);
+		await expect.poll(() => isOn(page)).toBe(true);
 		await pressAsh(page);
 		expect((await lines(centre(page))).includes("æ")).toBe(true); // at the chapter's own caret
 		// with the chapter closed as well there is nowhere
@@ -160,10 +154,23 @@ test.describe("the special-characters button: when it is greyed out", () => {
 	test("the chapter is covered by an overview", async ({ page }) => {
 		await openProject(page);
 		await endOf(centre(page), page);
-		await expect(CHARS(page)).not.toHaveClass(/is-off/);
+		await expect.poll(() => isOn(page)).toBe(true);
+		const before = await lines(centre(page));
 		await flipSide(page);
 		await page.getByRole("tab", { name: "series" }).click();
 		await off(page, /Close the overview/);
+		expect(await page.locator(".sf-slot--centre .cm-content").evaluate((el) => [...el.querySelectorAll(".cm-line")].map((l) => l.textContent ?? "").join("\n"))).toBe(before);
+	});
+
+	test("a dialog is open over the page", async ({ page }) => {
+		await openProject(page);
+		await endOf(centre(page), page);
+		const before = await lines(centre(page));
+		await page.evaluate(() => window.__preview.emit("menu", "settings"));
+		await expect(page.getByRole("dialog")).toBeVisible();
+		await pressAsh(page);
+		await expect(notices(page)).toContainText(/Close the dialog/);
+		expect(await lines(centre(page))).toBe(before);
 	});
 
 	test("a note that is read-only", async ({ page }) => {
@@ -182,7 +189,7 @@ test.describe("the special-characters button: when it is greyed out", () => {
 		await openProject(page);
 		await page.locator(".sf-codex-tree [data-key]").filter({ hasText: "Jane" }).first().click();
 		await endOf(lore(page), page);
-		await expect(CHARS(page)).not.toHaveClass(/is-off/);
+		await expect.poll(() => isOn(page)).toBe(true);
 		await page.locator(".sf-codex-tree [data-key]").filter({ hasText: "Jane" }).first().click(); // closes it
 		await expect(lore(page)).toHaveCount(0);
 		await off(page, /closed/);
@@ -193,20 +200,55 @@ test.describe("the special-characters button: when it is greyed out", () => {
 		await flipSide(page);
 		await page.getByRole("tab", { name: "novel" }).click();
 		await endOf(FIELDS[0].box(page), page);
-		await expect(CHARS(page)).not.toHaveClass(/is-off/);
+		await expect.poll(() => isOn(page)).toBe(true);
 		await page.getByRole("tab", { name: "series" }).click(); // the novel overview goes
 		await expect(FIELDS[0].box(page)).toHaveCount(0);
 		await off(page, /closed/);
 	});
 });
 
-test("from the keyboard: the button takes the focus, and the character goes into the last editor, which gets it back", async ({ page }) => {
-	await openProject(page);
-	await endOf(centre(page), page);
-	await CHARS(page).focus();
-	await page.keyboard.press("Enter");
-	await expect(ash(page)).toBeFocused();
-	await page.keyboard.press("Enter");
-	await expect(centre(page)).toBeFocused();
-	expect((await lines(centre(page))).endsWith("æ")).toBe(true);
+test.describe("Edit ▸ Special Characters: its rows", () => {
+	const list = (page: Page, characters: string) => page.evaluate((c) => window.__preview.touch("_backstage/storyforge/project.md", `---\nformat-version: 1\ntyping-special-characters: ${c}\n---\n`), characters);
+
+	test("are the project's own list, follow a change to it, and go when the project closes; a character that isn't on it is refused", async ({ page }) => {
+		await openProject(page);
+		await expect.poll(() => rows(page)).toEqual(["æ", "Æ", "œ", "Œ", "→", "←", "↑", "↓", "≠"]);
+		await endOf(centre(page), page);
+		const before = await lines(centre(page));
+		await choose(page, "ð");
+		expect(await lines(centre(page))).toBe(before);
+		await page.evaluate(() => window.__preview.emit("menu", "settings"));
+		const dialog = page.getByRole("dialog");
+		await dialog.locator(".sf-settings-tabs").getByRole("tab", { name: "writing", exact: true }).click();
+		await dialog.getByRole("tab", { name: "special characters" }).click();
+		await dialog.getByLabel("Add to Special characters").fill("ð");
+		await dialog.getByLabel("Add to Special characters").press("Enter");
+		await expect.poll(async () => (await rows(page)).at(-1)).toBe("ð");
+		await dialog.getByRole("button", { name: "Done" }).click();
+		await choose(page, "ð");
+		await expect.poll(() => lines(centre(page))).toBe(`${before}ð`);
+		await page.evaluate(() => window.__preview.emit("menu", "close-project"));
+		await expect.poll(() => rows(page)).toEqual([]);
+	});
+
+	test("an empty list is sent as empty (the menu then says there are none)", async ({ page }) => {
+		await openPreview(page);
+		await list(page, "[]");
+		await page.reload();
+		await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
+		await page.locator("[data-recent='0']").click();
+		await page.waitForFunction(() => !!window.__app?.editors);
+		await expect.poll(() => isOn(page)).toBe(true);
+		expect(await rows(page)).toEqual([]);
+	});
+
+	test("there is no button in the context panel, on either side", async ({ page }) => {
+		await openProject(page);
+		await expect(page.getByRole("button", { name: "Special characters" })).toHaveCount(0);
+		await flipSide(page);
+		for (const tab of ["codex", "series", "novel", "archive"]) {
+			await page.getByRole("tab", { name: tab }).click();
+			await expect(page.getByRole("button", { name: "Special characters" })).toHaveCount(0);
+		}
+	});
 });

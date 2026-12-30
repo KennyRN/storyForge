@@ -3,7 +3,6 @@ import { openWindowsNames } from "./summary";
 import { settingLabel } from "./settingNames";
 import type { AutomaticBackupFrequency } from "../../core/backup";
 import { SESSION_LIMITS, setSetting, type ProjectSettings, type StoryKind } from "../../app/settings";
-import { paletteIcon } from "../kit/paletteIcon";
 import { mountPaletteMaker, type PaletteMaker } from "./paletteMaker";
 import { button } from "../kit/button";
 import { navIcon, type NavIconName } from "../kit/navIcons";
@@ -19,10 +18,8 @@ type Page = (typeof PAGES)[number];
 const GENERAL_PAGES = ["general", "sidebar widths"] as const;
 const WRITING_PAGES = ["typing behaviours", "names", "shortcodes", "special characters"] as const;
 const SUB_PAGES: Partial<Record<Page, readonly string[]>> = { General: GENERAL_PAGES, Writing: WRITING_PAGES };
-/** Each entry of the left-hand list has Kenny's icon (volcanicMole's Rounded Settings, Layout Dashboard, Keyboard and Clipboard Data, and the Back Up shield). */
-const SETTINGS_ICONS: Partial<Record<Page, NavIconName>> = { General: "settings", Writing: "keyboard", Sessions: "clipboard", Backups: "backup" };
-/** Pages whose icon is drawn by something other than a nav icon: the palette maker's stand-in (decision 198). */
-const CUSTOM_ICON_PAGES: readonly Page[] = ["Palettes"];
+/** Each entry of the left-hand list has its icon: Tabler's filled ones, and the Back Up shield. */
+const SETTINGS_ICONS: Record<Page, NavIconName> = { General: "settings", Palettes: "palette", Writing: "keyboard", Sessions: "clipboard", Backups: "backup" };
 const FREQUENCIES: Record<AutomaticBackupFrequency, string> = { "every-open": "Every time the project opens", daily: "Once a day", weekly: "Once a week" };
 
 /**
@@ -71,7 +68,7 @@ export function openSettings(model: AppModel): void {
 		input.addEventListener("change", () => void change(key, toValue(input.value)));
 		return row(label, input);
 	};
-	const check = (key: "hideSeriesPane" | "automaticBackup" | "showSessionReadout" | "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typingSpecialCharactersButton" | "typewriterScrolling", label: string): HTMLElement => {
+	const check = (key: "hideSeriesPane" | "automaticBackup" | "showSessionReadout" | "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typewriterScrolling", label: string): HTMLElement => {
 		const input = el("input", { attrs: { type: "checkbox", "aria-label": settingLabel(label) } });
 		input.checked = settings.values[key];
 		input.disabled = off;
@@ -209,7 +206,6 @@ export function openSettings(model: AppModel): void {
 					class: `sf-settings-tab${active ? " is-active" : ""}`,
 					dataset: { page: p },
 					attrs: { type: "button", role: "tab", "aria-selected": String(active), "aria-controls": "sf-settings-page", tabindex: active ? "0" : "-1" },
-					...(SETTINGS_ICONS[p] || CUSTOM_ICON_PAGES.includes(p) ? {} : { text: settingLabel(p) }),
 					on: {
 						click: () => (p !== page && (subPage = SUB_PAGES[p]?.[0] ?? ""), (page = p), redraw()),
 						keydown: (e) => {
@@ -222,7 +218,7 @@ export function openSettings(model: AppModel): void {
 							body.querySelector<HTMLElement>(".sf-settings-tab.is-active")?.focus();
 						},
 					},
-				}, ...(SETTINGS_ICONS[p] ? [navIcon(SETTINGS_ICONS[p]!, "32px"), el("span", { class: "sf-settings-tab-label", text: settingLabel(p) })] : CUSTOM_ICON_PAGES.includes(p) ? [paletteIcon("32px"), el("span", { class: "sf-settings-tab-label", text: settingLabel(p) })] : [])), // Kenny's icons, drawn as in the Navigate menu
+				}, navIcon(SETTINGS_ICONS[p], "28px"), el("span", { class: "sf-settings-tab-label", text: settingLabel(p) })), // drawn as in the Navigate menu
 			);
 		});
 		const subList = SUB_PAGES[page] ?? [];

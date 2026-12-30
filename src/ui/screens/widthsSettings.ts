@@ -54,7 +54,7 @@ export function widthsSettings(model: AppModel, opts: { /** The theme mode: a ro
 		/** A view's row: its icon and a plain word (body text, not a header), the left panel's width, the right panel's and the width options. */
 		const row = (view: WidthView): HTMLElement => {
 			const w = model.panelWidths(view);
-			const name = el("th", { class: "sf-width-view", attrs: { scope: "row" } }, el("span", { class: "sf-width-view-inner" }, navIcon(view, "32px"), el("span", { class: "sf-width-view-label", text: view })));
+			const name = el("th", { class: "sf-width-view", attrs: { scope: "row" } }, el("span", { class: "sf-width-view-inner" }, navIcon(view, "24px"), el("span", { class: "sf-width-view-label", text: view })));
 			// With the switch on, one figure covers both panels.
 			const left = w.linked ? figure(`${view}, left and right panel width`, view, "shared", w.story) : figure(`${view}, left panel width`, view, "story", w.story);
 			const right = w.linked ? null : figure(`${view}, right panel width`, view, "lore", w.lore);

@@ -309,7 +309,7 @@ test.describe("the theme mode", () => {
 		await enter(page);
 		await openSection(page, "colours");
 		const panel = controls(page).getByRole("tabpanel");
-		const cases: Array<[string, string]> = [["sur-panel-bg", "panel background"], ["sur-button-std", "tool buttons"], ["sur-button-dsb", "tool buttons when disabled"], ["sur-editor-bqu", "block quote background"], ["cdx-ring", "Codex focus ring"]];
+		const cases: Array<[string, string]> = [["sur-panel-bg", "panel background"], ["sur-editor-bqu", "block quote background"], ["cdx-ring", "Codex focus ring"]];
 		for (const [id, label] of cases) {
 			await expect(panel.getByRole("button", { name: `Choose ${label} from the palette`, exact: true })).toHaveCount(1);
 			await expect(panel.locator(".sf-tm-regionid", { hasText: new RegExp(`^${label}$`) })).toHaveAttribute("title", id);
@@ -376,29 +376,24 @@ test.describe("the theme mode", () => {
 		expect(await chipPath.evaluate((e) => getComputedStyle(e).fill)).toBe(rgb("242422"));
 	});
 
-	test("the special-characters button is in the right panel's bottom row and inserts into the specimen only: the hidden real chapter and the project are untouched", async ({ page }) => {
+	test("Edit ▸ Special Characters goes into the specimen only: the hidden real chapter and the project are untouched", async ({ page }) => {
 		await openProject(page);
 		const dir = await root(page);
 		const real = page.locator(".sf-stage:not([data-theme-mode]) .sf-slot--centre .cm-content");
 		const realText = await real.textContent();
 		const before = folderState(dir);
 		await enter(page);
-		const button = layer(page).locator(".sf-context-row .sf-chars-button");
-		await expect(button).toBeVisible();
-		await expect(button).not.toHaveClass(/is-off/);
-		await expect(button.locator("svg path")).toHaveCount(1);
+		await expect.poll(() => page.evaluate(() => window.__preview.menuStates.at(-1)?.["special-characters"])).toBe(true);
 		await specimen(page).click(); // the specimen has the caret
-		await button.click();
-		const ash = page.getByRole("group", { name: "Special characters" }).getByRole("button", { name: "ash", exact: true });
-		await ash.click();
+		await page.evaluate(() => window.__preview.emit("menu", "char:æ"));
 		await expect(specimen(page)).toContainText("æ");
 		expect(await real.textContent()).toBe(realText);
 		await page.waitForTimeout(800);
 		await leave(page);
 		expect(await real.textContent()).toBe(realText);
 		expect(folderState(dir)).toEqual(before);
-		// and back in the app, the button is ready again for the real chapter
-		await expect(page.locator(".sf-chars-button")).not.toHaveClass(/is-off/);
+		// and back in the app, it is ready again for the real chapter
+		await expect.poll(() => page.evaluate(() => window.__preview.menuStates.at(-1)?.["special-characters"])).toBe(true);
 	});
 
 	test("the panel widths tab is two Settings sliders (left and right) that change the specimen live, the dividers drag the sandbox's widths only, and nothing is stored until Save", async ({ page }) => {
@@ -447,7 +442,7 @@ test.describe("the theme mode", () => {
 		await expect.poll(async () => Math.abs((await appLeft()) - win * 0.3) <= 1.5).toBe(true);
 	});
 
-	test("the tabs are the library side's own tab icons: the icon is the control, 32 px, no frame", async ({ page }) => {
+	test("the tabs are the library side's own tab icons: the icon is the control, 28 px, no frame", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
 		const tabs = controls(page).getByRole("tab");
@@ -455,7 +450,7 @@ test.describe("the theme mode", () => {
 		for (let i = 0; i < 4; i++) {
 			await expect(tabs.nth(i)).toHaveClass(/\bsf-tab\b/);
 			const box = await tabs.nth(i).locator("svg").first().boundingBox();
-			expect(Math.round(box!.width)).toBe(32);
+			expect(Math.round(box!.width)).toBe(28);
 			expect(await tabs.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
 		}
 		await tabs.nth(1).hover();

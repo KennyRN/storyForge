@@ -2,10 +2,10 @@ import { isolateHistory } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 
 /**
- * Where the special-characters button puts a character (Brief 10, decision 56): the editor the author last wrote in, not a
+ * Where Edit ▸ Special Characters puts a character (Brief 10, decision 56): the editor the author last wrote in, not a
  * position. The editors that count are the chapter, a Codex note in either slot, and the plot-note, synopsis and
  * description fields; each registers itself with `track` when it is made, and the last one to take focus is the target.
- * The place inside it is that editor's own selection, which it keeps when focus goes elsewhere (to the button, a menu).
+ * The place inside it is that editor's own selection, which it keeps when focus goes elsewhere (to a menu).
  *
  * The character goes in as typing (`userEvent: "input.type"`), through the editor's own state, so it travels the same path
  * a keystroke does: the prose writer and the session counter for a chapter or note (typing, never a paste), `FieldState`
@@ -17,7 +17,7 @@ export const INSERTION_EVENT = "input.type";
 export type WritingState = { ok: true } | { ok: false; reason: string };
 
 let last: EditorView | null = null;
-/** While the theme mode is open it claims the button for its own specimen editor: no other editor can take the place or be written in (decision 192, 5). */
+/** While the theme mode is open it claims the menu for its own specimen editor: no other editor can take the place or be written in (decision 192, 5). */
 let claim: EditorView | null = null;
 /** Before any editor has been focused: the open chapter, if it has one. */
 let fallback: () => EditorView | null = () => null;
@@ -46,8 +46,8 @@ export function arriveWriting(view: EditorView): void {
 }
 
 /**
- * The theme mode takes the button for its specimen editor, and only that one: while it holds the claim the button's target is that view whatever else
- * is focused or opened, so a character can't reach the hidden real chapter. The returned function gives the button back exactly as it was (the real
+ * The theme mode takes Edit ▸ Special Characters for its specimen editor, and only that one: while it holds the claim the menu's target is that view whatever else
+ * is focused or opened, so a character can't reach the hidden real chapter. The returned function gives it back exactly as it was (the real
  * place was never touched).
  */
 export function claimWriting(view: EditorView): () => void {
@@ -75,7 +75,7 @@ export function setWritingFallback(fn: () => EditorView | null): void {
 	fallback = fn;
 }
 
-/** A place the author writes in was removed from the page (the context panel's plot note): the button re-reads where they are. */
+/** A place the author writes in was removed from the page (the context panel's plot note): the menu re-reads where they are. */
 export const writingPlaceGone = (): void => notify();
 
 export function onWritingChange(fn: () => void): () => void {
@@ -103,6 +103,7 @@ export function writingState(): { view: EditorView | null; state: WritingState }
 	const view = claim ?? last ?? fallback();
 	if (!view) return { view: null, state: { ok: false, reason: "Open a chapter to put a character in." } };
 	if (!view.dom.isConnected) return { view: null, state: { ok: false, reason: "The place you were writing in has closed." } };
+	if (document.querySelector(".sf-dialog-overlay")) return { view, state: { ok: false, reason: "Close the dialog to put a character in." } };
 	if (view.dom.closest("[inert]")) return { view, state: { ok: false, reason: "Close the overview to put a character in." } };
 	if (view.state.readOnly || !view.contentDOM.isContentEditable) return { view, state: { ok: false, reason: "This text is read-only." } };
 	return { view, state: { ok: true } };
@@ -118,7 +119,7 @@ export function insertWriting(text: string): boolean {
 	return true;
 }
 
-/** Puts `text` in at one editor's selection as typing with its own undo step (the right-click menu's special characters: the same route as the button). */
+/** Puts `text` in at one editor's selection as typing with its own undo step (the right-click menu's special characters: the same route as the Edit menu's). */
 export function insertInto(view: EditorView, text: string): void {
 	const { from, to } = view.state.selection.main;
 	view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: INSERTION_EVENT, annotations: isolateHistory.of("full"), scrollIntoView: true });

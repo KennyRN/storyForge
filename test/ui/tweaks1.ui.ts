@@ -31,7 +31,7 @@ async function baselineOf(title: Locator): Promise<number> {
 		return y;
 	});
 }
-const tabBottom = (page: Page) => page.locator(".sf-rail .sf-tab svg > path").first().evaluate((e) => e.getBoundingClientRect().bottom);
+const tabBottom = (page: Page) => page.locator(".sf-rail .sf-tab svg").first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.bottom - r.height / 8; }); // the grid's 3 px of 24 (Brief 31)
 const setProject = (page: Page, text: string) =>
 	page.evaluate(async ({ path, text }) => {
 		await window.__preview.touch(path, text);
@@ -40,7 +40,7 @@ const setProject = (page: Page, text: string) =>
 
 for (const tab of ["novel", "series"] as const) {
 	test.describe(`the ${tab} page's title`, () => {
-		test("its baseline is level with the bottom edge of the library tabs' icon boxes, and holds when its size changes (a larger title grows upwards)", async ({ page }) => {
+		test("its baseline is level with the foot of the library tabs' icons, and holds when its size changes (a larger title grows upwards)", async ({ page }) => {
 			await open(page, tab, false);
 			const title = page.locator(".sf-overview-title");
 			const level = async () => Math.abs((await baselineOf(title)) - (await tabBottom(page)));

@@ -382,7 +382,6 @@ describe("the typing settings (docs/typing-aids.md §8)", () => {
 			typingNameAutocorrect: true,
 			typingShortcodes: true,
 			typingShortcodeNames: true,
-			typingSpecialCharactersButton: true,
 			typingElisions: ["tis", "twas", "twere", "twill", "twould", "em", "til", "cause"],
 			typingNameOptOuts: [],
 			typingWordList: [],
@@ -488,7 +487,7 @@ describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 
 	it("every part starts as the author's defaults; Fraunces' Softness is 0", async () => {
 		const root = copyFixture("series");
 		const v = (await loadSettings(await open(root), reader(root))).values;
-		expect([v.appearanceCodexFont, v.appearanceCodexWeight, v.appearanceCodexSize]).toEqual(["Atkinson Hyperlegible Next", 400, 1]);
+		expect([v.appearanceCodexFont, v.appearanceCodexWeight, v.appearanceCodexSize]).toEqual(["SN Pro", 400, 1]);
 		expect([v.appearanceNovelFont, v.appearanceNovelWeight, v.appearanceNovelSize]).toEqual(["Sofia Sans", 900, 1]);
 		expect([v.appearanceSeriesFont, v.appearanceSeriesWeight, v.appearanceSeriesSize]).toEqual(["Sofia Sans", 600, 0.75]);
 		expect([v.appearanceChapterFont, v.appearanceChapterWeight, v.appearanceChapterSize]).toEqual(["SN Pro", 300, 1.375]);
@@ -502,7 +501,7 @@ describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 
 		put(root, "appearance-codex-font: Comic Sans\nappearance-novel-font: null\nappearance-codex-weight: 450\nappearance-codex-size: 3\nappearance-codex-soft: 101\nappearance-codex-wonk: yes\nappearance-novel-size: 2.5\nstory-kind: both\n");
 		const before = snapshot(root);
 		const bad = (await loadSettings(await open(root), reader(root))).values;
-		expect([bad.appearanceCodexFont, bad.appearanceNovelFont, bad.appearanceCodexWeight, bad.appearanceCodexSize, bad.appearanceNovelSize, bad.storyKind]).toEqual(["Atkinson Hyperlegible Next", "Sofia Sans", 400, 1, 1, "series"]);
+		expect([bad.appearanceCodexFont, bad.appearanceNovelFont, bad.appearanceCodexWeight, bad.appearanceCodexSize, bad.appearanceNovelSize, bad.storyKind]).toEqual(["SN Pro", "Sofia Sans", 400, 1, 1, "series"]);
 		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		// the ranges are per part: the Codex list and the selected chapter stop at 1.75, the titles at 2
 		put(root, "appearance-chapter-size: 1.8\nappearance-series-size: 1.8\n");
@@ -514,7 +513,7 @@ describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 
 		const project = await open(root);
 		const s = await loadSettings(project, reader(root));
 		const untouched = snapshot(root);
-		await setSetting(project, s, "appearanceCodexFont", "Atkinson Hyperlegible Next");
+		await setSetting(project, s, "appearanceCodexFont", "SN Pro");
 		expect(diffSnapshots(untouched, snapshot(root)).changed).toEqual([]);
 		expect(fs.existsSync(path.join(root, PROJECT_SETTINGS_PATH))).toBe(false);
 		await setSetting(project, s, "appearanceCodexFont", "Sofia Sans Condensed");
@@ -871,13 +870,35 @@ describe("Inter is gone and Sofia Sans takes its place (Brief 18)", () => {
 		const before = snapshot(root);
 		const project = await open(root);
 		const s = await loadSettings(project, reader(root));
-		expect([s.values.appearanceNovelFont, s.values.appearanceSeriesFont, s.values.appearanceCodexFont]).toEqual(["Sofia Sans", "Sofia Sans", "Atkinson Hyperlegible Next"]);
+		expect([s.values.appearanceNovelFont, s.values.appearanceSeriesFont, s.values.appearanceCodexFont]).toEqual(["Sofia Sans", "Sofia Sans", "SN Pro"]);
 		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		// an unrelated write leaves the old value alone too
 		await setSetting(project, s, "storyKind", "standalone");
 		const text = fs.readFileSync(path.join(root, PROJECT_SETTINGS_PATH), "utf8");
 		expect(text).toContain("appearance-novel-font: Inter");
 		expect(text).toContain("appearance-codex-font: Inter\nx-future-key: kept");
+	});
+	it("a stored Atkinson, in any place that can hold a font, draws that place's default and is never rewritten (Brief 31)", async () => {
+		const root = copyFixture("series");
+		const keys = ["appearance-interface-font", "appearance-writing-font", "appearance-codex-font", "appearance-novel-font", "appearance-series-font", "appearance-chapter-font", "appearance-body-font"];
+		put(root, keys.map((k) => `${k}: Atkinson Hyperlegible Next\n`).join(""));
+		const before = snapshot(root);
+		const project = await open(root);
+		const s = await loadSettings(project, reader(root));
+		const v = s.values;
+		expect([v.typeInterfaceFont, v.typeWritingFont, v.appearanceCodexFont, v.appearanceNovelFont, v.appearanceSeriesFont, v.appearanceChapterFont, v.typeBodyFont]).toEqual(["SN Pro", "SN Pro", "SN Pro", "Sofia Sans", "Sofia Sans", "SN Pro", "base"]);
+		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
+		await setSetting(project, s, "storyKind", "standalone");
+		const text = fs.readFileSync(path.join(root, PROJECT_SETTINGS_PATH), "utf8");
+		for (const k of keys) expect(text).toContain(`${k}: Atkinson Hyperlegible Next`);
+	});
+	it("a stored value for the special-characters button (gone since Brief 31) is left as it is", async () => {
+		const root = copyFixture("series");
+		put(root, "typing-special-characters-button: false\n");
+		const project = await open(root);
+		const s = await loadSettings(project, reader(root));
+		await setSetting(project, s, "storyKind", "standalone");
+		expect(fs.readFileSync(path.join(root, PROJECT_SETTINGS_PATH), "utf8")).toContain("typing-special-characters-button: false");
 	});
 	it("the three Sofia Sans widths are each their own family, with the whole weight range", async () => {
 		const { FONT_FAMILIES, FAMILY_INFO } = await import("../../core/fontFamilies");
@@ -895,9 +916,9 @@ describe("the type styles' settings (Brief 18)", () => {
 		fs.mkdirSync(path.join(root, "_backstage/storyforge"), { recursive: true });
 		fs.writeFileSync(path.join(root, PROJECT_SETTINGS_PATH), `---\nformat-version: 1\n${body}---\n`);
 	};
-	it("the defaults are the table's, the Interface font Atkinson Hyperlegible Next (decision 147) and the Writing font SN Pro, every style following its base", () => {
+	it("the defaults are the table's, the Interface and the Writing font SN Pro (Brief 31), every style following its base", () => {
 		const v = DEFAULT_PROJECT_SETTINGS;
-		expect([v.typeInterfaceFont, v.typeWritingFont]).toEqual(["Atkinson Hyperlegible Next", "SN Pro"]);
+		expect([v.typeInterfaceFont, v.typeWritingFont]).toEqual(["SN Pro", "SN Pro"]);
 		expect([v.typeBodyFont, v.typeBodyWeight, v.typeBodySize]).toEqual(["base", 400, 13]);
 		expect([v.typeBodyBoldWeight, v.typeBodyBoldSize]).toEqual([600, 13]);
 		expect([v.typeFieldsSize, v.typeProseSize, v.typeReadingSize]).toEqual([14, 20, 15]);

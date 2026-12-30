@@ -20,10 +20,10 @@
 	padding: var(--space-1) var(--space-4);
 	background: var(--purpose-raised-bg);
 	color: var(--purpose-text); /* fg on the tint (it was grey2, 3.99:1 at 12 px) */
-	font-family: var(--ts-hint-family);
-	font-weight: var(--ts-hint-weight);
-	font-size: var(--ts-hint-size);
-	font-variation-settings: var(--ts-hint-var);
+	font-family: var(--ts-notice-family);
+	font-weight: var(--ts-notice-weight);
+	font-size: var(--ts-notice-size);
+	font-variation-settings: var(--ts-notice-var);
 	text-align: center;
 }
 /* The banner is a notice of its kind (round five, decision 122): a tinted fill, a 3 px edge and the kind's icon. */

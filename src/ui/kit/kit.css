@@ -66,14 +66,14 @@
 	pointer-events: none;
 }
 
+/* Every menu has this one look (Brief 31): the panel colour, the shared shadow, 8px corners, no border, parchment rows that touch, and the blue row. The Navigate menu (faces.css) is drawn the same. */
 .sf-menu {
 	position: fixed;
 	z-index: 900;
 	min-width: 180px;
-	padding: var(--space-1);
-	border-radius: var(--radius);
-	background: var(--purpose-raised-bg);
-	border: 1px solid var(--purpose-border);
+	padding: 5px 6px;
+	border-radius: 8px;
+	background: var(--purpose-menu-bg);
 	box-shadow: var(--floating-shadow);
 }
 .sf-menu-item {
@@ -83,37 +83,15 @@
 	border: 0;
 	border-radius: 4px;
 	background: transparent;
+	color: var(--purpose-text);
 	text-align: left;
 	cursor: pointer;
 }
-.sf-menu-item:hover,
-.sf-menu-item:focus-visible {
-	background: var(--purpose-raised-hover);
+.sf-menu-item:not([aria-disabled="true"]):hover,
+.sf-menu-item:not([aria-disabled="true"]):focus-visible {
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
-.sf-menu-item[aria-disabled="true"] {
-	color: var(--purpose-text-muted);
-	cursor: default;
-}
-.sf-menu--rows {
-	/* The default rules (decision 110) for a menu of text rows: no border, the shared shadow, unselected rows muted, the highlighted row (hover or keyboard) the accent fill with the surface's colour on it, rows touching. */
-	border: 0;
-	padding: 5px 6px;
-	border-radius: 10px;
-}
-.sf-menu--rows .sf-menu-item {
-	color: var(--purpose-text-muted);
-}
-.sf-menu--rows .sf-menu-item:hover,
-.sf-menu--rows .sf-menu-item:focus-visible {
-	background: var(--purpose-accent);
-	color: var(--purpose-raised-bg);
-}
-.sf-menu-separator {
-	height: 1px;
-	margin: var(--space-1) 0;
-	background: var(--purpose-border);
-}
-
 .sf-dialog-overlay {
 	position: fixed;
 	inset: 0;
@@ -167,6 +145,10 @@
 	background: var(--purpose-raised-bg);
 	box-shadow: var(--floating-shadow);
 	pointer-events: auto;
+	font-family: var(--ts-notice-family);
+	font-weight: var(--ts-notice-weight);
+	font-size: var(--ts-notice-size);
+	font-variation-settings: var(--ts-notice-var);
 }
 .sf-notice-icon {
 	flex: none;
@@ -270,8 +252,8 @@
 	margin-left: 18px;
 	color: var(--purpose-text-muted);
 }
-.sf-menu--rows .sf-menu-item--rich:hover .sf-menu-key,
-.sf-menu--rows .sf-menu-item--rich:focus-visible .sf-menu-key {
+.sf-menu-item--rich:not([aria-disabled="true"]):hover .sf-menu-key,
+.sf-menu-item--rich:not([aria-disabled="true"]):focus-visible .sf-menu-key {
 	color: inherit;
 }
 .sf-menu-gap {
@@ -282,13 +264,10 @@
 	color: var(--purpose-text-muted);
 	cursor: default;
 }
-.sf-menu .sf-menu-item[aria-disabled="true"] {
+/* A greyed row: half strength, and never lit. */
+.sf-menu-item[aria-disabled="true"] {
 	opacity: 0.5;
-}
-.sf-menu--rows .sf-menu-item[aria-disabled="true"]:hover,
-.sf-menu--rows .sf-menu-item[aria-disabled="true"]:focus-visible {
-	background: transparent;
-	color: var(--purpose-text-muted);
+	cursor: default;
 }
 
 /* A menu with any tick or shortcut column gives every row the column, so labels line up; a quiet line is indented to match. */

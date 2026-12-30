@@ -445,6 +445,11 @@ export class AppController {
 		await this.host.invoke("set_menu_state", { enabled, checked });
 	}
 
+	/** The project's special characters, for Edit ▸ Special Characters. Labels of the app's own menu items only (it touches no files). */
+	async setSpecialCharacters(characters: string[]): Promise<void> {
+		await this.host.invoke("set_special_characters", { characters });
+	}
+
 	/** Chooses a cover image: Rust shows the open panel, checks the image and installs it (the old cover is retired). Resolves to the new file name, or null if the panel was cancelled. */
 	async pickCover(target: CoverTarget): Promise<string | null> {
 		return (await this.host.invoke("pick_cover", { target })) as string | null;

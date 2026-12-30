@@ -23,8 +23,8 @@ describe("which menu opens", () => {
 });
 
 describe("the rows", () => {
-	it("the caret's menu has Kenny's order and gaps", () => {
-		expect(labels({})).toEqual(["Paste", "Select Paragraph", "Select All", "Find…", "|Typewriter Scrolling", "Special Characters", "Link to Codex Entry…", "|Previous Chapter", "Next Chapter", "New Chapter"]);
+	it("the caret's menu has Kenny's order and gaps, and no Link to Codex Entry (Brief 31)", () => {
+		expect(labels({})).toEqual(["Paste", "Select Paragraph", "Select All", "Find…", "|Typewriter Scrolling", "Special Characters", "|Previous Chapter", "Next Chapter", "New Chapter"]);
 	});
 	it("a selection's menu", () => {
 		expect(labels({ kind: "selection" })).toEqual(["Cut", "Copy", "Paste", "|Bold", "Italic", "|Link to Codex Entry…", "New Codex Entry…", "|42 words"]);
@@ -34,7 +34,7 @@ describe("the rows", () => {
 	});
 	it("in the context panel the chapter rows and Typewriter Scrolling go, and no gap is left at the end", () => {
 		const rows = labels({ inChapter: false });
-		expect(rows).toEqual(["Paste", "Select Paragraph", "Select All", "Find…", "|Special Characters", "Link to Codex Entry…"]);
+		expect(rows).toEqual(["Paste", "Select Paragraph", "Select All", "Find…", "|Special Characters"]);
 	});
 	it("greys, never hides: the ends of the chapters, a link that isn't an entry, read-only text", () => {
 		const grey = (c: Partial<RowContext>) => menuRows({ ...base, ...c }).filter((r) => r.disabled).map((r) => r.label);

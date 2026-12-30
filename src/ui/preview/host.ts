@@ -11,6 +11,8 @@ export interface PreviewApi {
 	menuStates: Record<string, boolean>[];
 	/** The ticks sent with each of them. */
 	menuChecks: Record<string, boolean>[];
+	/** The characters last given to Edit ▸ Special Characters. */
+	menuCharacters: string[];
 	reset(options?: { fixture?: string; recent?: boolean; pick?: "project" | "cancel" | "empty"; readOnly?: boolean }): Promise<{ root: string }>;
 	pick(mode: "project" | "cancel" | "empty"): Promise<void>;
 	/** Writes a file in the preview's temporary copy of the project, as another editor would. */
@@ -61,6 +63,7 @@ export function createPreviewHost(): Host & { api: PreviewApi } {
 		revealed: [],
 		menuStates: [],
 		menuChecks: [],
+		menuCharacters: [],
 		reset: (options) => post("/__preview/reset", options) as Promise<{ root: string }>,
 		pick: async (mode) => void (await post("/__preview/pick", { mode })),
 		touch: async (path, text) => void (await post("/__preview/touch", { path, text })),
@@ -79,6 +82,10 @@ export function createPreviewHost(): Host & { api: PreviewApi } {
 			// Commands about the window itself are answered here, not by the file code.
 			if (cmd === "reveal_in_finder") {
 				api.revealed.push(String((payload as { path?: string } | undefined)?.path ?? ""));
+				return null;
+			}
+			if (cmd === "set_special_characters") {
+				api.menuCharacters = (payload as { characters?: string[] } | undefined)?.characters ?? [];
 				return null;
 			}
 			if (cmd === "set_menu_state") {

@@ -1,3 +1,4 @@
+import { spokenName } from "../../core/typing/characterNames";
 import { selectAll } from "@codemirror/commands";
 import { syntaxTree } from "@codemirror/language";
 import { Prec, type Extension } from "@codemirror/state";
@@ -262,14 +263,14 @@ export function contextMenu(hooks: EditorMenuHooks, covered: () => boolean): Ext
 				...(row.id === "special-characters"
 					? {
 							submenu: characters.length
-								? characters.map((c): MenuItem => ({ label: c, onSelect: () => insertInto(view, c) }))
-								: [{ label: "None: add some in settings.", disabled: true }],
+								? characters.map((c): MenuItem => ({ label: c, title: spokenName(c), onSelect: () => insertInto(view, c) }))
+								: [{ label: "None: add some in Settings", disabled: true }],
 						}
 					: { onSelect: () => run(row.id) }),
 			};
 			items.push(item);
 		}
-		showMenu(items, { x: pointer.x, y: pointer.y }, { className: "sf-menu--rows", label: "Text", returnTo: view.contentDOM });
+		showMenu(items, { x: pointer.x, y: pointer.y }, { label: "Text", returnTo: view.contentDOM });
 		return true;
 	};
 

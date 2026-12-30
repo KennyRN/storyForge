@@ -38,6 +38,8 @@ pub struct AppState {
     peeked: Mutex<HashMap<usize, (String, Vec<String>)>>,
     /// The labels the window gave the Open Recent menu, with the list they were matched to. Used only while the list is still that list.
     recent_names: Mutex<Option<(Vec<String>, Vec<String>)>>,
+    /// The open project's special characters, as the window last gave them: the rows of Edit ▸ Special Characters.
+    special_characters: Mutex<Vec<String>>,
 }
 
 /// A running watcher: dropping it (and setting `stop`) ends it.
@@ -218,6 +220,14 @@ fn set_menu_state(app: tauri::AppHandle, state: State<'_, AppState>, enabled: Ha
     *state.menu_enabled.lock().unwrap() = enabled;
     *state.menu_checked.lock().unwrap() = checked;
     apply_menu_state(&app);
+}
+
+/// Gives Edit ▸ Special Characters its rows: the open project's own list. Labels only, cleaned and capped (`storyforge_fs::menu_characters`).
+/// It sets the app's own menu items and touches no file; choosing one only tells the window, which does the typing.
+#[tauri::command]
+fn set_special_characters(app: tauri::AppHandle, state: State<'_, AppState>, characters: Vec<String>) {
+    *state.special_characters.lock().unwrap() = storyforge_fs::menu_characters::clean(&characters);
+    refresh_menu(&app);
 }
 
 #[tauri::command]
@@ -510,6 +520,15 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         file.append(&PredefinedMenuItem::separator(app)?)?;
         file.append(&quit)?;
     }
+    // The project's special characters. Greyed until the window says there is somewhere to put one.
+    let characters_menu = Submenu::with_id(app, "special-characters", "Special Characters", false)?;
+    let characters = state.special_characters.lock().unwrap().clone();
+    if characters.is_empty() {
+        characters_menu.append(&MenuItem::with_id(app, "char-none", "None: add some in Settings", false, None::<&str>)?)?;
+    }
+    for ch in &characters {
+        characters_menu.append(&MenuItem::with_id(app, format!("char:{ch}"), storyforge_fs::menu_characters::label(ch), true, None::<&str>)?)?;
+    }
     let edit = Submenu::with_items(
         app,
         "Edit",
@@ -525,6 +544,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &PredefinedMenuItem::copy(app, None)?,
             &PredefinedMenuItem::paste(app, None)?,
             &PredefinedMenuItem::select_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &characters_menu,
             &PredefinedMenuItem::separator(app)?,
             &item(app, "find", "Find…", Some("CmdOrCtrl+F"))?,
             &item(app, "replace", "Find and Replace…", Some("Alt+CmdOrCtrl+F"))?,
@@ -569,6 +590,9 @@ fn apply_items(items: Vec<MenuItemKind<tauri::Wry>>, enabled: &HashMap<String, b
     for it in items {
         match it {
             MenuItemKind::Submenu(sub) => {
+                if let Some(v) = enabled.get(&sub.id().0) {
+                    let _ = sub.set_enabled(*v);
+                }
                 if let Ok(children) = sub.items() {
                     apply_items(children, enabled, checked);
                 }
@@ -664,7 +688,7 @@ pub fn run() {
             let data_dir = app.path().app_local_data_dir()?;
             #[cfg(not(windows))]
             let data_dir = app.path().app_data_dir()?;
-            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), menu_checked: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None) });
+            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), menu_checked: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None), special_characters: Mutex::new(Vec::new()) });
             restore_window_state(app);
             install_quit_routes(app.handle());
             let menu = build_menu(app.handle())?;
@@ -684,7 +708,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info, pick_project, open_recent, remember_project, peek_recent, peek_recent_book, forget_recent, clear_recent, set_recent_names, recent_projects, recent_display, project_info, close_project, scan, stat, read_text, read_binary, read_outside, write_text, write_binary,
-            create_file, create_folder, compare_write, rename, retire, list_temp_leftovers, remove_temp, read_cover, pick_cover, machine_get, machine_set, watch_start, watch_stop, download_placeholder, reveal_in_finder, set_menu_state, quit_ready, close_progress
+            create_file, create_folder, compare_write, rename, retire, list_temp_leftovers, remove_temp, read_cover, pick_cover, machine_get, machine_set, watch_start, watch_stop, download_placeholder, reveal_in_finder, set_menu_state, set_special_characters, quit_ready, close_progress
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

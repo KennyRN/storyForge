@@ -38,6 +38,8 @@ body {
 	font-weight: var(--ts-body-weight);
 	font-size: var(--ts-body-size);
 	font-variation-settings: var(--ts-body-var);
+	font-variant-ligatures: none; /* the interface is SN Pro too (Brief 31): "->" typed or shown stays "->", not an arrow (the family guide's 5.1.5) */
+	font-feature-settings: "liga" 0, "calt" 0, "ss01" 0;
 	line-height: 1.4;
 	-webkit-font-smoothing: antialiased;
 	overflow: hidden;
@@ -419,90 +421,16 @@ input[aria-invalid="true"] {
 .sf-lore-host .sf-editor .cm-content {
 	padding: 24px 20px 40px;
 }
-/* The bottom row: always there, with the special-characters button at its right (docs/typing-aids.md §7). */
+/* The bottom row: an empty foot that keeps the panel's card level with the left panel's; the theme mode puts its tool buttons at its right. */
 .sf-context-row {
 	flex: none;
 	margin-top: auto; /* at the panel's foot whether or not anything else is in the panel (Tweaks 2 §1.3) */
 	display: flex;
 	justify-content: flex-end;
-	align-items: center;
+	align-items: flex-end;
 	box-sizing: border-box;
 	height: calc(var(--stats-h) + var(--space-3));
-	/* The special-characters icon's drawn box starts 12px from the window's right and bottom edges: its 24px element sits 10px in (the icon has 2px of space inside its square). This figure is for this icon only, not a page default (Tweaks 3 §1.7). */
-	align-items: flex-end;
 	padding: 0 10px 10px 0;
-}
-.sf-context-corner {
-	position: relative;
-	display: flex;
-}
-.sf-chars-button {
-	all: unset;
-	box-sizing: border-box;
-	width: 24px;
-	height: 24px;
-	display: flex;
-	cursor: pointer;
-	color: var(--purpose-chars); /* the icon is filled, in bg4 at rest, on hover and while the palette is open: no colour change */
-}
-.sf-chars-button .sf-chars-icon { display: block; }
-.sf-chars-button.is-off {
-	color: transparent; /* disabled: hollow, an outline in the border colour, plainly different from the solid rest (Tweaks 3 §1.7) */
-}
-.sf-chars-button.is-off .sf-chars-icon path { stroke: var(--purpose-chars-off); stroke-width: 0.9; }
-.sf-chars-button.is-off:hover,
-.sf-chars-button.is-off[aria-expanded="true"] {
-	color: transparent;
-}
-.sf-chars-button:focus-visible,
-.sf-char:focus-visible {
-	outline: 2px solid var(--purpose-focus-ring);
-	outline-offset: 1px;
-}
-.sf-chars-palette {
-	position: absolute;
-	right: 0;
-	bottom: calc(100% + var(--space-2));
-	width: max-content;
-	max-width: 240px;
-	padding: var(--space-2);
-	background: var(--purpose-raised-bg);
-	border: 1px solid var(--purpose-border);
-	border-radius: 6px;
-	box-shadow: var(--floating-shadow);
-}
-.sf-chars-reason {
-	margin: 0 0 var(--space-1);
-	font-family: var(--ts-hint-family);
-	font-weight: var(--ts-hint-weight);
-	font-size: var(--ts-hint-size);
-	font-variation-settings: var(--ts-hint-var);
-}
-.sf-chars-grid {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
-}
-.sf-char {
-	all: unset;
-	box-sizing: border-box;
-	min-width: 32px;
-	height: 32px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	cursor: pointer;
-	font-size: 18px;
-	color: var(--purpose-text);
-	border-radius: 4px;
-}
-.sf-char:hover:not([disabled]) {
-	background: var(--purpose-raised-hover);
-	color: var(--purpose-accent);
-}
-.sf-char[disabled] {
-	opacity: 0.4;
-	cursor: default;
 }
 [hidden] {
 	display: none !important;
@@ -580,7 +508,7 @@ input[aria-invalid="true"] {
 .sf-settings-tab {
 	display: flex;
 	align-items: center;
-	padding: 6px 8px; /* 5px and half the 2px gap that was between rows */
+	padding: 8px 8px; /* round a 28 px icon: a 44 px row */
 	border: 0;
 	border-radius: var(--radius);
 	background: transparent;

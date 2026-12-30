@@ -80,9 +80,9 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		selector.value = actions.chosenTheme(); // stays until the choice is made (it may ask first)
 		actions.chooseTheme(wanted);
 	});
-	const save = button({ iconElement: actionIcon("check"), name: "Save", tooltip: SAVE_TIP, onClick: () => actions.save() });
+	const save = button({ iconElement: actionIcon("save"), name: "Save", tooltip: SAVE_TIP, onClick: () => actions.save() });
 	const copy = button({ label: "Copy", tooltip: "Copy this theme as Markdown", onClick: () => actions.copy() });
-	const close = button({ iconElement: actionIcon("x"), name: "Close", tooltip: "Leave the theme mode", onClick: () => actions.close() });
+	const close = button({ iconElement: actionIcon("close"), name: "Close", tooltip: "Leave the theme mode", onClick: () => actions.close() });
 	const refreshApply = (): void => {
 		const why = actions.saveBlocked();
 		save.disabled = !!why;
@@ -239,10 +239,10 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 
 	// ---- the four tabs (decisions 191 and 194): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do, as icons alone.
 	const TABS: Array<{ id: TabId; icon: () => Element; rows: () => HTMLElement[] }> = [
-		{ id: "text styles", icon: () => navIcon("keyboard", "32px"), rows: () => [el("div", { class: "sf-tm-groupname", text: "default fonts" }), ...fonts, el("div", { class: "sf-tm-groupname", text: "font choices" }), ...styles.filter(({ row }) => !row.on || row.on === view.side).map((s) => s.element)] },
-		{ id: "colours", icon: () => navIcon("dashboard", "32px"), rows: () => blocksFor(REGION_SECTIONS) },
-		{ id: "notices", icon: () => noticeIcon("warning", 32), rows: () => blocksFor(NOTICE_SECTIONS) },
-		{ id: "panel widths", icon: () => navIcon("settings", "32px"), rows: () => [actions.widths()] },
+		{ id: "text styles", icon: () => navIcon("keyboard", "28px"), rows: () => [el("div", { class: "sf-tm-groupname", text: "default fonts" }), ...fonts, el("div", { class: "sf-tm-groupname", text: "font choices" }), ...styles.filter(({ row }) => !row.on || row.on === view.side).map((s) => s.element)] },
+		{ id: "colours", icon: () => navIcon("dashboard", "28px"), rows: () => blocksFor(REGION_SECTIONS) },
+		{ id: "notices", icon: () => noticeIcon("warning", 28), rows: () => blocksFor(NOTICE_SECTIONS) },
+		{ id: "panel widths", icon: () => navIcon("settings", "28px"), rows: () => [actions.widths()] },
 	];
 	let tab = 0;
 	const tabRow = el("div", { class: "sf-tm-tabs", attrs: { role: "tablist", "aria-label": "Theme mode sections" } });

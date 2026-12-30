@@ -72,8 +72,6 @@ export const REGIONS: readonly Region[] = [
 	r("dec-border", "user interface", ["border"]),
 	r("dec-drag", "user interface", ["decoration"]),
 	r("dec-border-err", "user interface", ["trouble"]),
-	r("sur-button-std", "user interface", ["chars"]),
-	r("sur-button-dsb", "user interface", ["chars-off"]),
 	// The data colours (Brief 27 §4, with Brief 29's five progress-bar regions, which stand for its `dat-bar`, `dat-bar-rail` and `dat-bar-txt`).
 	r("prg-fill", "data", ["progress-fill", "data-fill"], { ...LIBRARY, ...NEW, library: OVERVIEWS }),
 	r("prg-track", "data", ["progress-track", "data-frame"], { ...LIBRARY, ...NEW, library: OVERVIEWS }),
@@ -169,8 +167,6 @@ export const REGION_LABELS: Readonly<Record<string, string>> = {
 	"sur-editor-cde": "code background",
 	"txt-link": "links",
 	"txt-table-hdr": "table headings",
-	"sur-button-std": "tool buttons",
-	"sur-button-dsb": "tool buttons when disabled",
 	"prg-track": "progress bar track",
 	"prg-fill": "progress bar fill",
 	"prg-over": "progress bar past its target",

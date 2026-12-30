@@ -1,6 +1,5 @@
 import { mountLibraryLayer, mountOverviewLayer } from "./overviews/layer";
 import { folderName } from "./platform";
-import { mountCharactersButton } from "./context/charactersButton";
 import { mountTabsLine } from "./tabsLine";
 import { mountChapterContext } from "./context/chapterContext";
 import { mountChapterLengthBar } from "./faces/chapterLengthBar";
@@ -101,7 +100,6 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	const overviews = mountOverviewLayer(overview, centre, model);
 	const libraryLayer = mountLibraryLayer(library, libraryHosts, model);
 	const offTabsLine = mountTabsLine(host, model);
-	const offCharacters = mountCharactersButton(loreRow, model);
 	const offLengthBar = mountChapterLengthBar(lengthBar, model);
 	const offChapterContext = mountChapterContext(chapterHost, model);
 	const offNovelContext = mountNovelContext(novelHost, model);
@@ -131,7 +129,6 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 			offNav();
 			offWidthsOnFlip();
 			window.removeEventListener("resize", apply);
-			offCharacters();
 			offTabsLine();
 			offChapterContext();
 			offLengthBar();

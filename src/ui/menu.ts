@@ -1,5 +1,6 @@
 import { archiveCodexItem } from "../core/codex";
 import { libraryChapterPath } from "../core/paths";
+import { insertWriting, onWritingChange, writingState } from "./editor/lastWriting";
 import { archiveChapterAndTidy } from "./faces/novelTab";
 import type { AppModel } from "./model";
 import { openRenameCodex } from "./screens/renameCodex";
@@ -25,6 +26,7 @@ export function menuState(model: AppModel): Record<string, boolean> {
 	state["typewriter-scrolling"] = writable && !model.running!.settings.readOnly; // a setting: off where settings can't be changed
 	state["archive"] = writable && !!sel && (sel.kind === "chapter" || sel.kind === "codex-note" || sel.kind === "codex-folder");
 	state["rename"] = writable && !!sel;
+	state["special-characters"] = open && writingState().state.ok; // the submenu (Brief 31): there is somewhere to put one
 	if (isThemeModeOpen()) for (const id of OFF_IN_THEME_MODE) state[id] = false;
 	return state;
 }
@@ -32,6 +34,15 @@ export function menuState(model: AppModel): Record<string, boolean> {
 /** The items with a tick, and whether it shows. */
 export function menuChecks(model: AppModel): Record<string, boolean> {
 	return { "typewriter-scrolling": model.typewriterLine() !== null };
+}
+
+const specialCharacters = (model: AppModel): string[] => model.running?.settings.values.typingSpecialCharacters ?? [];
+
+/** Edit ▸ Special Characters: puts one in where the author last wrote, or says why it can't. Only the project's own characters. */
+function putCharacter(model: AppModel, character: string): void {
+	if (!specialCharacters(model).includes(character) || insertWriting(character)) return;
+	const { state } = writingState();
+	if (!state.ok) model.notices.notify({ kind: "warning", key: "special-characters", text: state.reason });
 }
 
 /** Sends the menu's state again even if nothing changed: the system flips a tick by itself on a click, and a refused change must put it back. */
@@ -48,9 +59,28 @@ export function syncMenuState(model: AppModel): () => void {
 		last = key;
 		void model.controller.setMenuState(state, checked).catch(() => undefined);
 	};
+	// Edit ▸ Special Characters lists the open project's own characters. An empty list is sent too: the menu says there are none.
+	let lastCharacters: string | null = null;
+	const sendCharacters = (): void => {
+		const characters = specialCharacters(model);
+		const key = JSON.stringify(characters);
+		if (key === lastCharacters) return;
+		lastCharacters = key;
+		void model.controller.setSpecialCharacters(characters).catch(() => undefined);
+	};
 	resendMenuState = () => ((last = ""), send());
-	send();
-	return model.subscribe(["project", "nav", "face", "settings"], send);
+	const sendAll = (): void => (sendCharacters(), send());
+	// After everyone else has drawn: whether the chapter is covered is known only once the overview is up.
+	let queued = false;
+	const soon = (): void => {
+		if (queued) return;
+		queued = true;
+		queueMicrotask(() => ((queued = false), sendAll()));
+	};
+	sendAll();
+	const offModel = model.subscribe(["project", "nav", "face", "settings"], soon);
+	const offWriting = onWritingChange(soon);
+	return () => (offModel(), offWriting());
 }
 
 function renameSelection(model: AppModel): void {
@@ -169,6 +199,10 @@ export function handleMenu(model: AppModel, id: string): boolean {
 		default:
 			if (id.startsWith("recent:")) {
 				void model.openRecent(Number(id.slice(7)));
+				return true;
+			}
+			if (id.startsWith("char:")) {
+				putCharacter(model, id.slice(5));
 				return true;
 			}
 			return false;

@@ -5,6 +5,7 @@ pub mod containment;
 pub mod error;
 pub mod format;
 pub mod machine;
+pub mod menu_characters;
 pub mod platform;
 pub mod recent;
 pub mod watch;

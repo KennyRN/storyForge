@@ -66,11 +66,11 @@ test.describe("SN Pro", () => {
 
 	test("the Codex list, on the storytelling side and on the library side", async ({ page }) => {
 		await openProject(page);
-		// The Codex list is the author's choice (default Atkinson Hyperlegible Next, decision 84), on both sides (the library side took the storytelling side's settings in Fix 7 polish).
-		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toContain("Atkinson Hyperlegible Next");
+		// The Codex list is the author's choice (default SN Pro since Brief 31), on both sides (the library side took the storytelling side's settings in Fix 7 polish).
+		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toContain("SN Pro");
 		await flipSide(page);
 		await page.getByRole("tab", { name: "codex" }).click();
-		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toContain("Atkinson Hyperlegible Next");
+		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toContain("SN Pro");
 		await shot(page, "look-codex-library");
 	});
 
@@ -90,7 +90,7 @@ test.describe("SN Pro", () => {
 		});
 	}
 
-	test("the rest of the interface follows the Interface font, not the Writing font (decision 147: Atkinson Hyperlegible Next until the author chooses, never the system font)", async ({ page }) => {
+	test("the rest of the interface follows the Interface font, not the Writing font (SN Pro until the author chooses, Brief 31, never the system font)", async ({ page }) => {
 		await openProject(page);
 		const interfaceFamily = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-interface").trim());
 		for (const [what, loc] of [
@@ -99,12 +99,12 @@ test.describe("SN Pro", () => {
 			["the stats", page.locator(".sf-stats-value")],
 		] as [string, Locator][]) {
 			const family = (await style(loc.first())).family;
-			expect(family, what).toMatch(/^"?Atkinson Hyperlegible Next"?/); // first, with Arial then the system's as the fallback for characters it lacks: never the system font itself
+			expect(family, what).toMatch(/^"?SN Pro"?/); // first, with Arial then the system's as the fallback for characters it lacks: never the system font itself
 		}
 		await openSettingsDialog(page);
 		const dlg = page.getByRole("dialog");
 		await expect(dlg).toBeVisible();
-		expect((await style(dlg)).family).toContain("Atkinson Hyperlegible Next");
-		expect(interfaceFamily).toMatch(/^"Atkinson Hyperlegible Next"/);
+		expect((await style(dlg)).family).toContain("SN Pro");
+		expect(interfaceFamily).toMatch(/^"SN Pro"/);
 	});
 });

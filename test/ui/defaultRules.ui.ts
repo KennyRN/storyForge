@@ -15,7 +15,7 @@ const style = (l: Locator, prop: string) => l.evaluate((e, p) => getComputedStyl
 const chevron = (page: Page) => page.getByRole("button", { name: "Navigate" });
 
 test.describe("rule 2: one shadow for every floating surface", () => {
-	test("the Navigate menu, the filter popover, the special-characters palette, a context menu and the chapter dropdown all use it", async ({ page }) => {
+	test("the Navigate menu, the filter popover, a context menu and the chapter dropdown all use it", async ({ page }) => {
 		await openProject(page);
 		const shadow = await resolved(page, "box-shadow", "var(--floating-shadow)");
 		expect(shadow).not.toBe("none");
@@ -24,9 +24,6 @@ test.describe("rule 2: one shadow for every floating surface", () => {
 		await page.keyboard.press("Escape");
 		await page.getByRole("button", { name: "Filter by type" }).click();
 		expect(await style(page.getByRole("menu", { name: "Filter by type" }), "box-shadow")).toBe(shadow);
-		await page.keyboard.press("Escape");
-		await page.getByRole("button", { name: "Special characters" }).click();
-		expect(await style(page.locator(".sf-chars-palette").first(), "box-shadow")).toBe(shadow);
 		await page.keyboard.press("Escape");
 		await page.getByRole("treeitem", { name: "Windows", exact: true }).click({ button: "right" });
 		expect(await style(page.locator(".sf-menu").first(), "box-shadow")).toBe(shadow);
@@ -51,16 +48,21 @@ test.describe("rule 1: a selected text row is highlighted", () => {
 			expect(await style(l, "background-color"), `${what}: the accent fill`).toBe(accent);
 			expect(await style(l, "color"), `${what}: the surface's colour on it`).toBe(surface);
 		};
-		// the Navigate menu: where you are
+		// the Navigate menu: where you are, in the blue row of every menu (Brief 31)
+		const blue = await resolved(page, "background-color", "var(--purpose-row-chosen)");
+		const onBlue = await resolved(page, "color", "var(--purpose-on-row-chosen)");
+		const litBlue = async (l: Locator, what: string): Promise<void> => {
+			expect(await style(l, "background-color"), what).toBe(blue);
+			expect(await style(l, "color"), what).toBe(onBlue);
+		};
 		await chevron(page).click();
 		const here = page.getByRole("menuitem", { name: "Storytelling", exact: true });
-		await lit(here, "the Navigate menu's current place");
+		await litBlue(here, "the Navigate menu's current place");
 		const other = page.getByRole("menuitem", { name: "Codex", exact: true });
-		expect(await style(other, "background-color")).not.toBe(accent); // not selected, not hovered
-		const muted = await resolved(page, "color", "var(--purpose-text-muted)");
-		expect(await style(other, "color"), "an unselected Navigate row is muted").toBe(muted);
+		expect(await style(other, "background-color")).not.toBe(blue); // not selected, not hovered
+		expect(await style(other, "color"), "an unselected Navigate row is parchment").toBe(await resolved(page, "color", "var(--purpose-text)"));
 		await other.hover();
-		await lit(other, "hover is the same"); // decision 62
+		await litBlue(other, "hover is the same"); // decision 62
 		await page.keyboard.press("Escape");
 		// the chapter list
 		await page.getByRole("button", { name: "Chapters" }).click();

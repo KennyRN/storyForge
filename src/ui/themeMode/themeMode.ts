@@ -4,7 +4,6 @@ import { applyAppearance } from "../appearance";
 import { mountSpecimenEditor, mountReadOnlyEditor, openFind, openFindReplace, undo, redo, type MountedEditor } from "../editor/editor";
 import { claimWriting, holdWriting } from "../editor/lastWriting";
 import { mountChapterContext } from "../context/chapterContext";
-import { mountCharactersButton } from "../context/charactersButton";
 import { contextMode } from "../context/contextMode";
 import { mountNovelContext } from "../context/novelContext";
 import { mountChapterLengthBar } from "../faces/chapterLengthBar";
@@ -40,7 +39,6 @@ import { DEFAULT_PROJECT_SETTINGS } from "../../app/settings";
 import { DEFAULT_COLOURS, DEFAULT_LINKS } from "../theme/themeModeDefaults";
 import { builtinTheme, chosenTheme, loadThemeFile, paintColours, type LoadedTheme } from "../themeRuntime";
 import { REGIONS, type Region, type SpecimenView } from "./regions";
-import { paletteIcon } from "../kit/paletteIcon";
 import { attachTooltip } from "../kit/tooltip";
 import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
 import { REGION_LABELS } from "./regions";
@@ -559,22 +557,19 @@ async function enter(real: AppModel): Promise<void> {
 	/** The samples are up while the notices tab is open and the chapter is in view. */
 	const samples = (): void => (noticesTab && sandbox.nav.face === "storytelling" ? showSamples() : hideSamples());
 
-	// The special-characters button, in the right panel's bottom row as in the app.
-	const offCharacters = mountCharactersButton(contextRow, sandbox);
-
 	// ---- the way across (Brief 27 §2): a tool button beside the palette maker's, showing the side it goes to. The library side has its own storytelling icon too, as in the app.
-	const flipButton = button({ iconElement: navIcon("series", "20px"), kind: "quiet", tooltip: "Show the storyForge side", name: "Show the storyForge side", onClick: () => sandbox.flipFace() });
+	const flipButton = button({ iconElement: navIcon("series", "24px"), kind: "quiet", tooltip: "Show the storyForge side", name: "Show the storyForge side", onClick: () => sandbox.flipFace() });
 	flipButton.classList.add("sf-tm-toolbutton");
 	const drawFlip = (): void => {
 		const toLibrary = sandbox.nav.face === "storytelling";
-		flipButton.replaceChildren(navIcon(toLibrary ? "series" : "storytelling", "20px"));
+		flipButton.replaceChildren(navIcon(toLibrary ? "series" : "storytelling", "24px"));
 		const label = toLibrary ? "Show the storyForge side" : "Show the storytelling side";
 		flipButton.setAttribute("aria-label", label);
 		attachTooltip(flipButton, label);
 	};
 	contextRow.append(flipButton);
 
-	// ---- the palette maker: a tool button beside the special-characters button (the theme mode only); it takes the controls card's place while open.
+	// ---- the palette maker: a tool button in the right panel's bottom row (the theme mode only); it takes the controls card's place while open.
 	const livePalette = (draft: Palette | null): void => {
 		// The specimen follows the palette as it is edited: linked regions take the new colours at once. Only the theme's own palette matters.
 		if (!draft || draft.name.toLowerCase() !== state.palette.name.toLowerCase()) return;
@@ -614,7 +609,7 @@ async function enter(real: AppModel): Promise<void> {
 		drawControls();
 		controls.refresh();
 	};
-	const makerButton = button({ iconElement: paletteIcon("20px"), kind: "quiet", tooltip: "Palettes: make and edit colour palettes", name: "Palette maker", onClick: () => (maker ? maker.requestClose(hideMaker) : showMaker()) });
+	const makerButton = button({ iconElement: navIcon("palette", "24px"), kind: "quiet", tooltip: "Palettes: make and edit colour palettes", name: "Palette maker", onClick: () => (maker ? maker.requestClose(hideMaker) : showMaker()) });
 	makerButton.classList.add("sf-tm-toolbutton");
 	contextRow.append(makerButton);
 	notifyMissing();
@@ -655,7 +650,6 @@ async function enter(real: AppModel): Promise<void> {
 			hideHistory();
 			for (const off of disposers) off();
 			disposeFace?.();
-			offCharacters();
 			closePicker();
 			offLibrary();
 			maker?.dispose();

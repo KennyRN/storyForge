@@ -37,6 +37,7 @@ const COMMANDS: &[&str] = &[
     "download_placeholder",
     "reveal_in_finder",
     "set_menu_state",
+    "set_special_characters",
     "quit_ready",
     "close_progress",
 ];

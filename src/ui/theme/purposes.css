@@ -6,6 +6,11 @@
 	--purpose-raised-bg: var(--ef-bg1);
 	--purpose-raised-hover: var(--ef-bg2);
 	--purpose-border: var(--ef-bg3);
+	/* Menus (Brief 31, the family guide's 4.3 and 9.5.1): the panel colour as a surface, and the blue row under the pointer, for the current row and for where you are, with its text, icons and shortcuts on it.
+	   The surface follows the editor's own background, so a theme's body text is always readable on it. */
+	--purpose-menu-bg: var(--purpose-editor-bg);
+	--purpose-row-chosen: var(--role-selected-strong);
+	--purpose-on-row-chosen: var(--role-on-selected);
 	--purpose-decoration: var(--ef-grey0);
 	--purpose-text: var(--ef-fg);
 	--purpose-text-muted: var(--ef-grey2);
@@ -43,8 +48,6 @@
 	/* The notch between fill and overrun: about 6:1 against both blue and orange. */
 	--purpose-bar-notch: var(--purpose-panel-bg);
 	/* Heatmap steps run from the track towards the data fill. */
-	--purpose-chars: var(--ef-bg4); /* the special-characters icon, at rest and on hover and while the palette is open alike: the brightest theme background (2.03:1 on bg_dim; 1.8.0 / Brief 21 §1.8) */
-	--purpose-chars-off: var(--ef-bg3); /* disabled: a hollow outline (1.84:1 on bg_dim) */
 	--purpose-heat-bg: var(--purpose-panel-bg); /* the card behind each heat map (Tweaks 3 §1.4): the steps are 1.57 to 6.09:1 on it, the ring 6.61:1 */
 	--purpose-heat-ring: var(--purpose-accent); /* the chosen square's ring: green, the app's selected purpose */
 	--purpose-heat-base: var(--ef-aqua); /* their own purpose (Brief 15): blue whatever the data colour */

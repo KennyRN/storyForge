@@ -12,10 +12,11 @@ async function open(page: Page, tab?: "codex" | "archive" | "series" | "novel"):
 	await page.getByRole("tab", { name: tab }).click();
 	await page.waitForTimeout(300);
 }
-const squares = (page: Page) => page.evaluate(() => { const r = [...document.querySelectorAll(".sf-rail .sf-tab svg > path")].map((p) => p.getBoundingClientRect()).sort((a, b) => a.top - b.top); const m = r[Math.floor(r.length / 2)]; return { top: m.top, bottom: m.bottom }; });
+/** Where the tab icons are drawn from and to: a 24 px grid with 3 px clear at the top and foot (Brief 31). */
+const squares = (page: Page) => page.evaluate(() => { const r = document.querySelector(".sf-rail .sf-tab svg")!.getBoundingClientRect(); return { top: r.top + r.height / 8, bottom: r.bottom - r.height / 8 }; });
 
-test.describe("§1.1 and §1.2 the tabs' squares, measured once", () => {
-	test("the Codex page and the Archive page start at the squares' top; the storytelling side keeps its 28px", async ({ page }) => {
+test.describe("§1.1 and §1.2 the tabs' icon line, measured once", () => {
+	test("the Codex page and the Archive page start at the icons' top; the storytelling side keeps its 28px", async ({ page }) => {
 		await open(page, "codex");
 		const sq = await squares(page);
 		expect(Math.round((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tabs-top"))).replace("px", "") as unknown as number)).toBe(Math.round(sq.top));
@@ -27,30 +28,13 @@ test.describe("§1.1 and §1.2 the tabs' squares, measured once", () => {
 		const centre = await page.evaluate(() => document.querySelector(".sf-slot--centre")!.getBoundingClientRect().top);
 		expect(centre).toBe(BAND);
 	});
-	test("the title's baseline is on the same squares' bottom, after the layout changes", async ({ page }) => {
+	test("the title's baseline is on the same icons' foot, after the layout changes", async ({ page }) => {
 		await open(page, "novel");
 		const base = () => page.evaluate(() => { const t = document.querySelector(".sf-overview-title")!; const p = document.createElement("span"); p.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline"; (t.querySelector(".sf-select-current-title") ?? t).append(p); const y = p.getBoundingClientRect().bottom; p.remove(); return y; });
 		expect(Math.abs((await base()) - (await squares(page)).bottom)).toBeLessThan(0.75);
 		await page.setViewportSize({ width: 1500, height: 800 });
 		await page.waitForTimeout(300);
 		expect(Math.abs((await base()) - (await squares(page)).bottom)).toBeLessThan(0.75);
-	});
-});
-
-test.describe("§1.3 the special-characters button", () => {
-	test("on the Codex tab it sits in the bottom corner of an otherwise empty context panel", async ({ page }) => {
-		await open(page, "codex");
-		const m = await page.evaluate(() => { const lore = document.querySelector(".sf-slot--lore")!.getBoundingClientRect(); const b = document.querySelector(".sf-chars-button")!.getBoundingClientRect(); return { loreBottom: lore.bottom, bottom: b.bottom, loreTop: lore.top, top: b.top }; });
-		expect(m.loreBottom - m.bottom).toBeLessThan(40);
-		expect(m.top - m.loreTop).toBeGreaterThan(300);
-	});
-	test("the Archive tab has no button; the other tabs keep it", async ({ page }) => {
-		await open(page, "archive");
-		await expect(page.getByRole("button", { name: "Special characters" })).toHaveCount(0);
-		for (const tab of ["codex", "series", "novel"] as const) {
-			await page.getByRole("tab", { name: tab }).click();
-			await expect(page.getByRole("button", { name: "Special characters" })).toBeVisible();
-		}
 	});
 });
 
