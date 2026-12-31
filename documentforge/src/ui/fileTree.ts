@@ -20,7 +20,7 @@ export interface FileTreeHooks {
 }
 
 /**
- * The document file tree. A click opens a document in the main editor; the menu (right-click, or the menu key), the button on the
+ * The document file tree. A click opens a document in the main editor, or closes the one in the secondary editor; the menu (right-click, or the menu key), the button on the
  * row and ⌘-click (Ctrl-click on Windows) open it in the secondary editor. Arrow keys move, as in any tree.
  */
 export class FileTree {
@@ -113,7 +113,7 @@ export class FileTree {
 					click: (e) => {
 						this.moveTo(r.path, false);
 						if (r.kind === "folder") this.toggle(r);
-						else this.hooks.open(primaryModifier(e) ? "secondary" : "main", r.path);
+						else if (e.detail < 2) this.choose(r, primaryModifier(e)); // a double-click is one choice, not "close, then open"
 					},
 					contextmenu: (e) => {
 						e.preventDefault();
@@ -157,6 +157,12 @@ export class FileTree {
 		);
 	}
 
+	/** A click or Return on a document. The one in the secondary editor closes, as a second click on a Codex entry does in storyForge; any other opens. */
+	private choose(r: TreeRow, beside: boolean): void {
+		if (this.hooks.where(r.path) === "secondary") this.hooks.close("secondary");
+		else this.hooks.open(beside ? "secondary" : "main", r.path);
+	}
+
 	private toggle(r: TreeRow): void {
 		const key = foldKey(r.path);
 		if (!this.expanded.delete(key)) this.expanded.add(key);
@@ -190,7 +196,7 @@ export class FileTree {
 		else if (e.key === "ArrowLeft") {
 			if (r.open) this.toggle(r);
 			else if (r.depth > 0) this.moveTo(parentOf(r.path), true);
-		} else if (e.key === "Enter" || e.key === " ") r.kind === "folder" ? this.toggle(r) : this.hooks.open(primaryModifier(e) ? "secondary" : "main", r.path);
+		} else if (e.key === "Enter" || e.key === " ") r.kind === "folder" ? this.toggle(r) : this.choose(r, primaryModifier(e));
 		else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) this.menu(r, this.nodes[i]);
 		else return;
 		e.preventDefault();

@@ -86,8 +86,9 @@ test("a document is in one panel at a time: opening it in the other moves it, wi
 	await expect(text(secondary(page))).toBeFocused();
 	await page.keyboard.press("ControlOrMeta+z");
 	await expect(text(secondary(page))).not.toContainText("Moved. ");
-	// A click opens a document in the main editor, wherever it was.
-	await row(page, "README.md").click();
+	// The menu moves it back.
+	await row(page, "README.md").click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Open in main editor" }).click();
 	await expect(text(main(page))).toContainText("Allotment handbook");
 	await expect(secondary(page)).toBeEmpty();
 });
@@ -328,4 +329,33 @@ test("the list is drawn as the Codex is: a folder's icon after its name, a line 
 	const css = (l: Locator, p: string) => l.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
 	expect(await css(row(page, "pests.md"), "background-color")).toBe(await css(page.locator(".df-tree"), "color"));
 	expect(await css(row(page, "pests.md"), "color")).toBe(await css(page.locator(".df-tree"), "background-color"));
+});
+
+test("a click on the document in the secondary editor closes it, saved, and leaves the main one; so does Return", async ({ page }) => {
+	await start(page);
+	await row(page, "README.md").click();
+	await row(page, "notes").click();
+	await openBeside(page, "pests.md");
+	await expect(text(secondary(page))).toBeFocused();
+	await page.keyboard.type("Kept. ");
+	await row(page, "pests.md").click();
+	await expect(secondary(page)).toBeEmpty();
+	await expect(text(main(page))).toContainText("Allotment handbook");
+	expect(await act(page, "read", { path: "notes/pests.md" })).toMatch(/^Kept\. # Pests/);
+	// Closed, it is a document like any other: a click opens it in the main editor, and another leaves it there.
+	await row(page, "pests.md").click();
+	await expect(text(main(page))).toContainText("Kept. ");
+	await row(page, "pests.md").click();
+	await expect(text(main(page))).toContainText("Kept. ");
+	await openBeside(page, "sowing.md");
+	await expect(text(secondary(page))).toContainText("Sow thinly");
+	await row(page, "sowing.md").focus();
+	await page.keyboard.press("Enter");
+	await expect(secondary(page)).toBeEmpty();
+	// A double-click is one choice: it closes, and doesn't open again in the main editor.
+	await openBeside(page, "sowing.md");
+	await expect(text(secondary(page))).toContainText("Sow thinly");
+	await row(page, "sowing.md").dblclick();
+	await expect(secondary(page)).toBeEmpty();
+	await expect(text(main(page))).toContainText("Kept. ");
 });
