@@ -8,14 +8,13 @@ import { clampPx, convertUnit, displayWidths, DEFAULT_LEFT_WIDTH_PX, DEFAULT_LOR
 import type { AppController, CoverTarget, OpenOutcome, Running } from "../app/appLife";
 import type { MachineProjectState, StatsCount, ViewWidths } from "../app/settings";
 import type { TypingEditorOptions } from "../../shared/editor/typingAids";
-import type { EditorLinks } from "../../shared/editor/links";
-import { codexEditorLinks } from "./editor/codexLinks";
+import { codexEditorLinks, type CodexLinks } from "./editor/codexLinks";
 import { collectCodexLinkEntries, linkWorldOf } from "../core/codexLinkSource";
-import { isCodexNoteArchived } from "../core/codex";
+import { codexNameClash, createCodexNote, isCodexNoteArchived } from "../core/codex";
 import { buildNameIndex, EMPTY_NAMES, type NameIndex } from "../../shared/editor/typing/names";
 import { collectNameSources } from "../core/typing/nameSources";
 import { withEntry } from "../../shared/editor/typing/lists";
-import { type SettingReplaced, setSetting } from "../app/settings";
+import { type SettingReplaced, type TypewriterLine, setSetting } from "../app/settings";
 import { settingName, settingValue } from "./screens/settingNames";
 import { getBookChapters, removeBookCover, writeBookCoverName } from "../core/book";
 import { createContinuingChapter } from "../core/chapterCreation";
@@ -25,11 +24,13 @@ import { getSeriesBooks, removeSeriesCover, writeSeriesCoverName } from "../core
 import { storytellingCodexClickAction } from "../view/codexOpenTarget";
 import { commitFocusedFields, rescueFocusedFields } from "./commitOnClose";
 import { NoticeCenter } from "./kit/notices";
+import { SIDES } from "./sides";
 import type { EditorHost } from "./editor/editorHost";
 
 export type Topic = "recent" | "project" | "library" | "codex" | "archive" | "stats" | "settings" | "face" | "notices" | "nav" | "sessions";
 
-export type Face = "storytelling" | "storyforge";
+/** The sides: storytelling, editing (built from storytelling's parts) and the library. What each is made of is in `sides.ts`. */
+export type Face = "storytelling" | "editing" | "storyforge";
 /** What the workspace shows on the storyForge face: the open chapter, or the overview of the selected tab. */
 export type CentreView = "chapter" | "overview";
 export type ForgeTab = "codex" | "series" | "novel" | "archive";
@@ -124,6 +125,8 @@ export class AppModel {
 	themeLib: ThemeLibrary | null = null;
 	nav: Nav = { face: "storytelling", forgeTab: "novel", centreView: "chapter", book: null, libraryBook: null, lastChapters: {}, windowsNamesSeen: [], chapter: null, collapsedCodex: new Set(), ...initialWidths(machineDefaults(), windowWidth()), loreHidden: false, cardTiers: {}, statsCount: "day" };
 	selection: Selection | null = null;
+	/** Where the stats' history icon shows the history: null for its dialog. The theme mode shows it in the centre, beside the controls. */
+	showHistory: (() => void) | null = null;
 	private persistTimer: ReturnType<typeof setTimeout> | undefined;
 	private listeners = new Map<Topic, Set<() => void>>();
 
@@ -194,6 +197,7 @@ export class AppModel {
 			statsCount: machine.statsCount ?? "day",
 		};
 		if (book && chapter) this.nav.lastChapters[book] ??= chapter;
+		this.lastWritingSide = "storytelling";
 		this.selection = null;
 	}
 
@@ -313,7 +317,7 @@ export class AppModel {
 		if (options.resetChoice) this.nav.libraryBook = this.nav.book;
 		const overviewTab = tab === "series" || tab === "novel";
 		this.nav.forgeTab = tab; // before the flip: the library side draws its tab when it is mounted
-		if (this.nav.face === "storytelling") {
+		if (SIDES[this.nav.face].writing) {
 			if (overviewTab) this.forgeCentreView = "overview"; // flipFace restores this one; the editor stays mounted under the overview
 			this.flipFace();
 		} else {
@@ -322,18 +326,33 @@ export class AppModel {
 		}
 	}
 
-	/** Moves between the faces. */
+	/** View ▸ Flip Side: from the library to storytelling, and from storytelling or editing to the library. */
 	flipFace(): void {
-		// The storytelling face always shows the chapter; flipping back restores what the centre showed on leaving.
-		if (this.nav.face === "storyforge") this.forgeCentreView = this.nav.centreView;
-		else this.nav.centreView = this.forgeCentreView;
-		this.nav.face = this.nav.face === "storytelling" ? "storyforge" : "storytelling";
+		this.showSide(SIDES[this.nav.face].writing ? "storyforge" : "storytelling");
+	}
+
+	/** Moves to a side. The chapter's one editor stays open throughout, so its text, caret and undo history are the same on storytelling and editing. */
+	showSide(side: Face): void {
+		const from = this.nav.face;
+		if (side === from) return;
+		// The writing sides always show the chapter; coming back to the library restores what the centre showed on leaving it.
+		if (from === "storyforge") this.forgeCentreView = this.nav.centreView;
+		else if (side === "storyforge") this.nav.centreView = this.forgeCentreView;
+		this.nav.face = side;
+		if (SIDES[side].writing) {
+			// Changing between storytelling and editing ends the writing session (decision 180, point 5), by way of the library too, so none is a mixture of the two.
+			const sessions = this.running?.sessions;
+			if (side !== this.lastWritingSide && sessions?.running) void sessions.end();
+			this.lastWritingSide = side;
+		}
 		this.touch("face");
-		// The workspace of the storytelling side is the chapter: a Codex note opened there from the library gives way to it.
-		if (this.nav.face === "storytelling") void this.restoreChapter();
+		// The workspace of a writing side is the chapter: a Codex note opened there from the library gives way to it.
+		if (SIDES[side].writing) void this.restoreChapter();
 	}
 
 	private forgeCentreView: CentreView = "chapter";
+	/** The writing side last shown: storytelling when a project opens (never editing). */
+	private lastWritingSide: Face = "storytelling";
 
 	setCentreView(view: CentreView): void {
 		if (this.nav.centreView === view) return;
@@ -418,7 +437,7 @@ export class AppModel {
 	 * What an editor needs for Codex links (Brief 20): the file its text is stored in (a link is relative to it), the project's
 	 * Codex entries and how a target resolves, and how a live link opens.
 	 */
-	codexLinksFor(fromFile: string, live = true): EditorLinks {
+	codexLinksFor(fromFile: string, live = true): CodexLinks {
 		const project = () => this.running!.opened.project;
 		return codexEditorLinks({
 			fromFile,
@@ -447,6 +466,51 @@ export class AppModel {
 		}
 	}
 
+	/** The placed chapters either side of the open one (the right-click menu's Previous and Next Chapter). Both are null in an unplaced chapter. */
+	chapterNeighbours(): { previous: string | null; next: string | null } {
+		const running = this.running;
+		const { book, chapter } = this.nav;
+		if (!running || !book || !chapter) return { previous: null, next: null };
+		const ordered = getBookChapters(running.opened.project, book).ordered;
+		const at = ordered.findIndex((e) => e.name === chapter);
+		if (at < 0) return { previous: null, next: null };
+		return { previous: ordered[at - 1]?.name ?? null, next: ordered[at + 1]?.name ?? null };
+	}
+
+	/** Previous Chapter lands at the previous chapter's end, Next Chapter at the next one's start (decision 179). The open chapter is saved by the usual route first. */
+	async goToNeighbour(which: "previous" | "next"): Promise<void> {
+		const book = this.nav.book;
+		const target = this.chapterNeighbours()[which];
+		if (!book || !target) return;
+		await this.openChapter(book, target);
+		this.editors?.placeCaret("centre", which === "previous" ? "end" : "start");
+	}
+
+	/** Whether any Codex note, archived or not, already has this name (case and accents ignored). */
+	codexNameTaken(name: string): boolean {
+		return !!this.running && codexNameClash(this.running.opened.project, "note", null, name);
+	}
+
+	/** Creates a Codex entry at the top level, with no type, by the existing route; returns its path, or null when it failed (a notice says why). */
+	async createCodexEntry(name: string): Promise<string | null> {
+		const running = this.running;
+		if (!running || running.readOnlyReason) return null;
+		const made = await this.guard(() => createCodexNote(running.opened.project, null, { filename: `${name.trim().replace(/\.md$/i, "")}.md` }), "create the Codex entry");
+		if (!made) return null;
+		this.touch("codex", "library");
+		return made.path;
+	}
+
+	/** Show in Codex Tab: the library side's Codex tab with the entry open (an archived one in the Archive tab). */
+	async showEntryInLibrary(path: string): Promise<void> {
+		const running = this.running;
+		const editors = this.editors;
+		if (!running || !editors) return;
+		const archived = isCodexNoteArchived(running.opened.project, path);
+		this.openLibraryTab(archived ? "archive" : "codex");
+		await editors.open(archived ? "archive" : "codex", path);
+	}
+
 	private canonical(path: string): string {
 		return this.running?.opened.project.entry(path)?.path ?? path;
 	}
@@ -459,7 +523,7 @@ export class AppModel {
 
 	/** The view whose side-panel widths apply now: the storytelling side, or the library side's series, novel, Codex or Archive tab. */
 	widthView(): WidthView {
-		if (this.nav.face === "storytelling") return "storytelling";
+		if (SIDES[this.nav.face].writing) return "storytelling"; // editing shares storytelling's widths, so no panel moves between the two
 		return this.nav.forgeTab === "series" || this.nav.forgeTab === "novel" || this.nav.forgeTab === "archive" ? this.nav.forgeTab : "codex";
 	}
 	private widthSet(view: WidthView): ViewWidths {
@@ -562,6 +626,11 @@ export class AppModel {
 		return index;
 	}
 
+	/** The project's own names (Codex titles, aliases and the word list), for the editing tools to leave alone. */
+	knownNames(): Iterable<string> {
+		return this.nameIndex().exact;
+	}
+
 	/**
 	 * What the typing aids in a chapter, a Codex note, a plot note, the synopsis or the series description read at every
 	 * keystroke: the switches and lists of the open project (docs/typing-aids.md §8; decision 53 put the fields on the same
@@ -605,6 +674,26 @@ export class AppModel {
 				},
 			],
 		});
+	}
+
+	/** Where typewriter scrolling holds the caret's line (Brief 23), or null when it is off. */
+	typewriterLine(): TypewriterLine | null {
+		const values = this.running?.settings.values;
+		return values?.typewriterScrolling ? values.typewriterLine : null;
+	}
+
+	private typewriterToggle: Promise<unknown> = Promise.resolve();
+	/** View ▸ Typewriter Scrolling: turns the setting on or off, one press at a time. */
+	toggleTypewriter(): Promise<unknown> {
+		return (this.typewriterToggle = this.typewriterToggle.then(async () => {
+			const running = this.running;
+			if (!running || running.readOnlyReason || running.settings.readOnly) return;
+			await this.guard(async () => {
+				const next = !running.settings.values.typewriterScrolling;
+				this.reportReplaced(await setSetting(running.opened.project, running.settings, "typewriterScrolling", next), next);
+				this.touch("settings");
+			}, "save the setting");
+		}));
 	}
 
 	/** The stats panel steps to the next count. Navigation state: this computer only, never `project.md`. */

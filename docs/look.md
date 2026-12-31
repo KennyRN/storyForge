@@ -54,7 +54,7 @@ Two practical points. The weight axis's default is 200 (Thin), so the `@font-fac
 
 The Latin Extended-B gap is large, but it is mostly African, Pinyin, IPA-adjacent and archaic letters. The ones a fantasy or historical writer might type are the four above, `ǣ`, `ǭ`, and some Pinyin vowels (`ǎ` and `ǔ` are in; `ǐ`, `ǒ` and the tone-marked `ǖ ǘ ǚ ǜ` are not). The full list of the 132 is in the scratch output of the tool; I can put it in this file if you want it.
 
-**Don't work around a gap, you decide.** The four Old English letters are in the app's own "Old English" group in settings (`src/core/typing/defaults.ts`), so the app already offers characters its new font does not have. If left alone, WebKit falls back, per character, to the next font in the list. In the screenshot below that is visible: the italic `ƿ` and `ȝ` are drawn by a different, smaller face. Options:
+**Don't work around a gap, you decide.** The four Old English letters are in the app's own "Old English" group in settings (`shared/editor/typing/defaults.ts`), so the app already offers characters its new font does not have. If left alone, WebKit falls back, per character, to the next font in the list. In the screenshot below that is visible: the italic `ƿ` and `ȝ` are drawn by a different, smaller face. Options:
 
 1. **Accept the system fallback** and say so in `docs/look.md` and in the settings text beside the Old English group ("drawn in a different font"). Smallest change; the glyphs are always drawn, just not in SN Pro. *(My recommendation for round one.)*
 2. **Name the fallback**: SN Pro, then the system serif (`ui-serif`, New York), so the four letters at least come from a face with the right feel, rather than whatever the system picks. Same effort as 1, more predictable. Could be combined with 1.
@@ -192,7 +192,7 @@ The "earlier read of your running app" (the reload check): in that session nothi
 
 ## 9. As built, commit 2 (SN Pro)
 
-- **Files:** `src/ui/theme/fonts/SNPro-VariableRegular.woff2`, `SNPro-VariableItalic.woff2`, `OFL.txt`; `src/ui/theme/fonts.css` declares both faces (`font-weight: 200 900`, `font-display: block`). Vite emits them as hashed files in the app's `assets/`; `OFL.txt` is also a bundle resource (it is in `storyForge.app/Contents/Resources/`).
+- **Files:** `shared/theme/fonts/SNPro-VariableRegular.woff2`, `SNPro-VariableItalic.woff2`, `OFL.txt`; `shared/theme/fonts.css` declares both faces (`font-weight: 200 900`, `font-display: block`). Vite emits them as hashed files in the app's `assets/`; `OFL.txt` is also a bundle resource (it is in `storyForge.app/Contents/Resources/`).
 - **Where:** `--font-prose` is now `"SN Pro", var(--font-ui)`, used by the chapter and Codex-note editors, the plot-note, synopsis and description fields, and the Codex list (`.sf-codex-tree`). Everything else keeps the system sans-serif. `--prose-size` is 17 px and `--prose-line` 1.6.
 - **Rules on those surfaces:** `font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0, "ss01" 0; font-synthesis: none`.
 - **Policy:** `font-src 'self'` inserted before `img-src`; nothing else changed. The old policy had no `font-src` (fonts fell back to `default-src 'self'`), so this states the rule rather than widening it.

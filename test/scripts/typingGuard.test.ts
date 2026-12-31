@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { decide, fullKeyboardAccessActive, guardedTyping, readFullKeyboardAccess } from "../../scripts/lib/typingGuard.mjs";
+import { decide, fullKeyboardAccessActive, frontWitness, guardedTyping, readFullKeyboardAccess } from "../../scripts/lib/typingGuard.mjs";
 import { dryRun, eventForChar, eventForScript, postArgs } from "../../scripts/lib/postKeys.mjs";
 
 const ok = (pid = 4242, role = "AXTextArea", name = "") => `pid=${pid};focus=${role};name=${name}`;
@@ -189,9 +189,31 @@ function rig(answers: string[], alive = true, copies = 1) {
 		alive: () => alive,
 		copiesOf: () => copies,
 		keyboardAccess: () => ({ enabled: false, passthrough: false }),
+		witness: () => "  look 1: (witness)",
 	});
 	return { guard, posts, osaCalls, failures };
 }
+
+describe("what was in front, after a refusal", () => {
+	it("is looked at again and reported when another app was in front, and the key is still refused", () => {
+		const { guard, posts, failures } = rig(["front=com.apple.WebKit.Networking (com.apple.WebKit.Networking)"]);
+		expect(() => guard.sendKeys("a")).toThrow();
+		expect(posts).toEqual([]);
+		expect(failures[0]).toContain("com.apple.WebKit.Networking (com.apple.WebKit.Networking) is in front");
+		expect(failures[0]).toContain("look 1: (witness)");
+	});
+	it("isn't looked at for any other refusal", () => {
+		const { guard, failures } = rig(["nowindow"]);
+		expect(() => guard.sendKeys("a")).toThrow();
+		expect(failures[0]).not.toContain("look 1");
+	});
+	it("asks System Events and AppKit each time, and only reads", () => {
+		const scripts: string[] = [];
+		const run = (_c: string, a: string[]) => (scripts.push(a[a.length - 1]), { stdout: a.includes("JavaScript") ? "storyForge (x, process 1)\n" : "" });
+		expect(frontWitness(run as never, 2).split("\n")).toEqual(["  look 1: System Events says no answer; AppKit says storyForge (x, process 1)", "  look 2: System Events says no answer; AppKit says storyForge (x, process 1)"]);
+		expect(scripts.some((s) => /\bset (frontmost|focused|value)\b|\bclick\b|keystroke|key code|activate/.test(s))).toBe(false);
+	});
+});
 
 describe("Full Keyboard Access pre-flight", () => {
 	it("is active only when on and not suspended by Pass-Through Mode", () => {

@@ -56,6 +56,7 @@ All paths are project-relative with `/`; Rust resolves each against the fixed ro
 | `download_placeholder(path)` | macOS only: ask for the download, resolve when the real file exists or on timeout |
 | `watch_start()` / `watch_stop()` | §6 |
 | `machine_get(name)` / `machine_set(name, json)` | window state, recent list, snapshots (one allow-listed file per name, in the app data folder) |
+| `set_special_characters(characters)` | sets the app's own menu items: the rows of Edit ▸ Special Characters, cleaned (`fs/src/menu_characters.rs`) and at most 100. Touches no file |
 | `quit_ready()` | called by the window when it has flushed; lets Rust close |
 
 Everything is exposed to the window as typed wrappers in `src/backends/tauri/`; the window cannot name a path outside the root, an op the guard doesn't know, or a machine-settings file outside the allow-list.

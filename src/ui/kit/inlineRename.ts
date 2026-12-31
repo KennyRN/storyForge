@@ -36,7 +36,7 @@ export function attachInlineRename(options: InlineRenameOptions): void {
 		e.preventDefault();
 		const items: MenuItem[] = [{ label: renameLabel ?? "Rename", onSelect: () => start() }];
 		if (extraMenuItems?.length) {
-			items.push({ separator: true });
+			items.push({ gap: true });
 			for (const extra of extraMenuItems) items.push({ label: extra.title, onSelect: extra.onClick });
 		}
 		showMenu(items, menuPoint(e));

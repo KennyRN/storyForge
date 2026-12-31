@@ -167,6 +167,8 @@ An **unclosed** `[[`, backtick or `%%` while typing protects from its opener to 
 
 ## 7. The special-characters button (§2.4)
 
+> **Replaced by Brief 31 (30 December 2026).** The button and its palette are gone. The project's characters are in **Edit ▸ Special Characters** on every side, and in the right-click menu on the storytelling side. A chosen character still goes in as typing at the caret of the editor last written in, one ⌘Z takes it back, and the submenu is greyed when there is nowhere to put it. The rest of this section is the history.
+
 - **Where:** bottom-right corner of the context panel **only while it is blank**; absent if the context panel is hidden. Absent too when the switch is off. The Edit menu's Emoji & Symbols item (§1.4) needs nothing.
 - **Behaviour:** a `<button aria-haspopup>` opens a small palette (a popover, not a dialog) of the project's characters. **The button and the palette take `mousedown` without moving focus** (`preventDefault`), so the chapter keeps its selection and caret while the palette is open. Clicking a character (or pressing Return on it) asks the editor host to **insert at the centre chapter's current selection, replacing it**, as ordinary typing (`userEvent: "input.type"`), then moves focus back to the chapter with the caret just after the character. Opening and closing the palette moves nothing.
 - **Disabled, with a short reason,** when no chapter is open, or the editor is read-only, archived or covered by an overview.
@@ -184,7 +186,7 @@ A **Typing** group in the settings view, written to `project.md` only when a val
 | `typing-name-autocorrect` | boolean | `true` |
 | `typing-shortcodes` | boolean | `true` |
 | `typing-shortcode-names` | boolean (Codex names in the popup) | `true` |
-| `typing-special-characters-button` | boolean | `true` |
+| `typing-special-characters-button` | boolean; **no longer read** (Brief 31), and never rewritten or removed | |
 | `typing-elisions` | list of strings | `tis, twas, twere, twill, twould, em, til, cause` |
 | `typing-name-opt-outs` | list of strings (names) | empty |
 | `typing-word-list` | list of strings (names without a note) | empty |
@@ -238,7 +240,7 @@ The survey is accepted.
 
 What differs from the design above (§1–§11) and from the rulings (§12). The report, `docs/typing-aids-report.md`, has the screenshots and the checks.
 
-- **Aids react to typing, they don't take it over.** The extension (`src/ui/editor/typingAids.ts`) listens to the update that typed a character and, in a microtask before anything is painted, makes the aid's change as a second step. It never uses `inputHandler` to intercept ordinary typing, so composition, dictation, paste, drop, cut, undo, redo and reloads are left alone. `typedRun` is the run field.
+- **Aids react to typing, they don't take it over.** The extension (`shared/editor/typingAids.ts`) listens to the update that typed a character and, in a microtask before anything is painted, makes the aid's change as a second step. It never uses `inputHandler` to intercept ordinary typing, so composition, dictation, paste, drop, cut, undo, redo and reloads are left alone. `typedRun` is the run field.
 - **The aid's change is made through the browser** (select the range, `execCommand("insertText")`), and `inputHandler` records what the browser did as the aid's own isolated step (`input.type.aid`, or `input.complete` for an accepted shortcode, which also ends the run). Making it through the CodeMirror state worked but made WebKit forget every spelling underline in the paragraph, and toggling `spellcheck` didn't bring them back. If the browser can't make the edit, the state is used.
 - **One keystroke can make two changes** (a dash this keystroke completes, and the quote it is), undone together as one step; a name correction that overlaps a punctuation change is dropped. One replacement ending at the caret is what the browser is asked for.
 - **The spaced hyphen waits for the next character** (ruling 7), as the em dash does; a digit straight after a number leaves `5 - 3` alone. A quote typed straight after `--` or ` - ` completes the dash and takes the right curl.

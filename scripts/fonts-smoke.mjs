@@ -166,14 +166,16 @@ const compare = async (ok, what) => {
 	check(ok, what);
 };
 try {
-	const defaults = await measure("the defaults (Atkinson, 400, 1 rem)", {});
-	const families = ["SN Pro", "Aleo", "Atkinson Hyperlegible Next", "Courier Prime", "Fraunces", "Sofia Sans", "Sofia Sans Semi Condensed", "Sofia Sans Condensed"];
+	const defaults = await measure("the defaults (SN Pro, 400, 1 rem)", {});
+	const families = ["SN Pro", "Aleo", "Courier Prime", "Fraunces", "Sofia Sans", "Sofia Sans Semi Condensed", "Sofia Sans Condensed"];
 	const drawn = {};
 	for (const f of families) drawn[f] = await measure(f, { font: f, weight: 400, size: 1 });
-	check(drawn["Atkinson Hyperlegible Next"] === defaults, "Atkinson at 400 and 1 rem, chosen explicitly, draws exactly as the defaults do");
+	check(drawn["SN Pro"] === defaults, "SN Pro at 400 and 1 rem, chosen explicitly, draws exactly as the defaults do");
+	const stored = await measure("a stored Atkinson Hyperlegible Next (no longer offered)", { font: "Atkinson Hyperlegible Next", weight: 400, size: 1 });
+	check(stored === defaults, "a stored Atkinson draws the default, SN Pro");
 	check(new Set(Object.values(drawn)).size === families.length, "every family draws differently from every other, the three Sofia Sans widths included (the Codex list is drawn in the chosen font, not a fallback)");
 	check(drawn["Sofia Sans Condensed"] < drawn["Sofia Sans Semi Condensed"] && drawn["Sofia Sans Semi Condensed"] < drawn["Sofia Sans"], "the Sofia Sans widths run condensed, semi condensed, standard (each its own family)");
-	for (const f of ["Aleo", "Atkinson Hyperlegible Next", "Fraunces", "Sofia Sans", "Sofia Sans Semi Condensed", "Sofia Sans Condensed", "SN Pro"]) {
+	for (const f of ["Aleo", "Fraunces", "Sofia Sans", "Sofia Sans Semi Condensed", "Sofia Sans Condensed", "SN Pro"]) {
 		const light = await measure(`${f}, weight 200`, { font: f, weight: 200, size: 1 });
 		const heavy = await measure(`${f}, weight 800`, { font: f, weight: 800, size: 1 });
 		await compare(light !== heavy, `${f}: weight changes the drawing`);
@@ -190,12 +192,12 @@ try {
 	check(big > drawn["Sofia Sans"] * 1.3, "a size of 1.5 rem draws larger than 1 rem");
 	// The two base fonts (Brief 18). The Codex list is a Navigator part that can follow the Interface font; its widths are what is read. (The start screen
 	// draws the defaults whatever project.md holds, and a card's text is not exposed through accessibility, so it can't be the probe.)
-	const follows = await measure("the Codex list follows the Interface font (Atkinson Hyperlegible Next, the default since 1.11.1)", { font: "base", weight: 400, size: 1 });
-	check(follows === drawn["Atkinson Hyperlegible Next"], "a Codex list that follows the Interface font draws in it (Atkinson Hyperlegible Next, the default)");
+	const follows = await measure("the Codex list follows the Interface font (SN Pro, the default)", { font: "base", weight: 400, size: 1 });
+	check(follows === drawn["SN Pro"], "a Codex list that follows the Interface font draws in it (SN Pro, the default)");
 	const aleo = await measure("the Interface font changed to Aleo", { font: "base", weight: 400, size: 1 }, ["appearance-interface-font: Aleo"]);
 	check(aleo === drawn.Aleo, "changing the Interface font changes a part that follows it (it draws exactly as Aleo does)");
 	const ownA = await measure("Codex names Courier Prime, Interface font Aleo", { font: "Courier Prime", weight: 400, size: 1 }, ["appearance-interface-font: Aleo"]);
-	const ownB = await measure("Codex names Courier Prime, Interface font Atkinson", { font: "Courier Prime", weight: 400, size: 1 }, ["appearance-interface-font: Atkinson Hyperlegible Next"]);
+	const ownB = await measure("Codex names Courier Prime, Interface font Fraunces", { font: "Courier Prime", weight: 400, size: 1 }, ["appearance-interface-font: Fraunces"]);
 	check(ownA === ownB && ownA === drawn["Courier Prime"], "a part that names its own font does not move when the Interface font does");
 	const writing = await measure("the Writing font changed to Aleo (the interface must not move)", { font: "base", weight: 400, size: 1 }, ["appearance-writing-font: Aleo"]);
 	check(writing === follows, "the Writing font leaves the interface alone");

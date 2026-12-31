@@ -163,53 +163,6 @@ test.describe("§1.4 the heat maps", () => {
 	});
 });
 
-test.describe("§1.7 the special-characters icon", () => {
-	test("it is Kenny's icon at 24px, its drawn box 12px from the window's right and bottom, and not on the Archive tab or with the panel hidden", async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 900 });
-		await openWith(page);
-		const b = page.getByRole("button", { name: "Special characters" });
-		await expect(b.locator("svg.sf-chars-icon")).toHaveCount(1);
-		const m = await page.evaluate(() => { const el = document.querySelector(".sf-chars-button")!.getBoundingClientRect(); const box = document.querySelector(".sf-chars-icon path")!.getBoundingClientRect(); return { w: el.width, h: el.height, right: innerWidth - el.right, bottom: innerHeight - el.bottom, boxRight: innerWidth - box.right, boxBottom: innerHeight - box.bottom }; });
-		expect(m).toMatchObject({ w: 24, h: 24, right: 10, bottom: 10, boxRight: 12, boxBottom: 12 });
-		// the Codex page's box shares the icon's bottom line: 12px above the window's foot
-		await page.evaluate(() => (window.__app as any).flipFace());
-		await page.getByRole("tab", { name: "codex" }).click();
-		await page.locator(".sf-codex-file", { hasText: "Jane" }).first().click();
-		await expect(page.locator(".sf-slot--library:not([hidden]) .sf-editor-pane")).toBeVisible();
-		const pane = await page.evaluate(() => innerHeight - document.querySelector(".sf-slot--library:not([hidden]) .sf-editor-pane")!.getBoundingClientRect().bottom);
-		expect(pane).toBe(12);
-		await page.getByRole("tab", { name: "archive" }).click();
-		await expect(page.getByRole("button", { name: "Special characters" })).toHaveCount(0);
-		await page.getByRole("tab", { name: "codex" }).click();
-		await page.evaluate(() => { const m = window.__app as any; m.nav.loreHidden = true; m.touch("nav"); });
-		await expect(page.getByRole("button", { name: "Special characters" })).toHaveCount(0); // with the panel hidden there is no button
-	});
-	test("colours: the brightest theme background (bg4) at rest, with no change on hover or while open (Brief 21 §1.8), a hollow bg3 outline when disabled", async ({ page }) => {
-		await openWith(page);
-		const b = page.getByRole("button", { name: "Special characters" });
-		const probe = (v: string) => page.evaluate((n) => { const i = document.createElement("i"); i.style.color = `var(${n})`; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, v);
-		expect(await b.evaluate((e) => getComputedStyle(e).color)).toBe(await probe("--ef-bg4"));
-		await b.hover();
-		await expect.poll(() => b.evaluate((e) => getComputedStyle(e).color)).toBe(await probe("--ef-bg4")); // no change on hover
-		await page.mouse.move(200, 200);
-		await b.click();
-		await expect(b).toHaveAttribute("aria-expanded", "true");
-		await page.mouse.move(200, 200);
-		expect(await b.evaluate((e) => getComputedStyle(e).color)).toBe(await probe("--ef-bg4")); // while the palette is open
-		await b.click(); // closes the palette
-		await expect(b).toHaveAttribute("aria-expanded", "false");
-		await page.mouse.move(200, 200);
-		// disabled: the writing place is covered (the library side), so the button is off for the screen reader, hollow, and says why in its tooltip
-		await flipFace(page);
-		await page.getByRole("tab", { name: "series" }).click();
-		await expect(b).toHaveAttribute("aria-disabled", "true");
-		const off = await b.evaluate((e) => ({ fill: getComputedStyle(e).color, stroke: getComputedStyle(e.querySelector("path")!).stroke, title: e.getAttribute("title") }));
-		expect(off.fill).toBe("rgba(0, 0, 0, 0)");
-		expect(off.stroke).toBe(await probe("--ef-bg3"));
-		expect(off.title).toMatch(/^Special characters: /);
-	});
-});
-
 test.describe("§1.4 no padding before the first recorded week", () => {
 	test("an empty entry long ago is not a record: the first column is the first week with something recorded", async ({ page }) => {
 		await page.clock.setFixedTime(new Date("2026-11-20T12:00:00Z")); // a fixed clock: the test must not depend on today's date

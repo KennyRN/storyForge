@@ -77,7 +77,7 @@ for (const side of SIDES) {
 			const rest = await resolved(page, "--purpose-codex-rest");
 			const state = () => btn.evaluate((e) => { const s = getComputedStyle(e); return { bg: s.backgroundColor, border: s.borderTopColor, color: s.color }; });
 			expect(await state()).toEqual({ bg: "rgba(0, 0, 0, 0)", border: "rgba(0, 0, 0, 0)", color: rest });
-			expect(rest).toBe("rgb(122, 132, 120)"); // grey0, #7a8478
+			expect(rest).toBe("rgb(123, 125, 129)"); // grey0, #7a8478
 			await btn.hover();
 			await expect.poll(state).toEqual({ bg: "rgba(0, 0, 0, 0)", border: "rgba(0, 0, 0, 0)", color: codex });
 			await page.mouse.move(0, 0);
@@ -119,7 +119,7 @@ test("in a read-only project the strip's icons are greyed out, with the reason a
 const PROJECT = "_backstage/storyforge/project.md";
 const tokens: Record<string, string> = { text: "--purpose-codex-choice-text", yellow: "--purpose-codex-choice-yellow", green: "--purpose-codex-choice-green", aqua: "--purpose-codex-choice-aqua", blue: "--purpose-codex-choice-blue", purple: "--purpose-codex-choice-purple", orange: "--purpose-codex-choice-orange", grey: "--purpose-codex-choice-grey" };
 // The strip's icons rest on grey0 (#7a8478) whatever the Codex colour.
-const rests: Record<string, string> = Object.fromEntries(["text", "yellow", "green", "aqua", "blue", "purple", "orange", "grey"].map((c) => [c, "rgb(122, 132, 120)"]));
+const rests: Record<string, string> = Object.fromEntries(["text", "yellow", "green", "aqua", "blue", "purple", "orange", "grey"].map((c) => [c, "rgb(123, 125, 129)"]));
 const resolved = (page: Page, token: string) => page.evaluate((t) => { const d = document.createElement("i"); d.style.color = `var(${t})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, token);
 const read = (page: Page, p: string): Promise<string | null> => page.evaluate((x) => window.__preview.read(x).catch(() => null), p);
 

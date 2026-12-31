@@ -1,0 +1,19 @@
+# The editing side (a try-out, on the branch `editing-side`)
+
+A third side, built from storytelling's parts (decisions 179 to 181): the same left panel, the same one chapter editor and the same length bar, with the editing tools in the context panel. **Navigate ▸ Editing** opens it. That is a temporary way in: where it belongs (its own tab in the library, decision 180) is still to be wired.
+
+## As built
+
+- **The sides are one table**, `src/ui/sides.ts`: for each side, its name, its left panel, whether its workspace is the chapter, and whether it has the tools. `model.showSide(side)` moves to one; Flip Side still goes between the library and storytelling, and from editing goes to the library. A project never opens in editing.
+- **The context panel** (`src/ui/context/editingTools.ts`): the tools are on a card at the top. With no Codex entry open the card fills the panel. With one, the panel splits: the tools take the height they need, up to three fifths of the panel (then they scroll), and the entry has the rest, 28 px below.
+- **The tools** (`src/core/editingChecks.ts`, pure): repeated words (within 40 words, leaving out common words and Codex names), doubled words, filler words, filter words, adverbs, and long sentences (40 words or more). **They are a first guess, not a ruling:** each is one entry in a table and one list of finds. Opening a tool lists its finds and underlines them in the chapter (`src/ui/editor/editMarks.ts`); choosing a find selects it there.
+- **The tools only read.** They follow the chapter through `EditorHost.watchText`; nothing they do changes the text, the undo history or a file (an architecture test, and a byte-for-byte interface test).
+- **Changing between storytelling and editing ends the writing session** (decision 180, point 5), by way of the library too.
+- Editing shares storytelling's panel widths, so no panel moves between the two and no new setting is stored.
+
+## Not built
+
+- **The session's "made in editing" flag** (decision 179, point 6). It adds a key to the session files, whose form isn't ruled. Until then a session on this side is an ordinary one, and its words count in the storytelling figures.
+- **Harper**, and spelling on or off by side (decisions 180 and 181): the webview's own spelling is as it was, everywhere.
+- **The chapter flags and the app's own right-click menu** (decisions 179 and 180).
+- **Kenny's own icon.** The menu's is a stand-in, Tabler's pencil.

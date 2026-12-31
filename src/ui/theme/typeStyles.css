@@ -1,9 +1,14 @@
 /* The type styles' defaults (Brief 18, decision 123). applyAppearance sets the same custom properties from the project's settings; these are what a page draws
    before a project is open. `src/ui/__tests__/typeStyles.test.ts` keeps them equal to the table in core/typeStyles.ts. */
 :root {
-	--font-interface: "Atkinson Hyperlegible Next", Arial, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+	--font-interface: "SN Pro", Arial, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 	--font-code: "Sono", ui-monospace, Menlo, monospace; /* the dressing's code (Brief 20, Kenny's choice): Sono, embedded, MONO pinned to 1 by the code rules, never a setting */
 	--font-writing: "SN Pro", Arial, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+	/* Notifications (Brief 31, the family guide's 5.1 and 5.2): their own face, size and weight. Not a setting and in no theme, so nothing the author chooses changes them. */
+	--ts-notice-family: "Atkinson Hyperlegible Next", Arial, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+	--ts-notice-weight: 400;
+	--ts-notice-size: 15px;
+	--ts-notice-var: normal;
 	--ts-display-family: var(--font-interface);
 	--ts-display-weight: 600;
 	--ts-display-size: 28px;
@@ -50,7 +55,7 @@
 	--ts-hint-var: normal;
 	--ts-bar-name-family: var(--font-interface);
 	--ts-bar-name-weight: 700;
-	--ts-bar-name-size: 19px;
+	--ts-bar-name-size: 14px;
 	--ts-bar-name-var: normal;
 	--ts-prose-family: var(--font-writing);
 	--ts-prose-weight: 400;
@@ -64,7 +69,7 @@
 	--ts-fields-weight: 400;
 	--ts-fields-size: 14px;
 	--ts-fields-var: normal;
-	--ap-codex-family: "Atkinson Hyperlegible Next", Arial, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+	--ap-codex-family: "SN Pro", Arial, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 	--ap-codex-weight: 400;
 	--ap-codex-size: 16px;
 	--ap-codex-var: normal;

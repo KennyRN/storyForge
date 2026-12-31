@@ -31,7 +31,7 @@ async function baselineOf(title: Locator): Promise<number> {
 		return y;
 	});
 }
-const tabBottom = (page: Page) => page.locator(".sf-rail .sf-tab svg > path").first().evaluate((e) => e.getBoundingClientRect().bottom);
+const tabBottom = (page: Page) => page.locator(".sf-rail .sf-tab svg").first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.bottom - r.height / 8; }); // the grid's 3 px of 24 (Brief 31)
 const setProject = (page: Page, text: string) =>
 	page.evaluate(async ({ path, text }) => {
 		await window.__preview.touch(path, text);
@@ -40,7 +40,7 @@ const setProject = (page: Page, text: string) =>
 
 for (const tab of ["novel", "series"] as const) {
 	test.describe(`the ${tab} page's title`, () => {
-		test("its baseline is level with the bottom edge of the library tabs' icon boxes, and holds when its size changes (a larger title grows upwards)", async ({ page }) => {
+		test("its baseline is level with the foot of the library tabs' icons, and holds when its size changes (a larger title grows upwards)", async ({ page }) => {
 			await open(page, tab, false);
 			const title = page.locator(".sf-overview-title");
 			const level = async () => Math.abs((await baselineOf(title)) - (await tabBottom(page)));
@@ -156,8 +156,8 @@ test.describe("the context panel on the novel page", () => {
 		await open(page, "novel");
 		const before = await plotTop(page);
 		await setProject(page, "---\nformat-version: 1\nappearance-title-size: 28\n---\n");
+		await expect.poll(() => plotTop(page)).not.toBe(before); // first: the two agree before the new size lands, too
 		await expect.poll(async () => Math.abs((await plotTop(page)) - (await synopsisTop(page)))).toBeLessThan(1);
-		expect(await plotTop(page)).not.toBe(before);
 		const at = await plotTop(page);
 		await overview(page).evaluate((e) => ((e as HTMLElement).scrollTop = 120));
 		await page.waitForTimeout(150);
@@ -205,11 +205,11 @@ test.describe("a cover that can't be shown", () => {
 		const box = page.locator('[data-cover="book:aaa"]');
 		await expect(box).toHaveAttribute("data-state", "error"); // the fixture's cover is not a real picture
 		const fill = await box.evaluate((e) => getComputedStyle(e).backgroundColor);
-		expect(fill).toBe("rgb(89, 70, 76)"); // bg_red #59464c
+		expect(fill).toBe("rgb(75, 48, 47)"); // bg_red #59464c
 		const icon = box.locator("svg");
 		await expect(icon).toHaveAttribute("aria-label", "The cover could not be shown");
 		const cut = await icon.evaluate((e) => getComputedStyle(e).color);
-		expect(cut).toBe("rgb(41, 49, 54)"); // bg_dim, the colour the box sits on
+		expect(cut).toBe("rgb(36, 36, 34)"); // bg_dim, the colour the box sits on
 		const w = await rect(box);
 		const i = await rect(icon);
 		expect(Math.abs(i.width - w.width / 2)).toBeLessThan(1.5); // half the box's width, as the no-cover icon is
@@ -232,6 +232,6 @@ test.describe("a cover that can't be shown", () => {
 		const image = page.locator(".sf-project-card-image").first();
 		await expect(image).toHaveClass(/is-error/);
 		await expect(image.locator("svg")).toHaveAttribute("aria-label", "The cover could not be shown");
-		expect(await image.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(89, 70, 76)");
+		expect(await image.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(75, 48, 47)");
 	});
 });

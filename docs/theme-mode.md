@@ -237,7 +237,7 @@ Names used exactly as written, in Appendix A's sections and order. "Rows" is wha
 | | five alert pairs | `alert-*-fill`, `-edge` | the notes |
 | | `sur-editor-bqu` **N**, `-edg` | `quote-bg` **N**, `quote-edge` | a quote in a note |
 | | `sur-editor-cde`, `txt-link`, `txt-table-hdr` | `code-bg`, `link`, `table-head` | the notes |
-| Buttons | `sur-button-std`, `sur-button-dsb` | `chars`, `chars-off` | the special-characters icon |
+| ~~Buttons~~ | ~~`sur-button-std`, `sur-button-dsb`~~ | ~~`chars`, `chars-off`~~ | gone with the special-characters button (Brief 31); a theme file that names them still opens, and nothing in it is rewritten |
 | Codex | `cdx-main` | `codex` | the list |
 | | `cdx-icons-rst` | `codex-rest` | strip icons |
 | | `cdx-ring` | `codex-ring`, own literal | focus ring on a row |
@@ -284,3 +284,21 @@ The same probe build as §19, driven by accessibility actions only (no real clic
 - **Windows: not tried** (§19).
 
 **Clean-up:** the test copy is ended (only my own process; none of Kenny's), `caffeinate` of mine is gone, the temporary home is removed. The try-out build is still in the untracked build folder; I'll delete it with `cargo clean`'s usual care once the picker question is settled, and not before.
+
+## 21. The library side and the history (Brief 27, decision 205)
+
+- **Getting there:** the flip icon beside the palette button at the foot of the right panel ("Show the storyForge side"), or View ▸ Flip Side. The library side's own flip icon goes back. The real window's side and tab are never touched.
+- **What is real:** the panes are the app's own, over a `SandboxModel` and an in-memory sample. New chapters, plot notes and choices work and are forgotten on leaving; covers and unarchiving do nothing.
+- **The sample** has two invented novels beside the real one, three covers' states (a picture, none, one that can't be read), two archived items, and five months of history generated relative to today.
+- **The right panel** shows the chosen chapter or novel above the controls (40 / 60) on the novel and series tabs, and the controls alone on Codex and archive.
+- **The history** opens in the centre, not in a dialog, so its colours can be changed beside it. Escape, its icon, flipping and the notices tab close it; the chapter keeps its text and caret.
+- **The rows:** each side lists only what it draws. Rows added since 1.14.0 carry `since` in `regions.ts`; a theme that doesn't name one leaves it as the project's own keys draw it.
+- **Panel widths** are those of the view in sight, and Save writes each view that changed.
+
+## 22. The three sections (Kenny, 30 December 2026)
+
+- **The toggles** are a card of their own at the very top of the right panel (`sectionSwitch.ts`): Storytelling, Editing, storyForge. They are one choice out of several, drawn as the family guide's 9.2.1 says (30 December 2026). The flip icon and View ▸ Flip Side still work, and the toggles follow them.
+- **Each section lists only what its side draws.** Editing shares storytelling's left panel and chapter, so it lists the same rows, plus its tools' own colour, `edt-mark` ("underline beneath finds", `--purpose-edit-mark`), which had no row before. It carries `since`, so an older theme leaves it as the app draws it. A colour listed in two sections is one colour: changing it changes both.
+- **The notices tab is storytelling's alone.** Leaving that section with it open shows the colours tab and puts the chapter back. This replaces §21's flipping to storytelling when the tab is opened.
+- **The editing section** has the real tools (`editingTools.ts`) over the specimen, above the controls (40 / 60), with Repeated words open so its underlines show. An open Codex entry takes the tools' place; the underlines stay.
+- **With the palette maker open,** choosing a section closes it, asking first about unsaved rows.

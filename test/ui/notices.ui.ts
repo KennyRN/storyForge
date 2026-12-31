@@ -11,10 +11,10 @@ async function openProject(page: Page): Promise<void> {
 const notify = (page: Page, input: { kind: string; text: string; sticky?: boolean }) => page.evaluate((i) => window.__app.notices.notify(i as never), input);
 
 const KINDS = {
-	error: { fill: "rgb(89, 70, 76)", edge: "rgb(230, 126, 128)", icon: "Error" },
-	warning: { fill: "rgb(85, 84, 74)", edge: "rgb(219, 188, 127)", icon: "Warning" },
-	information: { fill: "rgb(63, 88, 101)", edge: "rgb(127, 187, 179)", icon: "Information" },
-	success: { fill: "rgb(72, 88, 78)", edge: "rgb(167, 192, 128)", icon: "Done" },
+	error: { fill: "rgb(75, 48, 47)", edge: "rgb(237, 134, 131)", icon: "Error" },
+	warning: { fill: "rgb(67, 54, 31)", edge: "rgb(229, 173, 69)", icon: "Warning" },
+	information: { fill: "rgb(37, 58, 75)", edge: "rgb(121, 181, 229)", icon: "Information" },
+	success: { fill: "rgb(47, 61, 40)", edge: "rgb(138, 198, 106)", icon: "Done" },
 } as const;
 
 /** WCAG contrast of two `rgb(r, g, b)` strings. */
@@ -68,12 +68,12 @@ test.describe("the four kinds of notice", () => {
 			const n = page.locator(`.sf-notice--${kind}`);
 			const colours = await n.getByRole("button", { name: "Reveal" }).evaluate((b) => ({ fg: getComputedStyle(b).color, bg: getComputedStyle(b.closest(".sf-notice")!).backgroundColor }));
 			expect(contrast(colours.fg, colours.bg), kind).toBeGreaterThan(4.4);
-			expect(colours.fg).toBe("rgb(211, 198, 170)");
+			expect(colours.fg).toBe("rgb(188, 170, 141)");
 		}
 		for (let i = 0; i < 4; i++) await page.evaluate((k) => window.__app.notices.notify({ kind: "warning", text: `more ${k}`, sticky: true }), i);
 		const more = page.locator(".sf-notice--more");
 		await expect(more).toBeVisible();
-		expect(await more.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(58, 70, 76)"); // bg1: neutral
+		expect(await more.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(68, 71, 76)"); // bg1: neutral
 	});
 
 	test("real notices fall in their kinds: a refusal is a warning, a failure an error, a backup a success", async ({ page }) => {
@@ -98,7 +98,7 @@ test.describe("the two small fixes", () => {
 		await page.locator("[data-recent='0']").click();
 		await page.waitForFunction(() => !!window.__app?.editors);
 		const banner = page.locator(".sf-editor-banner").first();
-		if (await banner.count()) expect(await banner.evaluate((e) => getComputedStyle(e).color)).toBe("rgb(211, 198, 170)");
+		if (await banner.count()) expect(await banner.evaluate((e) => getComputedStyle(e).color)).toBe("rgb(188, 170, 141)");
 		else expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--purpose-text"))).not.toBe("");
 	});
 
@@ -115,6 +115,6 @@ test.describe("the two small fixes", () => {
 			input.remove();
 			return c;
 		});
-		expect(border).toBe("rgb(230, 126, 128)");
+		expect(border).toBe("rgb(237, 134, 131)");
 	});
 });

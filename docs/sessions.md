@@ -205,7 +205,7 @@ What differs from the design above, or was settled while building it.
 
 ## 13. The covered editor refuses changes itself (decision 36)
 
-While an overview covers the workspace the editor stays mounted (decision 28) and is `inert`. Brief 7's proof of that test found that WebKit's own undo still reached it in the browser preview, so the editor now refuses changes itself, whatever their source. Two walls in `src/ui/editor/editor.ts`, because CodeMirror's history commands skip transaction filters:
+While an overview covers the workspace the editor stays mounted (decision 28) and is `inert`. Brief 7's proof of that test found that WebKit's own undo still reached it in the browser preview, so the editor now refuses changes itself, whatever their source. Two walls in `shared/editor/editor.ts`, because CodeMirror's history commands skip transaction filters:
 
 1. **Before it touches the page:** a `beforeinput` handler cancels every browser-originated input while covered.
 2. **Whatever still reaches the view:** `dispatchTransactions` drops any transaction that changes the document and isn't a reload from disk (annotated `fromWriter`), so reloads, which must go on, still apply.

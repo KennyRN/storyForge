@@ -1,3 +1,5 @@
+import { centralOf } from "../stageOf";
+
 /**
  * The resting grid (Tweaks 1 part 2, §1; Kenny's standing rule): a context panel lines up with the central pane's lines as they sit at rest, with the
  * central pane scrolled to its top. The central pane scrolls and the panel does not move with it: the figure is taken from the pane's layout with its
@@ -20,7 +22,7 @@ export function trackRestingGrid(host: HTMLElement, find: () => { anchor: HTMLEl
 	};
 	const align = (): void => {
 		frame = 0;
-		const overview = document.querySelector<HTMLElement>(".sf-overview");
+		const overview = centralOf(host)?.querySelector<HTMLElement>(".sf-overview") ?? null;
 		watch(overview);
 		if (host.hidden) return;
 		prepare?.();

@@ -60,7 +60,7 @@ describe("documentForge's theme", () => {
 
 	it("defines every property the shared editor, the shared kit and the window are drawn with", () => {
 		const drawn = ["shared/editor/editor.css", "shared/kit/kit.css", "documentforge/src/ui/app.css"].map(read).join("\n");
-		const missing = [...new Set([...`${drawn}\n${theme}`.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))].filter((v) => v !== "--depth" && !`${theme}\n${palette}`.includes(`${v}:`));
+		const missing = [...new Set([...`${drawn}\n${theme}`.matchAll(/var\((--[a-z0-9-]+)\s*\)/g)].map((m) => m[1]))].filter((v) => v !== "--depth" && !`${theme}\n${palette}\n${drawn}`.includes(`${v}:`)); // one with a fallback, `var(--x, 0px)`, needs no definition
 		expect(missing).toEqual([]);
 	});
 	it("is the only place in documentForge that names a colour", () => {

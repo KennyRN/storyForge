@@ -39,7 +39,7 @@ export const TYPE_STYLES = [
 	{ id: "data", name: "data", base: "interface", weight: 400, size: 13, range: [11, 18], sample: "Jane Harbour" },
 	{ id: "bodyBold", name: "body bold", base: "interface", weight: 600, size: 13, range: [11, 16], sample: "Book 1: The Harbour Wakes" },
 	{ id: "hint", name: "hint", base: "interface", weight: 400, size: 12, range: [11, 14], sample: "Nothing here yet" },
-	{ id: "barName", name: "data bar", base: "interface", weight: 700, size: 19, fixed: true, range: [19, 19], sample: "The Storm" },
+	{ id: "barName", name: "data bar", base: "interface", weight: 700, size: 14, fixed: true, range: [14, 14], sample: "The Storm" },
 	{ id: "prose", name: "chapter", base: "writing", weight: 400, size: 20, range: [14, 32], sample: "The harbour woke slowly." },
 	{ id: "reading", name: "read-only context fields", base: "writing", weight: 400, size: 15, range: [12, 22], sample: "The harbour woke slowly." },
 	{ id: "fields", name: "context and library fields", base: "writing", weight: 400, size: 14, range: [11, 20], sample: "A plot note, a synopsis, a description." },
@@ -48,8 +48,8 @@ export type TypeStyleId = (typeof TYPE_STYLES)[number]["id"];
 export const INTERFACE_STYLES = TYPE_STYLES.filter((s) => s.base === "interface");
 export const WRITING_STYLES = TYPE_STYLES.filter((s) => s.base === "writing");
 
-/** The base fonts' defaults: Atkinson Hyperlegible Next for the Interface (decision 147, from 1.11.1; it was SN Pro) and SN Pro for Writing; a stored value that no longer exists draws the default. */
-export const BASE_DEFAULTS: Record<BaseFont, FontFamily> = { interface: "Atkinson Hyperlegible Next", writing: "SN Pro" };
+/** The base fonts' defaults: SN Pro for both (Brief 31; the Interface was Atkinson Hyperlegible Next from 1.11.1); a stored value that no longer exists draws the default. */
+export const BASE_DEFAULTS: Record<BaseFont, FontFamily> = { interface: "SN Pro", writing: "SN Pro" };
 
 export const styleOf = (id: string): TypeStyle => TYPE_STYLES.find((s) => s.id === id) as TypeStyle;
 export const isStyleFont = (v: unknown): v is StyleFont => v === FOLLOW || isFontFamily(v);

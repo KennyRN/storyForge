@@ -76,6 +76,29 @@ export function readFullKeyboardAccess(run = spawnSync) {
 	return { enabled: one("keyboardAccessEnabled"), passthrough: one("keyboardAccessPassthroughMode") };
 }
 
+const SEEN_BY_SYSTEM_EVENTS = `tell application "System Events"
+	set fp to first process whose frontmost is true
+	set bid to ""
+	try
+		set bid to bundle identifier of fp
+	end try
+	return (name of fp) & " (" & bid & ", process " & (unix id of fp) & ")"
+end tell`;
+const SEEN_BY_WORKSPACE = `ObjC.import("AppKit"); const a = $.NSWorkspace.sharedWorkspace.frontmostApplication; a.isNil() ? "nothing" : ObjC.unwrap(a.localizedName) + " (" + ObjC.unwrap(a.bundleIdentifier) + ", process " + a.processIdentifier + ")"`;
+
+/**
+ * After a refusal because something else was in front: what is in front now, asked five times in two independent ways (System Events, which the
+ * check uses, and AppKit). It only reads, and changes nothing about the refusal. It is there because a `test:quit` run was once stopped by
+ * "com.apple.WebKit.Networking", a helper with no window. If the two disagree, or the name is gone at the next look, System Events answered
+ * wrongly for a moment; if both name it every time, it really was in front.
+ */
+export function frontWitness(run = spawnSync, looks = 5) {
+	const one = (args) => (run("osascript", args, { encoding: "utf8", timeout: 3000 }).stdout ?? "").trim() || "no answer";
+	const lines = [];
+	for (let i = 1; i <= looks; i++) lines.push(`  look ${i}: System Events says ${one(["-e", SEEN_BY_SYSTEM_EVENTS])}; AppKit says ${one(["-l", "JavaScript", "-e", SEEN_BY_WORKSPACE])}`);
+	return lines.join("\n");
+}
+
 /**
  * `osa` is the script's own osascript runner, `fail` its own exit, `pid` gives the test copy's process id (its own child),
  * `post` (default: a real post) sends one key event to that process. Returns the typing helpers the script uses in place of its own.
@@ -84,7 +107,7 @@ export function readFullKeyboardAccess(run = spawnSync) {
  * EACH key, not only before a burst. No key is sent once `beginQuit()` has been called, once the process is gone, before its window is
  * showing, or unless a text box has focus (a control, for `keyOnControl`).
  */
-export function guardedTyping({ osa, fail, pid, post = postToPid, alive = isAlive, copiesOf = copies, keyboardAccess = readFullKeyboardAccess }) {
+export function guardedTyping({ osa, fail, pid, post = postToPid, alive = isAlive, copiesOf = copies, keyboardAccess = readFullKeyboardAccess, witness = frontWitness }) {
 	if (fullKeyboardAccessActive(keyboardAccess())) fail("REFUSING TO TYPE: Full Keyboard Access is active (System Settings > Accessibility > Keyboard) and can intercept keys. Nothing was typed. Ask Kenny to suspend it (Pass-Through Mode, Control-Option-Command-P), then run again.");
 	const sleep = (ms) => spawnSync("sleep", [String(ms / 1000)]);
 	let quitting = false;
@@ -102,7 +125,10 @@ export function guardedTyping({ osa, fail, pid, post = postToPid, alive = isAliv
 			sleep(100);
 			r = ready(anyFocus);
 		}
-		if (!r.ok) fail(`REFUSING TO TYPE (${what}): ${r.why}. Nothing was typed. Dismiss or close whatever is in front, then run again.`);
+		if (!r.ok) {
+			const seen = r.why.endsWith("is in front, not the test copy of storyForge") ? `\nLooked at again, straight after:\n${witness()}` : "";
+			fail(`REFUSING TO TYPE (${what}): ${r.why}. Nothing was typed. Dismiss or close whatever is in front, then run again.${seen}`);
+		}
 		if (Date.now() - lastKeyAt > 1000) sleep(SETTLE_MS);
 	};
 	const sendOne = (event, what, anyFocus) => {

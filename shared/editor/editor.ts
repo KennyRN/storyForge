@@ -1,11 +1,13 @@
-import { Annotation, EditorState, Transaction, type ChangeSet } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, Transaction, type ChangeSet, type Extension } from "@codemirror/state";
 import { EditorView, drawSelection, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
 import { redoKeymap } from "./redoKeymap";
 import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
 import type { EditOrigin, EditorDocument } from "./document";
 import { emphasisKeymap, prose } from "./dressingView";
+import { editMarks } from "./editMarks";
 import { editorLinks, type EditorLinks } from "./links";
+import { typewriter, type TypewriterLine } from "./typewriter";
 import { typingAids, type TypingEditorOptions } from "./typingAids";
 
 /**
@@ -37,14 +39,25 @@ const common = [
 	history(),
 	drawSelection(),
 	EditorView.lineWrapping,
-	EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "off", autocapitalize: "off", "aria-label": "Text" }),
+	EditorView.contentAttributes.of({ autocorrect: "off", autocapitalize: "off", "aria-label": "Text" }),
 	search({ top: true }),
 	prose(),
+	editMarks,
 	keymap.of([...emphasisKeymap, ...searchKeymap, ...redoKeymap, ...historyKeymap, ...defaultKeymap]),
 ];
 
+/**
+ * The webview's own spelling and grammar marks, on or off for one editor. The attribute is on the whole editor as well as its text, so the find
+ * and replace boxes follow it too. An editor that doesn't ask (the theme mode's specimen, a read-only view) has them off.
+ */
+const spelling = (on: boolean) => [EditorView.contentAttributes.of({ spellcheck: String(on) }), EditorView.editorAttributes.of({ spellcheck: String(on) })];
+
 export interface MountedEditor {
 	view: EditorView;
+	/** Typewriter scrolling, at a height or off (null). Only a chapter's editor has it. */
+	setTypewriter?(line: TypewriterLine | null): void;
+	/** Spelling and grammar marks on or off, live (the editing side checks the chapter; the storytelling side doesn't). */
+	setSpelling?(on: boolean): void;
 	destroy(): void;
 }
 
@@ -56,7 +69,9 @@ export interface MountedEditor {
 /** Tells a watcher (the context panel's read-only copy of the chapter) that the document changed: the change, and the length it applies to. */
 export type TextUpdate = (changes: ChangeSet, lengthBefore: number) => void;
 
-export function mountSessionEditor(parent: HTMLElement, session: EditorDocument, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate } = {}): MountedEditor {
+export function mountSessionEditor(parent: HTMLElement, session: EditorDocument, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate; spelling?: boolean; typewriter?: TypewriterLine | null; extras?: readonly Extension[] } = {}): MountedEditor {
+	const spellingSlot = new Compartment();
+	const writer = options.typewriter === undefined ? null : typewriter(options.typewriter);
 	const view: EditorView = new EditorView({
 		parent,
 		dispatchTransactions: (trs: readonly Transaction[]) => {
@@ -67,6 +82,9 @@ export function mountSessionEditor(parent: HTMLElement, session: EditorDocument,
 			doc: session.body,
 			extensions: [
 				...common,
+				...(writer ? [writer.extension] : []),
+				...(options.extras ?? []), // what only this app has (storyForge's right-click menu)
+				spellingSlot.of(spelling(options.spelling === true)),
 				// The typing aids (docs/typing-aids.md): they only react to the author's own typing, each change its own undo step.
 				...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [editorLinks(options.links, null)] : []),
 				// While an overview covers this editor it refuses every change that isn't a reload from disk, whatever its
@@ -93,6 +111,8 @@ export function mountSessionEditor(parent: HTMLElement, session: EditorDocument,
 	});
 	return {
 		view,
+		setSpelling: (on: boolean) => view.dispatch({ effects: spellingSlot.reconfigure(spelling(on)) }),
+		...(writer ? { setTypewriter: (line: TypewriterLine | null) => writer.set(view, line) } : {}),
 		destroy() {
 			off();
 			view.destroy();
@@ -105,10 +125,10 @@ export function mountSessionEditor(parent: HTMLElement, session: EditorDocument,
  * piece of text that belongs to nobody. Editable, in memory only: it takes no `EditorDocument`, imports no writer and no tracker, and reports
  * nothing to either. An architecture test keeps it so.
  */
-export function mountSpecimenEditor(parent: HTMLElement, body: string, options: { typing?: () => TypingEditorOptions; links?: EditorLinks } = {}): MountedEditor {
+export function mountSpecimenEditor(parent: HTMLElement, body: string, options: { typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate } = {}): MountedEditor {
 	const view = new EditorView({
 		parent,
-		state: EditorState.create({ doc: body, extensions: [...common, ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [editorLinks(options.links, null)] : [])] }),
+		state: EditorState.create({ doc: body, extensions: [...common, spelling(false), EditorView.updateListener.of((u) => u.docChanged && options.onUpdate?.(u.changes, u.startState.doc.length)), ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [editorLinks(options.links, null)] : [])] }),
 	});
 	return { view, destroy: () => view.destroy() };
 }
@@ -117,7 +137,7 @@ export function mountSpecimenEditor(parent: HTMLElement, body: string, options: 
 export function mountReadOnlyEditor(parent: HTMLElement, body: string, options: { onUpdate?: TextUpdate } = {}): MountedEditor {
 	const view = new EditorView({
 		parent,
-		state: EditorState.create({ doc: body, extensions: [...common, EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.updateListener.of((u) => u.docChanged && options.onUpdate?.(u.changes, u.startState.doc.length))] }),
+		state: EditorState.create({ doc: body, extensions: [...common, spelling(false), EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.updateListener.of((u) => u.docChanged && options.onUpdate?.(u.changes, u.startState.doc.length))] }),
 	});
 	return { view, destroy: () => view.destroy() };
 }

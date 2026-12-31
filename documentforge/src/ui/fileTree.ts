@@ -130,9 +130,9 @@ export class FileTree {
 		showMenu(
 			r.kind === "folder"
 				? [reveal]
-				: [{ label: "Open in main editor", onSelect: () => this.hooks.open("main", r.path) }, { label: "Open in secondary editor", onSelect: () => this.hooks.open("secondary", r.path) }, { separator: true }, reveal],
+				: [{ label: "Open in main editor", onSelect: () => this.hooks.open("main", r.path) }, { label: "Open in secondary editor", onSelect: () => this.hooks.open("secondary", r.path) }, { gap: true }, reveal],
 			menuPoint(at),
-			{ className: "sf-menu--rows", label: r.name },
+			{ label: r.name },
 		);
 	}
 

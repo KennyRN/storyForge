@@ -61,8 +61,8 @@ describe("palettes", () => {
 		expect(resolveLinked({ hex: "000000", link: "gone" }, p)).toEqual({ hex: "000000", missing: true });
 		expect(resolveLinked({ hex: "000000" }, p)).toEqual({ hex: "000000", missing: false });
 	});
-	it("sorts naturally and the built-in has Everforest's names", () => {
+	it("sorts naturally and the built-in has Forge Temper's names", () => {
 		expect(["nord10", "nord2", "nord1"].sort(naturalCompare)).toEqual(["nord1", "nord2", "nord10"]);
-		expect(BUILTIN_PALETTE.colours.find((c) => c.name === "bg_dim")?.hex).toBe("293136");
+		expect(BUILTIN_PALETTE.colours.find((c) => c.name === "base-dk00")?.hex).toBe("242422");
 	});
 });

@@ -30,8 +30,7 @@ test.describe("the storytelling face", () => {
 		await expect(page.locator(".sf-stats-value")).toContainText("Words today: ");
 		await expect(centre(page)).toContainText("Synthetic sentence number 1");
 		await expect(page.locator(".sf-slot--lore")).toBeVisible(); // there from the start, blank
-		await expect(page.locator(".sf-lore-host")).toBeEmpty(); // nothing in it but the special-characters button beside it
-		await expect(page.getByRole("button", { name: "Special characters", exact: true })).toBeVisible();
+		await expect(page.locator(".sf-lore-host")).toBeEmpty();
 		await shot(page, "storytelling");
 	});
 
@@ -184,10 +183,10 @@ test.describe("the storytelling face", () => {
 			expect(await onDisk(page, CODEX)).toContain("name: People");
 		});
 
-		test("Set type… changes the type; Archive moves the note out of the tree", async ({ page }) => {
+		test("Set Type… changes the type; Archive moves the note out of the tree", async ({ page }) => {
 			await openProject(page);
 			await codexRow(page, "Windows").click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Set type…" }).click();
+			await page.getByRole("menuitem", { name: "Set Type…" }).click();
 			await page.getByRole("menuitem", { name: "Place" }).click();
 			await expect.poll(() => onDisk(page, CODEX)).toContain("Codex/Windows.md: place");
 			await codexRow(page, "Windows").click({ button: "right" });
@@ -288,7 +287,7 @@ test.describe("the storytelling face", () => {
 
 		test("the whole section is grey1", async ({ page }) => {
 			await openProject(page);
-			for (const sel of [".sf-stats", ".sf-stats-chart", ".sf-stats-count", ".sf-stats-value"]) expect(await page.locator(sel).evaluate((e) => getComputedStyle(e).color), sel).toBe("rgb(133, 146, 137)");
+			for (const sel of [".sf-stats", ".sf-stats-chart", ".sf-stats-count", ".sf-stats-value"]) expect(await page.locator(sel).evaluate((e) => getComputedStyle(e).color), sel).toBe("rgb(149, 151, 154)");
 		});
 
 		test("the chapter count follows typing once it is saved", async ({ page }) => {

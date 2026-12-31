@@ -44,17 +44,17 @@ test.describe("the chapter bars", () => {
 			return { bar: box(":scope"), frame: box(".sf-bar-frame"), fill: box(".sf-bar-fill"), name: box(".sf-bar-name-text"), kind: [...b.classList].find((c) => /^sf-bar--(empty|fill|under|over)$/.test(c)), radius: getComputedStyle(b.querySelector(".sf-bar-fill")!).borderTopLeftRadius, frameRadius: b.querySelector(".sf-bar-frame") ? getComputedStyle(b.querySelector(".sf-bar-frame")!).borderTopLeftRadius : null };
 		});
 
-	test("a solid 34 px bar in a 42 px frame, the name drawn once over it; the series overview's bars stay 12 px", async ({ page }) => {
+	test("a solid 26 px bar in a 34 px frame, the name drawn once over it; the series overview's bars stay 12 px", async ({ page }) => {
 		await expect.poll(() => bars(page).count()).toBeGreaterThan(1);
 		for (let i = 0; i < (await bars(page).count()); i++) {
 			const g = await geometry(bars(page).nth(i));
-			expect(g.fill!.height).toBeCloseTo(34, 0);
-			expect(g.frame!.height).toBeCloseTo(42, 0);
+			expect(g.fill!.height).toBeCloseTo(26, 0);
+			expect(g.frame!.height).toBeCloseTo(34, 0);
 			expect(g.fill!.top - g.frame!.top, "the frame is 4px larger on every side").toBeCloseTo(4, 0);
 			expect(g.radius).toBe("4px");
 			expect(g.frameRadius, "the rail has the bar's own radius (round five; it was the bar's plus 4px)").toBe(g.radius);
-			await expect(bars(page).nth(i).locator(".sf-bar-name")).toHaveCount(1);
-			await expect(bars(page).nth(i).locator(".sf-bar-name")).toHaveAttribute("aria-hidden", "true");
+			await expect(bars(page).nth(i).locator(":scope > .sf-bar-name")).toHaveCount(1);
+			await expect(bars(page).nth(i).locator(":scope > .sf-bar-name")).toHaveAttribute("aria-hidden", "true");
 		}
 		await expect(overview(page).locator(".sf-card-head, .sf-card-chevron, .sf-overview-name")).toHaveCount(0);
 		await page.getByRole("tab", { name: "series" }).click();
@@ -101,24 +101,24 @@ test.describe("the chapter bars", () => {
 		expect(at.fill!.right, "meets the frame's inner edge").toBeCloseTo(at.frame!.right - 4, 0);
 	});
 
-	test("with no chapter length there is no frame: a plain fill, 34 px", async ({ page }) => {
+	test("with no chapter length there is no frame: a plain fill, 26 px", async ({ page }) => {
 		await chapterLengthRow(page).getByRole("button").click();
 		await page.keyboard.press("Backspace"); // the field opens with its text selected: an empty one is no length
 		await page.keyboard.press("Enter");
 		await expect(overview(page).locator(".sf-bar-frame")).toHaveCount(0);
 		await expect(bars(page).first()).toHaveClass(/sf-bar--plain/);
-		expect((await bars(page).first().boundingBox())!.height).toBeCloseTo(34, 0);
+		expect((await bars(page).first().boundingBox())!.height).toBeCloseTo(26, 0);
 	});
 
-	test("the name: bg_dim at 19px, weight 700, no outline; 4.5:1 on the bar and 3:1 on the frame, by measurement", async ({ page }) => {
+	test("the name (Brief 29, two-tone): on-progress over the fill, the text colour over the rail, 14px, weight 700, no outline", async ({ page }) => {
 		const m = await bars(page).first().evaluate((b) => {
 			const t = getComputedStyle(b.querySelector(".sf-bar-name-text")!);
-			return { text: t.color, stroke: t.webkitTextStrokeWidth, weight: t.fontWeight, size: t.fontSize, fill: getComputedStyle(b.querySelector(".sf-bar-fill")!).backgroundColor, frame: getComputedStyle(b.querySelector(".sf-bar-frame")!).backgroundColor, ws: t.whiteSpace, to: t.textOverflow, ov: t.overflow };
+			const upper = getComputedStyle(b.querySelector(".sf-bar-name-clip .sf-bar-name-text")!).color;
+			return { text: upper, lower: t.color, stroke: t.webkitTextStrokeWidth, weight: t.fontWeight, size: t.fontSize, fill: getComputedStyle(b.querySelector(".sf-bar-fill")!).backgroundColor, frame: getComputedStyle(b.querySelector(".sf-bar-frame")!).backgroundColor, ws: t.whiteSpace, to: t.textOverflow, ov: t.overflow };
 		});
 		expect(contrast(m.text, m.fill), "name on the bar").toBeGreaterThanOrEqual(4.5);
-		// Fix 11: the rail is bg2 (decision 155) and the names stay bg_dim across the fill and the rail (decision 158): 1.57:1 over the rail, accepted by Kenny
-		expect(contrast(m.text, m.frame), "name on the default rail (decision 158)").toBeCloseTo(1.57, 1);
-		expect(m).toMatchObject({ weight: "700", size: "19px", ws: "nowrap", to: "ellipsis", ov: "hidden" });
+		expect(contrast(m.lower, m.frame), "the lower copy on the rail").toBeGreaterThanOrEqual(3);
+		expect(m).toMatchObject({ weight: "700", size: "14px", ws: "nowrap", to: "ellipsis", ov: "hidden" });
 		expect(["0px", ""]).toContain(m.stroke); // no outline
 	});
 

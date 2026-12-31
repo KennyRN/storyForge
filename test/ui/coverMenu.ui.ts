@@ -50,7 +50,7 @@ for (const which of ["novel", "series"] as const) {
 			await expect(cover(page)).toHaveAttribute("aria-label", /^Change or remove the cover of (?!.*no picture is shown)/);
 		});
 
-		test("the menu follows the default rules: no border, the shared shadow, muted rows, the highlighted row an accent block", async ({ page }) => {
+		test("the menu has the look of every menu (Brief 31): no border, the shared shadow, parchment rows, the highlighted row blue", async ({ page }) => {
 			await cover(page).click();
 			const m = menu(page);
 			const shadow = await page.evaluate(() => { const d = document.createElement("i"); d.style.boxShadow = "var(--floating-shadow)"; document.body.append(d); const v = getComputedStyle(d).boxShadow; d.remove(); return v; });
@@ -58,15 +58,15 @@ for (const which of ["novel", "series"] as const) {
 			expect(border).toBe("0px");
 			expect(boxShadow).toBe(shadow);
 			const probe = (v: string, prop: string) => page.evaluate(([x, p]) => { const d = document.createElement("i"); (d.style as unknown as Record<string, string>)[p] = x; document.body.append(d); const c = getComputedStyle(d).getPropertyValue(p === "backgroundColor" ? "background-color" : "color"); d.remove(); return c; }, [v, prop]);
-			const muted = await probe("var(--purpose-text-muted)", "color");
-			const accent = await probe("var(--purpose-accent)", "backgroundColor");
-			const surface = await probe("var(--purpose-raised-bg)", "color");
+			const rest = await probe("var(--purpose-text)", "color");
+			const blue = await probe("var(--purpose-row-chosen)", "backgroundColor");
+			const onBlue = await probe("var(--purpose-on-row-chosen)", "color");
 			const rows = m.getByRole("menuitem");
 			await page.mouse.move(0, 0); // nothing highlighted
 			await rows.nth(1).evaluate((e) => (e as HTMLElement).blur());
-			expect((await css(rows.nth(1), ["color"]))[0]).toBe(muted);
+			expect((await css(rows.nth(1), ["color"]))[0]).toBe(rest);
 			await rows.nth(1).hover();
-			expect((await css(rows.nth(1), ["background-color", "color"]))).toEqual([accent, surface]);
+			expect((await css(rows.nth(1), ["background-color", "color"]))).toEqual([blue, onBlue]);
 		});
 
 		test("by mouse: Change Cover… asks for a picture and records it, the old cover retired to .trash", async ({ page }) => {
@@ -116,7 +116,7 @@ for (const which of ["novel", "series"] as const) {
 			await page.keyboard.press("ArrowDown");
 			await page.keyboard.press("Enter");
 			await expect.poll(() => read(page, file)).not.toContain("cover-image");
-			await expect(page.evaluate((p) => window.__preview.readBase64(p), png).then(() => "present", () => "gone")).resolves.toBe("gone");
+			await expect.poll(() => page.evaluate((p) => window.__preview.readBase64(p), png).then(() => "present", () => "gone")).toBe("gone"); // it goes to the Trash just after the note is saved
 		});
 
 		test("a click outside closes the menu and changes nothing", async ({ page }) => {
