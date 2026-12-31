@@ -84,6 +84,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	});
 	const tree = new FileTree(treeHost, {
 		open: (slot, path) => void editors.open(slot, path),
+		close: (slot) => void editors.close(slot),
 		reveal,
 		where: (path) => editors.where(path),
 		onExpand: () => keepView(),

@@ -277,10 +277,26 @@ test("the three panels are cards on one background, level at the top and foot; t
 	}
 	expect(centre.x - (list.x + list.width)).toBeCloseTo(29, 0); // the gap, and the divider in the middle of it
 	expect(right.x - (centre.x + centre.width)).toBeCloseTo(29, 0);
-	await page.getByRole("button", { name: "Close pests.md" }).click();
+	// The cards have nothing over them: no name, no button.
+	await expect(main(page).getByRole("button")).toHaveCount(0);
+	expect(await main(page).evaluate((e) => e.childElementCount)).toBe(1);
+	// The document's button in the list closes it, as does its menu.
+	await row(page, "pests.md").getByRole("button", { name: "Close secondary editor" }).click();
+	await expect(secondary(page)).toBeEmpty();
+	await openBeside(page, "pests.md");
+	await expect(cards).toHaveCount(3);
+	await row(page, "pests.md").click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Close", exact: true }).click();
 	await expect(secondary(page)).toBeEmpty();
 	expect(await box(secondary(page))).toEqual(blank);
-	await expect(main(page).locator(".df-card")).toBeVisible();
+	// A document that isn't open has nothing to close. The main one closes from its menu, and its panel stays.
+	await row(page, "sowing.md").click({ button: "right" });
+	await expect(page.getByRole("menuitem", { name: "Close", exact: true })).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await row(page, "README.md").click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Close", exact: true }).click();
+	await expect(main(page)).toContainText("Choose a document");
+	expect(await box(main(page).locator(".df-card"))).toEqual(empty);
 });
 
 test("the list is drawn as the Codex is: a folder's icon after its name, a line beside an open folder's contents, a filled block on the open document", async ({ page }) => {

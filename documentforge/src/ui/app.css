@@ -101,8 +101,7 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	background: var(--purpose-panel-bg);
 }
 /* Three panels on the window's own background. What each holds is on a card, and the cards start and end on the same lines. */
-.df-tree-head,
-.df-panel-head {
+.df-tree-head {
 	display: flex;
 	flex: none;
 	align-items: center;
@@ -110,8 +109,7 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	height: var(--head-h);
 	padding: 0 var(--space-1) 0 var(--half-gap); /* the name starts where the card's text does */
 }
-.df-folder-name,
-.df-panel-name {
+.df-folder-name {
 	overflow: hidden;
 	margin: 0;
 	font-family: var(--ts-body-bold-family);
@@ -119,8 +117,6 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	font-size: var(--ts-body-bold-size);
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-.df-folder-name {
 	flex: 1;
 }
 .df-tree,
@@ -215,8 +211,7 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	color: var(--purpose-editor-bg);
 }
 /* At the row's right end, over it, so that a row is as tall with them as without. */
-.df-row-action,
-.df-beside {
+.df-row-action {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -235,7 +230,8 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 .df-row-action {
 	visibility: hidden;
 }
-.df-row:hover .df-row-action {
+.df-row:hover .df-row-action,
+.df-row.is-beside .df-row-action {
 	visibility: visible;
 	background: transparent;
 	color: inherit;
@@ -246,7 +242,7 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
-	padding: 0 var(--half-gap) var(--half-gap);
+	padding: var(--head-h) var(--half-gap) var(--half-gap); /* nothing is drawn over the editors, but their cards start level with the list's */
 }
 .df-panel--main {
 	flex: 1;
@@ -261,13 +257,6 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 }
 .df-card .sf-editor-pane {
 	flex: 1;
-}
-.df-panel-folder {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 .df-empty {
 	margin: auto;

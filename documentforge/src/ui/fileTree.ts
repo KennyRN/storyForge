@@ -10,6 +10,8 @@ import { foldersAbove, treeRows, type TreeRow } from "./treeRows";
 
 export interface FileTreeHooks {
 	open(slot: Slot, path: string): void;
+	/** Closes the panel's document. */
+	close(slot: Slot): void;
 	reveal(path: string): void;
 	/** Which panel holds the document, if any. */
 	where(path: string): Slot | null;
@@ -125,14 +127,15 @@ export class FileTree {
 			r.kind === "folder" ? icon("folder-filled") : null,
 		);
 		node.style.setProperty("--depth", String(r.depth));
-		if (slot === "secondary") node.append(el("span", { class: "df-beside" }, icon("secondary", 14)));
-		else if (r.kind === "file") {
+		if (r.kind === "file") {
+			// One button for the secondary editor: it opens the document there, and closes it again.
+			const there = slot === "secondary";
 			const beside = button({
 				iconElement: icon("secondary", 14),
-				tooltip: "Open in secondary editor",
+				tooltip: there ? "Close secondary editor" : "Open in secondary editor",
 				onClick: (e) => {
 					e.stopPropagation();
-					this.hooks.open("secondary", r.path);
+					there ? this.hooks.close("secondary") : this.hooks.open("secondary", r.path);
 				},
 			});
 			beside.classList.add("df-row-action");
@@ -144,10 +147,11 @@ export class FileTree {
 
 	private menu(r: TreeRow, at: MouseEvent | HTMLElement): void {
 		const reveal = { label: isWindows ? "Show in File Explorer" : "Reveal in Finder", onSelect: () => this.hooks.reveal(r.path) };
+		const slot = r.kind === "file" ? this.hooks.where(r.path) : null;
 		showMenu(
 			r.kind === "folder"
 				? [reveal]
-				: [{ label: "Open in main editor", onSelect: () => this.hooks.open("main", r.path) }, { label: "Open in secondary editor", onSelect: () => this.hooks.open("secondary", r.path) }, { gap: true }, reveal],
+				: [{ label: "Open in main editor", onSelect: () => this.hooks.open("main", r.path) }, { label: "Open in secondary editor", onSelect: () => this.hooks.open("secondary", r.path) }, ...(slot ? [{ label: "Close", onSelect: () => this.hooks.close(slot) }] : []), { gap: true }, reveal],
 			menuPoint(at),
 			{ label: r.name },
 		);

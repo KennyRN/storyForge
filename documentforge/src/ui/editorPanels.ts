@@ -1,14 +1,12 @@
 import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, openFind, openFindReplace, redo, undo } from "../../../shared/editor/editor";
-import { button } from "../../../shared/kit/button";
 import { el, fill } from "../../../shared/kit/dom";
 import { noticeIcon } from "../../../shared/kit/noticeIcons";
 import type { NoticeCenter } from "../../../shared/kit/notices";
-import { baseName, foldKey, parentOf } from "../../../shared/pathRules";
+import { baseName, foldKey } from "../../../shared/pathRules";
 import type { DocumentSession } from "../../../shared/saving/documentWriter";
 import { parseProseFile } from "../../../shared/saving/proseFile";
 import { noticeForOutsideChange, noticesForSave } from "../../../shared/saving/saveNotices";
 import { type DocumentFolder, DocumentRefused } from "../documentFolder";
-import { icon } from "./icons";
 
 export type Slot = "main" | "secondary";
 export const SLOTS: readonly Slot[] = ["main", "secondary"];
@@ -51,7 +49,6 @@ export class EditorPanels {
 		private readonly hooks: EditorPanelsHooks,
 	) {
 		for (const slot of SLOTS) {
-			hosts[slot].setAttribute("aria-label", NAMES[slot]);
 			hosts[slot].addEventListener("focusin", () => (this.active = slot));
 			this.draw(slot);
 		}
@@ -224,21 +221,13 @@ export class EditorPanels {
 		const o = this.held[slot];
 		const host = this.hosts[slot];
 		if (o && host.contains(o.body)) return; // unchanged: redrawing would lose the scroll position and the focus
+		// No name is drawn over a document: the list shows which is open where. A screen reader hears it from the panel.
+		host.setAttribute("aria-label", o ? `${NAMES[slot]}: ${baseName(o.path)}` : NAMES[slot]);
 		if (!o) {
 			// The main panel is always there. The secondary one is blank until it is used, as storyForge's Codex entry panel is.
-			fill(host, ...(slot === "main" ? [el("header", { class: "df-panel-head" }), el("div", { class: "df-card" }, el("p", { class: "df-empty sf-muted", text: "Choose a document from the list." }))] : []));
+			fill(host, ...(slot === "main" ? [el("div", { class: "df-card" }, el("p", { class: "df-empty sf-muted", text: "Choose a document from the list." }))] : []));
 			return;
 		}
-		fill(
-			host,
-			el(
-				"header",
-				{ class: "df-panel-head" },
-				el("span", { class: "df-panel-name", text: baseName(o.path) }),
-				el("span", { class: "df-panel-folder sf-muted", text: parentOf(o.path) }),
-				button({ iconElement: icon("close"), tooltip: "Close", name: `Close ${baseName(o.path)}`, onClick: () => void this.close(slot) }),
-			),
-			el("div", { class: "df-card" }, o.body),
-		);
+		fill(host, el("div", { class: "df-card" }, o.body));
 	}
 }

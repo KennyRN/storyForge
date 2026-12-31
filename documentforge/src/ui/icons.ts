@@ -1,4 +1,4 @@
-import { createElement, FolderOpen, type IconNode, PanelRight, X } from "lucide";
+import { createElement, FolderOpen, type IconNode, PanelRight } from "lucide";
 
 /** The Codex list's solid folder: the same shape as `FOLDER_FILLED` in storyForge's src/ui/kit/icons.ts. */
 const FOLDER_FILLED: IconNode = [
@@ -6,7 +6,7 @@ const FOLDER_FILLED: IconNode = [
 ];
 
 /** Lucide icons (ISC; see Icon Licences.md). Importing only these keeps the bundle to them. */
-const ICONS = { "folder-filled": FOLDER_FILLED, "folder-open": FolderOpen, secondary: PanelRight, close: X } satisfies Record<string, IconNode>;
+const ICONS = { "folder-filled": FOLDER_FILLED, "folder-open": FolderOpen, secondary: PanelRight } satisfies Record<string, IconNode>;
 
 /** An icon in the current text colour. Decorative: the control it sits in carries the label. */
 export function icon(name: keyof typeof ICONS, size = 16): SVGElement {
