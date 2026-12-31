@@ -116,7 +116,7 @@ for (const which of ["novel", "series"] as const) {
 			await page.keyboard.press("ArrowDown");
 			await page.keyboard.press("Enter");
 			await expect.poll(() => read(page, file)).not.toContain("cover-image");
-			await expect(page.evaluate((p) => window.__preview.readBase64(p), png).then(() => "present", () => "gone")).resolves.toBe("gone");
+			await expect.poll(() => page.evaluate((p) => window.__preview.readBase64(p), png).then(() => "present", () => "gone")).toBe("gone"); // it goes to the Trash just after the note is saved
 		});
 
 		test("a click outside closes the menu and changes nothing", async ({ page }) => {
