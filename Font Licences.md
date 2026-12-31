@@ -9,7 +9,7 @@ storyForge ships its fonts (SN Pro, and since Brief 13 five more, below), inside
 - **Authors:** SN Pro Authors (derived from Nunito, by The Nunito Project Authors)
 - **Source:** https://github.com/supernotes/sn-pro
 - **Licence:** SIL Open Font License, Version 1.1
-- **Files:** `src/ui/theme/fonts/SNPro-VariableRegular.woff2` and `src/ui/theme/fonts/SNPro-VariableItalic.woff2`. The combined `SNPro-Variable` file is not used.
+- **Files:** `shared/theme/fonts/SNPro-VariableRegular.woff2` and `shared/theme/fonts/SNPro-VariableItalic.woff2`. The combined `SNPro-Variable` file is not used.
 - **Where it's used:** the chapter editor, Codex notes, the plot-note, synopsis and series-description fields, and the Codex list.
 - **Copyright notice:**
 
@@ -18,13 +18,13 @@ Copyright 2024 SN Pro Authors (https://github.com/supernotes/sn-pro)
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 ```
 
-The full licence text is in `src/ui/theme/fonts/OFL.txt`, which is also shipped inside the app as `OFL.txt` (in the app's Resources folder).
+The full licence text is in `shared/theme/fonts/OFL.txt`, which is also shipped inside the app as `OFL.txt` (in the app's Resources folder).
 
 ---
 
 ## Brief 13: five more families
 
-Chosen by the author for the storytelling side (docs/navigator.md). Each is licensed under the **SIL Open Font License, Version 1.1**, is shipped exactly as supplied (the font files are unmodified; Fraunces ships as the supplied `.woff2`, the others as the supplied `.ttf`; only the file names of Fraunces were shortened, because the supplied ones contain brackets), and is loaded from the app only. Each licence is beside its files in `src/ui/theme/fonts/<family>/OFL.txt` and shipped in the app's Resources folder as `OFL-<family>.txt`.
+Chosen by the author for the storytelling side (docs/navigator.md). Each is licensed under the **SIL Open Font License, Version 1.1**, is shipped exactly as supplied (the font files are unmodified; Fraunces ships as the supplied `.woff2`, the others as the supplied `.ttf`; only the file names of Fraunces were shortened, because the supplied ones contain brackets), and is loaded from the app only. Each licence is beside its files in `src/ui/theme/fonts/<family>/OFL.txt` (Atkinson Hyperlegible Next's, which documentForge uses too, in `shared/theme/fonts/atkinson/OFL.txt`) and shipped in the app's Resources folder as `OFL-<family>.txt`.
 
 | Family | Copyright | Source | Files |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Chosen by the author for the storytelling side (docs/navigator.md). Each is lice
 
 ## Brief 20: Sono (the dressing's code)
 
-Chosen by Kenny (7 November 2026) as the face for code in every editor, replacing Courier Prime for that use (Courier Prime stays one of the Appearance fonts). **SIL Open Font License, Version 1.1** (`src/ui/theme/fonts/sono/OFL.txt`), shipped exactly as supplied (unmodified; the file is renamed).
+Chosen by Kenny (7 November 2026) as the face for code in every editor, replacing Courier Prime for that use (Courier Prime stays one of the Appearance fonts). **SIL Open Font License, Version 1.1** (`shared/theme/fonts/sono/OFL.txt`), shipped exactly as supplied (unmodified; the file is renamed).
 
 | Family | Copyright | Source | Files |
 |---|---|---|---|

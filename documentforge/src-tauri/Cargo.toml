@@ -1,0 +1,26 @@
+[package]
+name = "documentforge"
+version = "0.1.0"
+description = "documentForge: a markdown editor over any folder, sharing storyForge's editor and safe saving"
+edition = "2021"
+license = "MIT"
+authors = ["volcanicMole"]
+publish = false
+# One workspace with storyForge, so both apps are built and tested together from one lock file (and share its release profile).
+workspace = "../../src-tauri"
+
+[lib]
+name = "documentforge_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+storyforge-fs = { path = "../../src-tauri/fs" }
+rfd = "0.15"
+notify = "8"

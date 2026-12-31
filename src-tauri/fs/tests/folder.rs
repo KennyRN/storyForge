@@ -201,3 +201,22 @@ fn storyforge_still_refuses_an_ordinary_document() {
     assert_eq!(p.compare_write("prose-write", "README.md", "one", "two").unwrap_err().code, "FORBIDDEN");
     assert_eq!(p.create_file("recovery-create", "_df-recovery/a 1.md", b"x").unwrap_err().code, "FORBIDDEN");
 }
+
+#[test]
+fn an_open_folder_hears_of_what_it_lists_and_nothing_else() {
+    use std::time::{Duration, Instant};
+    use storyforge_fs::folder::is_watched;
+    use storyforge_fs::watch::Batcher;
+    for p in ["README.md", "docs", "docs/plan.md", "_sf-backup/x.md", "_df-recovery/plan.md", "docs/.plan.md.icloud"] {
+        assert!(is_watched(p), "{p}");
+    }
+    for p in ["", ".git/index", "docs/.sf-tmp-1", "node_modules/a/README.md", "../outside.md"] {
+        assert!(!is_watched(p), "{p}");
+    }
+    let now = Instant::now();
+    let mut batcher = Batcher::watching(is_watched);
+    batcher.push(".git/index", now);
+    batcher.push("_sf-backup/x.md", now);
+    let batch = batcher.poll(now + Duration::from_secs(1)).expect("a batch");
+    assert_eq!(batch.paths, vec!["_sf-backup/x.md".to_string()]);
+}

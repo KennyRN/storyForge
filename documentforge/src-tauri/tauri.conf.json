@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "documentForge",
+  "version": "0.1.0",
+  "identifier": "io.github.kennyrn.documentforge",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1430",
+    "beforeDevCommand": "npm run df:vite",
+    "beforeBuildCommand": "npm run df:vite:build"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "documentForge",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 780,
+        "minHeight": 400,
+        "theme": "Dark",
+        "backgroundColor": "#293136"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; font-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "category": "Productivity",
+    "copyright": "Copyright (c) 2026 volcanicMole",
+    "resources": {
+      "../../shared/theme/fonts/OFL.txt": "OFL.txt",
+      "../../shared/theme/fonts/atkinson/OFL.txt": "OFL-Atkinson-Hyperlegible-Next.txt",
+      "../../shared/theme/fonts/sono/OFL.txt": "OFL-Sono.txt"
+    },
+    "windows": {
+      "nsis": { "installMode": "currentUser", "languages": ["English"] },
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true }
+    },
+    "macOS": { "minimumSystemVersion": "11.0", "signingIdentity": "-" }
+  }
+}

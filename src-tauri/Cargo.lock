@@ -850,6 +850,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "documentforge"
+version = "0.1.0"
+dependencies = [
+ "notify",
+ "rfd",
+ "serde",
+ "serde_json",
+ "storyforge-fs",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-single-instance",
+]
+
+[[package]]
 name = "dom_query"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

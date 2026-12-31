@@ -4,7 +4,7 @@
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::error::{FsError, FsResult};
 use crate::folder_guard::{is_document_name, is_ignored};
@@ -113,6 +113,11 @@ impl Folder {
         String::from_utf8(self.inner.read_bytes(rel)?).map_err(|_| FsError::forbidden("the file isn't UTF-8 text", rel))
     }
 
+    /// Where a file or folder really is, to show it in Finder or Explorer. It must exist inside the folder.
+    pub fn reveal_target(&self, rel: &str) -> FsResult<PathBuf> {
+        self.inner.reveal_target(rel)
+    }
+
     /// Compare-then-write of a document that exists. A file marked read-only is refused, though replacing it would succeed.
     pub fn save_document(&self, rel: &str, expected: &str, text: &str) -> FsResult<CompareOutcome> {
         let abs = self.inner.read_target(rel)?;
@@ -126,6 +131,13 @@ impl Folder {
     pub fn create_recovery(&self, rel: &str, text: &str) -> FsResult<()> {
         self.inner.create_file("recovery-create", rel, text.as_bytes())
     }
+}
+
+/// Whether a change at this path matters to an open folder: anything the listing could show, or an iCloud stub of it. The folder
+/// itself counts as nothing.
+pub fn is_watched(rel: &str) -> bool {
+    let Some(p) = resolve_path(rel).filter(|p| !p.is_empty()) else { return false };
+    !is_ignored(&icloud_placeholder_target(&p).unwrap_or(p))
 }
 
 /// documentForge's whole command surface over a folder. `cmd` uses snake_case, arguments camelCase.

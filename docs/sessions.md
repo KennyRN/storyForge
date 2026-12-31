@@ -180,7 +180,7 @@ Out-of-range or malformed values in the file fall back to the default, as every 
 6. **Chapter identity: the id is stored too,** when present (§6).
 7. **No guard row** (§6). The disk-safety test that session writes land only in `sessions/` is the real protection.
 
-Step 0 additions: a Rust unit test of the quit state (`src-tauri/src/quit_state.rs`: a termination mid-close joins it, no second close starts, macOS gets one reply); and the inert-editor test was proved by removing `inert` once and confirming the focus, find-panel and menu-undo checks each fail. (That proof found that a bare ⌘Z keypress in the browser preview reaches WebKit's own undo even when the editor is inert; the real app consumes ⌘Z with its Undo menu item, which acts only on a focused editor, so the test checks the menu route. Kenny's check should try ⌘Z under an overview in the real app.)
+Step 0 additions: a Rust unit test of the quit state (`src-tauri/fs/src/quit_state.rs`: a termination mid-close joins it, no second close starts, macOS gets one reply); and the inert-editor test was proved by removing `inert` once and confirming the focus, find-panel and menu-undo checks each fail. (That proof found that a bare ⌘Z keypress in the browser preview reaches WebKit's own undo even when the editor is inert; the real app consumes ⌘Z with its Undo menu item, which acts only on a focused editor, so the test checks the menu route. Kenny's check should try ⌘Z under an overview in the real app.)
 
 ## 11. Brief 7 §0: the confirmations
 

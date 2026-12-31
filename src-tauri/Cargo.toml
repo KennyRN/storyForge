@@ -8,7 +8,7 @@ authors = ["volcanicMole"]
 publish = false
 
 [workspace]
-members = [".", "fs"]
+members = [".", "fs", "../documentforge/src-tauri"]
 
 [lib]
 name = "storyforge_lib"

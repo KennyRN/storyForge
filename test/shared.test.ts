@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
  */
 const ROOT = fileURLToPath(new URL("../shared/", import.meta.url));
 const PACKAGES = new Set(["@codemirror/commands", "@codemirror/language", "@codemirror/search", "@codemirror/state", "@codemirror/view", "@lezer/common", "@lezer/markdown"]);
+/** documentForge's window: its icons, and the bridge to its own shell (which grants it nothing but its own commands). */
+const WINDOW_PACKAGES = new Set(["lucide", "@tauri-apps/api/core", "@tauri-apps/api/event"]);
 const TEST_ONLY = new Set(["vitest"]);
 
 const walk = (dir: string): string[] =>
@@ -24,10 +26,10 @@ describe("documentForge stands apart from storyForge", () => {
 	it("imports only itself, the shared code and the packages the shared editor uses, never storyForge's `src/`", () => {
 		const REPO = path.join(ROOT, "..");
 		const bad: string[] = [];
-		for (const f of walk(path.join(REPO, "documentforge")).filter((p) => !p.includes(`${path.sep}__tests__${path.sep}`))) {
+		for (const f of walk(path.join(REPO, "documentforge/src")).filter((p) => /\.(ts|css|html)$/.test(p))) {
 			for (const spec of named(readFileSync(f, "utf8"))) {
 				const target = path.relative(REPO, path.resolve(path.dirname(f), spec)).split(path.sep)[0];
-				if (spec.startsWith(".") ? !["documentforge", "shared"].includes(target) : !PACKAGES.has(spec)) bad.push(`${path.relative(REPO, f)}: ${spec}`);
+				if (spec.startsWith(".") ? !["documentforge", "shared"].includes(target) : !PACKAGES.has(spec) && !WINDOW_PACKAGES.has(spec)) bad.push(`${path.relative(REPO, f)}: ${spec}`);
 			}
 		}
 		expect(bad).toEqual([]);
