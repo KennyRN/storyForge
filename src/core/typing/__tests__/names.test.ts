@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { countWords } from "../../wordCount";
-import { buildNameIndex, foldForms, type NameSource } from "../names";
-import { protectedRanges, touchesProtected } from "../protectedText";
-import { typeWith, undoAll } from "./simulate";
+import { buildNameIndex, foldForms, type NameSource } from "../../../../shared/editor/typing/names";
+import { protectedRanges, touchesProtected } from "../../../../shared/editor/typing/protectedText";
+import { typeWith, undoAll } from "../../../../shared/editor/typing/__tests__/simulate";
 
 const note = (spelling: string, origin = spelling): NameSource => ({ spelling, origin, title: true });
 const alias = (spelling: string, origin: string): NameSource => ({ spelling, origin, title: false });

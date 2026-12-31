@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 //   Rule 2: every floating surface has the one shared shadow (`--floating-shadow`, or `--floating-shadow-filter` for a joined silhouette).
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const sharedRoot = fileURLToPath(new URL("../../../shared/", import.meta.url)); // the editor shared with documentForge is drawn here too
 const css = (dir: string): string[] =>
 	readdirSync(dir).flatMap((n) => {
 		const full = path.join(dir, n);
@@ -16,7 +17,7 @@ const css = (dir: string): string[] =>
 	});
 const rules = (file: string): { selector: string; body: string }[] =>
 	[...readFileSync(file, "utf8").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].replace(/\/\*[\s\S]*?\*\//g, "").trim().replace(/\s+/g, " "), body: m[2] }));
-const all = css(root).flatMap((f) => rules(f).map((r) => ({ ...r, file: path.relative(root, f).replace(/\\/g, "/") })));
+const all = [...css(root), ...css(sharedRoot)].flatMap((f) => rules(f).map((r) => ({ ...r, file: path.relative(root, f).replace(/\\/g, "/") })));
 
 // Rule 2: the only shadows written out in full are the named exceptions.
 const SHADOW_EXCEPTIONS: Record<string, string> = {

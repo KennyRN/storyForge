@@ -1,6 +1,6 @@
 import type { Tree } from "@lezer/common";
-import { LINK_TOOLTIPS, type LinkTarget } from "../../core/codexLinks";
-import { alerts, type AlertKind } from "../../core/markdownTree";
+import type { LinkLook } from "./links";
+import { alerts, type AlertKind } from "./markdownTree";
 
 /**
  * What the dressing draws, as a plain list (Brief 20, decisions 149 and 157), worked out from the parse tree
@@ -20,7 +20,7 @@ export type PlanItem =
 
 export const ALERT_NAMES: Record<AlertKind, string> = { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" };
 
-export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) => boolean, range?: { from: number; to: number }, classify?: (target: string) => LinkTarget): PlanItem[] {
+export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) => boolean, range?: { from: number; to: number }, classify?: (target: string) => LinkLook): PlanItem[] {
 	const out: PlanItem[] = [];
 	const lineStart = (pos: number): number => text.lastIndexOf("\n", pos - 1) + 1;
 	const lineEnd = (pos: number): number => {
@@ -180,11 +180,10 @@ export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) =
 				if (hasUrl && marks.length >= 3) {
 					const [open, close] = marks;
 					if (close.from > open.to) {
-						// A link to a Codex entry is live (⌘-click opens it); every other link is muted, with a tooltip that says why.
-						const target = classify && url ? classify(text.slice(url.from, url.to)) : null;
-						if (!target) out.push({ t: "mark", from: open.to, to: close.from, cls: "sf-link" });
-						else if (target.kind === "codex") out.push({ t: "mark", from: open.to, to: close.from, cls: "sf-link sf-link-live", attrs: { "data-codex-path": target.path, ...(target.archived ? { title: "an archived entry: it opens read-only" } : {}) } });
-						else out.push({ t: "mark", from: open.to, to: close.from, cls: "sf-link sf-link-muted", attrs: { title: LINK_TOOLTIPS[target.kind] } });
+						// The app says what a link looks like: live (⌘-click opens it), or muted with a tooltip that says why.
+						const look = classify && url ? classify(text.slice(url.from, url.to)) : null;
+						if (!look) out.push({ t: "mark", from: open.to, to: close.from, cls: "sf-link" });
+						else out.push({ t: "mark", from: open.to, to: close.from, cls: `sf-link sf-link-${look.kind}`, attrs: { ...look.attrs, ...(look.title ? { title: look.title } : {}) } });
 					}
 					marker(open.from, open.to);
 					// From `]` to the end of the link: the brackets, the path and any title, away from the caret.

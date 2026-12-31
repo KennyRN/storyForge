@@ -1,6 +1,6 @@
 import { EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { originOf } from "../editor";
+import { originOf } from "../../../../shared/editor/editor";
 import { INSERTION_EVENT } from "../lastWriting";
 
 describe("a character put in by the special-characters button", () => {

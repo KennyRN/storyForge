@@ -1,6 +1,6 @@
 import { EditorState, type ChangeSet } from "@codemirror/state";
 import { EditorView, drawSelection } from "@codemirror/view";
-import { prose } from "../editor/dressingView";
+import { prose } from "../../../shared/editor/dressingView";
 import type { AppModel } from "../model";
 
 /**

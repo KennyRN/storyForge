@@ -1,8 +1,8 @@
 import { Prec, StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, keymap, showTooltip, tooltips, type Tooltip } from "@codemirror/view";
-import { touchesProtected } from "../../core/typing/protectedText";
+import { touchesProtected } from "./typing/protectedText";
 import { protectedAt } from "./protection";
-import { shortcodeEntries, shortcodeTrigger, type ShortcodeEntry } from "../../core/typing/shortcodes";
+import { shortcodeEntries, shortcodeTrigger, type ShortcodeEntry } from "./typing/shortcodes";
 import type { TypingEditorOptions } from "./typingAids";
 
 /** What the popup needs from the aids' extension: the options, the typed-run field, and how to make an edit as an aid. */
@@ -33,7 +33,7 @@ let counter = 0;
 
 /**
  * The shortcode popup (docs/typing-aids.md §6): `~` and some letters, typed right now outside protected text, offer
- * the author's codes (and, if asked, Codex names) in a small list at the caret. Tab accepts the highlighted entry,
+ * the author's codes (and, if asked, known names) in a small list at the caret. Tab accepts the highlighted entry,
  * Escape dismisses, the arrows move, and every other key carries on typing; Return is never taken (it makes a new
  * paragraph). It is a plain `@codemirror/view` tooltip, with the list announced to a screen reader through
  * `aria-activedescendant` on the text box.
@@ -131,7 +131,7 @@ export function shortcodePopup(hooks: ShortcodePopupHooks): Extension {
 					} else {
 						const hint = document.createElement("span");
 						hint.className = "sf-shortcode-text";
-						hint.textContent = "Codex";
+						hint.textContent = hooks.options().shortcodeNamesHint;
 						option.append(hint);
 					}
 					// Pressing it must not take focus from the writing.

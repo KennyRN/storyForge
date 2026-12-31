@@ -685,6 +685,14 @@ for (const kind of KINDS) {
 			// the caret at the right-hand end of a full line; the panels are held in pixels so a narrower window doesn't change the geometry this test sets up
 			await page.evaluate(() => (window.__app as any).setWidthUnit("px"));
 			await page.setViewportSize({ width: 900, height: 700 });
+			// once the panels have settled to the new window: a height that changes late is not a line that wrapped
+			let size = "";
+			await expect.poll(async () => {
+				await page.waitForTimeout(150);
+				const was = size;
+				size = JSON.stringify(await field.boundingBox());
+				return size === was;
+			}).toBe(true);
 			let height = (await field.boundingBox())!.height;
 			for (let i = 0; i < 100; i++) {
 				await page.keyboard.type("x ");

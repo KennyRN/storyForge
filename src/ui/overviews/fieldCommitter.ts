@@ -1,12 +1,12 @@
 import { defaultKeymap, history, historyKeymap, insertNewline, redo, undo } from "@codemirror/commands";
-import { redoKeymap } from "../editor/redoKeymap";
+import { redoKeymap } from "../../../shared/editor/redoKeymap";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { registerFocusedField } from "../commitOnClose";
 import { trackWriting } from "../editor/lastWriting";
-import { prose } from "../editor/dressingView";
-import type { EditorLinks } from "../editor/codexLinks";
-import { typingAids, type TypingEditorOptions } from "../editor/typingAids";
+import { prose } from "../../../shared/editor/dressingView";
+import type { EditorLinks } from "../../../shared/editor/links";
+import { typingAids, type TypingEditorOptions } from "../../../shared/editor/typingAids";
 import { FieldState, type FieldHooks } from "./fieldState";
 
 /**

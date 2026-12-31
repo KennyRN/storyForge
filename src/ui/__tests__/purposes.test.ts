@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { PURPOSES } from "../theme/tokens";
 
 const uiRoot = path.join(fileURLToPath(new URL("../", import.meta.url)));
+const sharedRoot = fileURLToPath(new URL("../../../shared/", import.meta.url)); // the editor shared with documentForge is drawn here too
 
 function files(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {
@@ -14,7 +15,7 @@ function files(dir: string): string[] {
 	});
 }
 
-const all = files(uiRoot);
+const all = [...files(uiRoot), ...files(sharedRoot)];
 const inTheme = (f: string): boolean => f.includes(`${path.sep}theme${path.sep}`);
 const rel = (f: string): string => path.relative(uiRoot, f).replace(/\\/g, "/");
 

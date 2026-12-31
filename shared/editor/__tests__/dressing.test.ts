@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EditorSelection, EditorState } from "@codemirror/state";
-import { parseMarkdown } from "../../../core/markdownTree";
+import { parseMarkdown } from "../markdownTree";
 import { toggleEmphasis } from "../dressing";
 import { dressingPlan, type PlanItem } from "../dressingPlan";
 

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { commentSpans, parseMarkdown } from "../markdownTree";
+import { commentSpans, parseMarkdown } from "../../../shared/editor/markdownTree";
 import { stripForCounting } from "../wordCount";
 
 /**

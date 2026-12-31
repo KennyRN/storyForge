@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fmFile, memoryProject } from "../../../../test/helpers/memoryProject";
-import { buildNameIndex } from "../names";
+import { buildNameIndex } from "../../../../shared/editor/typing/names";
 import { collectNameSources, isUsableName } from "../nameSources";
-import { typeWith } from "./simulate";
+import { typeWith } from "../../../../shared/editor/typing/__tests__/simulate";
 
 describe("where the names come from", () => {
 	it("every Codex title, the aliases of each note, and the project's word list", async () => {

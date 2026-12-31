@@ -1,6 +1,6 @@
 /**
  * Shortcodes (docs/typing-aids.md §6): `~` and some letters offer the author's own codes, and optionally Codex names,
- * on demand. Pure: no editor, no DOM. The popup itself is in `ui/editor/shortcodePopup.ts`.
+ * on demand. Pure: no editor, no DOM. The popup itself is in `shortcodePopup.ts`.
  */
 import { foldForms, type NameIndex } from "./names";
 

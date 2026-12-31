@@ -173,8 +173,9 @@ test.describe("the GFM dressing is display only, in every editor", () => {
 
 test.describe("the typing aids read the parse tree", () => {
 	test("a long chapter just opened: an aid waits at most 20 ms for the parse and, if it hasn't reached the caret, changes nothing; once it has, the aid works", async ({ page }) => {
+		test.setTimeout(150_000);
 		await openPreview(page);
-		const long = "A line of prose with *emphasis* and a [link](x.md) in it, again and again.\n\n".repeat(60000); // about 4.5 MB
+		const long = "A line of prose with *emphasis* and a [link](x.md) in it, again and again.\n\n".repeat(20000); // about 1.5 MB, 300,000 words: a chapter much longer than that takes a slow machine over the 20 ms at every keystroke, parsed or not
 		await page.evaluate(async ({ path, text }) => void (await window.__preview.touch(path, text)), { path: CHAPTER, text: long });
 		await page.locator("[data-recent='0']").click();
 		await page.waitForFunction(() => !!window.__app?.editors);
@@ -188,10 +189,13 @@ test.describe("the typing aids read the parse tree", () => {
 		const first = await last();
 		expect(["it's", "it’s"]).toContain(first);
 		// Given time, the parse reaches the caret and the aid works again.
-		await page.waitForTimeout(6000);
-		await page.keyboard.press("Enter");
-		await page.keyboard.type("it's");
-		await expect.poll(last).toBe("it’s");
+		// How long depends on the machine: CodeMirror parses in the background for at most 3 s in every 30, so a slow one may need a second go.
+		await expect(async () => {
+			await page.waitForTimeout(3000);
+			await page.keyboard.press("Enter");
+			await page.keyboard.type("it's");
+			await expect.poll(last, { timeout: 1000 }).toBe("it’s");
+		}).toPass({ timeout: 100_000 });
 	});
 
 	test("a comment typed on its own line, and code with an apostrophe in it, are left alone as typed", async ({ page }) => {

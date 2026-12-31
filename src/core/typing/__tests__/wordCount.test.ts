@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countWords } from "../../wordCount";
-import { typeWith } from "./simulate";
+import { typeWith } from "../../../../shared/editor/typing/__tests__/simulate";
 
 /**
  * Brief 9 §1.5 and decision 37: an aid never changes the word count. Since decision 49 the counter treats `--` and `—`

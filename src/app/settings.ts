@@ -21,8 +21,8 @@ import { NUMBERING_STYLE_OPTIONS, type NumberingStyle } from "../core/numberingS
 import type { Project } from "../core/project";
 import type { SfLayout } from "../layout";
 import { BACKSTAGE_ROOT } from "../core/paths";
-import { DEFAULT_ELISIONS, DEFAULT_SPECIAL_CHARACTERS } from "../core/typing/defaults";
-import { isCharacterList, isElisionList, isNameList, isShortcodeMap } from "../core/typing/lists";
+import { DEFAULT_ELISIONS, DEFAULT_SPECIAL_CHARACTERS } from "../../shared/editor/typing/defaults";
+import { isCharacterList, isElisionList, isNameList, isShortcodeMap } from "../../shared/editor/typing/lists";
 
 export const PROJECT_SETTINGS_PATH = `${BACKSTAGE_ROOT}/project.md`;
 export const PLUGIN_DATA_PATH = ".obsidian/plugins/storyforge/data.json";

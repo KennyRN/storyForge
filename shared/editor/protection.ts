@@ -1,6 +1,6 @@
 import { ensureSyntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
-import { protectedRangesFromTree, unclosedOnLine, type Range } from "../../core/typing/protectedText";
+import { protectedRangesFromTree, unclosedOnLine, type Range } from "./typing/protectedText";
 
 /** How long an aid will wait for the parse to reach the caret (Kenny's ruling, Brief 20): a keystroke can't wait longer than this. */
 export const PARSE_BUDGET_MS = 20;

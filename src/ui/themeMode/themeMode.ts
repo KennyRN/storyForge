@@ -1,7 +1,7 @@
 import { setSetting, type ProjectSettings } from "../../app/settings";
 import { loadCodexTypesIntoRegistry } from "../../core/tagRegistry";
 import { applyAppearance } from "../appearance";
-import { mountSpecimenEditor, mountReadOnlyEditor, openFind, openFindReplace, undo, redo, type MountedEditor } from "../editor/editor";
+import { mountSpecimenEditor, mountReadOnlyEditor, openFind, openFindReplace, undo, redo, type MountedEditor } from "../../../shared/editor/editor";
 import { claimWriting } from "../editor/lastWriting";
 import { mountCharactersButton } from "../context/charactersButton";
 import { mountChapterLengthBar } from "../faces/chapterLengthBar";
