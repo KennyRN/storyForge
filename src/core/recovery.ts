@@ -14,6 +14,7 @@ import { BackendError } from "./backend/types";
 import { type FrontmatterRecord, stringifyYamlText } from "./frontmatter";
 import { BACKUPS_FOLDER } from "./paths";
 import type { Project } from "./project";
+import { createFirstFree as createFirstFreeFile, recoveryName, recoveryStamp, type RecoveryResult, safeName } from "../../shared/saving/recoveryFile";
 
 export const RECOVERY_ROOT = `${BACKUPS_FOLDER}/recovery`;
 export const CODEX_RECOVERY_FOLDER = "_codex";
@@ -21,21 +22,7 @@ export const PRUNED_RECOVERY_FOLDER = "_pruned";
 export const FIELDS_RECOVERY_FOLDER = "_fields";
 export const TEMP_RECOVERY_FOLDER = "_temp";
 
-export type RecoveryResult = { ok: true; path: string } | { ok: false; error: Error };
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** `yyyy-mm-dd hhmmss` in local time. */
-export function recoveryStamp(now: Date): string {
-	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-}
-
-const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "-");
-
-/** `<folder>/<name> <stamp>.md`, or `<name> <stamp> <n>.md` for n >= 2. */
-function recoveryName(folder: string, name: string, now: Date, n: number): string {
-	return `${folder}/${safeName(name)} ${recoveryStamp(now)}${n > 1 ? ` ${n}` : ""}.md`;
-}
+export { recoveryStamp, type RecoveryResult };
 
 export function chapterRecoveryPath(bookFolderName: string, chapterBasename: string, now: Date, n = 1): string {
 	return recoveryName(`${RECOVERY_ROOT}/${safeName(bookFolderName)}`, chapterBasename, now, n);
@@ -47,24 +34,21 @@ export function prunedRecoveryPath(scope: string, name: string, now: Date, n = 1
 	return recoveryName(`${RECOVERY_ROOT}/${PRUNED_RECOVERY_FOLDER}/${safeName(scope)}`, name, now, n);
 }
 
-/** Creates the first free `candidate(n)` with `text`. Returns its path; never overwrites. */
-async function createFirstFree(project: Project, candidate: (n: number) => string, text: string | Uint8Array): Promise<RecoveryResult> {
-	try {
-		for (let n = 1; n < 10_000; n++) {
-			const path = candidate(n);
-			try {
-				await project.fs.createRecovery(path, text);
-			} catch (err) {
-				if (err instanceof BackendError && err.code === "EEXIST") continue;
-				throw err;
-			}
-			await project.refresh(path);
-			return { ok: true, path };
+/** Creates the first free `candidate(n)` with `text`. Returns its path; never overwrites. A file that can't be indexed counts as a failure. */
+function createFirstFree(project: Project, candidate: (n: number) => string, text: string | Uint8Array): Promise<RecoveryResult> {
+	return createFirstFreeFile(
+		candidate,
+		(path) => project.fs.createRecovery(path, text),
+		(err) => err instanceof BackendError && err.code === "EEXIST",
+	).then(async (made) => {
+		if (!made.ok) return made;
+		try {
+			await project.refresh(made.path);
+			return made;
+		} catch (err) {
+			return { ok: false, error: err instanceof Error ? err : new Error(String(err)) };
 		}
-		throw new Error("no free recovery file name");
-	} catch (err) {
-		return { ok: false, error: err instanceof Error ? err : new Error(String(err)) };
-	}
+	});
 }
 
 /** Saves an author's chapter text that could not be saved. `text` is stored exactly as given. */

@@ -1,5 +1,5 @@
 import type { ProseSession } from "../../core/proseWriter";
-import { parseProseFile } from "../../core/proseFile";
+import { parseProseFile } from "../../../shared/saving/proseFile";
 import { foldKey } from "../../core/pathRules";
 import { el, fill } from "../kit/dom";
 import type { AppModel } from "../model";

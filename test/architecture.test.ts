@@ -58,10 +58,12 @@ describe("architecture: who may call the restricted backend operations", () => {
 			expect(bad, `${writer} is imported by`).toEqual([]);
 		}
 		// Reconciliation, backups, recovery, the snapshot and the index never reach for either writer.
+		// The shared writer is reached only through storyForge's own, which decides what may be edited.
+		expect(importers("documentWriter").filter((p) => p !== "shared/saving/documentWriter.ts")).toEqual(["core/proseWriter.ts"]);
 		for (const mod of ["reconciler", "reconciliation", "backup", "recovery", "snapshot", "project", "projectIndex"]) {
 			const f = files.find((x) => x.path === `core/${mod}.ts`);
 			expect(f, mod).toBeDefined();
-			expect(/from\s+["'][^"']*\/(proseWriter|linkRewriter)["']/.test(valueImportsOnly(f!.text)), `${mod} imports a prose writer`).toBe(false);
+			expect(/from\s+["'][^"']*\/(proseWriter|documentWriter|linkRewriter)["']/.test(valueImportsOnly(f!.text)), `${mod} imports a prose writer`).toBe(false);
 		}
 	});
 
@@ -75,8 +77,8 @@ describe("architecture: who may call the restricted backend operations", () => {
 	it("the field editors (plot notes, synopsis, description) can't reach the prose writer, the chapter editor or the session tracker (decision 47)", () => {
 		// Their text is written only through FieldState and fieldWriter.ts; they never start, extend or count in a writing session.
 		const FIELD_FILES = ["ui/overviews/fieldCommitter.ts", "ui/overviews/fieldState.ts", "ui/overviews/sectionFields.ts"];
-		const FORBIDDEN_IMPORTS = [/\/proseWriter["']/, /\/editor\/editor["']/, /\/editor\/editorHost["']/, /\/sessionRecorder["']/, /\/sessions["']/, /\/sessionFiles["']/];
-		const FORBIDDEN_CALLS = [/\.setBody\s*\(/, /\.onAuthorEdit\b/, /\bmountSessionEditor\b/, /\bProseSession\b/, /\bProseWriter\b/];
+		const FORBIDDEN_IMPORTS = [/\/proseWriter["']/, /\/documentWriter["']/, /\/editor\/editor["']/, /\/editor\/editorHost["']/, /\/sessionRecorder["']/, /\/sessions["']/, /\/sessionFiles["']/];
+		const FORBIDDEN_CALLS = [/\.setBody\s*\(/, /\.onAuthorEdit\b/, /\bmountSessionEditor\b/, /\bProseSession\b/, /\bProseWriter\b/, /\bDocumentWriter\b/];
 		for (const path of FIELD_FILES) {
 			const file = files.find((f) => f.path === path);
 			expect(file, `${path} exists`).toBeDefined();
@@ -96,7 +98,7 @@ describe("architecture: who may call the restricted backend operations", () => {
 		const file = files.find((f) => f.path === "ui/context/chapterText.ts");
 		expect(file, "ui/context/chapterText.ts exists").toBeDefined();
 		const text = valueImportsOnly(file!.text);
-		const FORBIDDEN_IMPORTS = [/\/proseWriter["']/, /\/editor\/editor["']/, /\/editor\/editorHost["']/, /\/sessionRecorder["']/, /\/sessions["']/, /\/sessionFiles["']/, /\/typingAids["']/, /\/fieldWriter["']/];
+		const FORBIDDEN_IMPORTS = [/\/proseWriter["']/, /\/documentWriter["']/, /\/editor\/editor["']/, /\/editor\/editorHost["']/, /\/sessionRecorder["']/, /\/sessions["']/, /\/sessionFiles["']/, /\/typingAids["']/, /\/fieldWriter["']/];
 		const FORBIDDEN_CALLS = [/\.setBody\s*\(/, /\.onAuthorEdit\b/, /\bmountSessionEditor\b/, /\bProseSession\b/, /\bProseWriter\b/, /\.sessionIn\s*\(/, /\bopenFile\b/];
 		for (const re of FORBIDDEN_IMPORTS) expect(re.test(text), `chapterText.ts imports ${re}`).toBe(false);
 		for (const re of FORBIDDEN_CALLS) expect(re.test(text), `chapterText.ts uses ${re}`).toBe(false);

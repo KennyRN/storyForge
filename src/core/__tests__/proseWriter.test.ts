@@ -9,7 +9,7 @@ import { archiveChapter } from "../book";
 import { archiveCodexItem } from "../codex";
 import { Project } from "../project";
 import { type ChapterChange, ProseRefused, ProseWriter, type ProseWriterOptions, type SaveResult } from "../proseWriter";
-import { decideDiskChange, minimalReplacement, parseProseFile, serialiseProseFile, splitFrontmatter } from "../proseFile";
+import { decideDiskChange, minimalReplacement, parseProseFile, serialiseProseFile, splitFrontmatter } from "../../../shared/saving/proseFile";
 
 afterEach(cleanupFixtures);
 
