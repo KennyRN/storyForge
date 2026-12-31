@@ -77,9 +77,26 @@ export class FileTree {
 		this.rows = rows;
 		if (this.indexOf(this.current) < 0) this.current = this.rows[0]?.path ?? null;
 		this.nodes = this.rows.map((r) => this.row(r));
-		fill(this.host, ...this.nodes, this.rows.length === 0 ? el("p", { class: "df-tree-empty sf-muted", text: "There are no markdown documents in this folder." }) : null);
+		fill(this.host, ...this.nested(), this.rows.length === 0 ? el("p", { class: "df-tree-empty sf-muted", text: "There are no markdown documents in this folder." }) : null);
 		this.host.scrollTop = top;
 		if (hadFocus) this.nodes[this.indexOf(this.current)]?.focus({ preventScroll: true });
+	}
+
+	/** The rows in the document: what is in an open folder sits in a group of its own, which draws the folder's line. */
+	private nested(): HTMLElement[] {
+		const top: HTMLElement[] = [];
+		const groups: HTMLElement[] = [];
+		this.rows.forEach((r, i) => {
+			groups.length = r.depth;
+			const into = groups[r.depth - 1];
+			into ? into.append(this.nodes[i]) : top.push(this.nodes[i]);
+			if (!r.open) return;
+			const group = el("div", { class: "df-group", attrs: { role: "group" } });
+			group.style.setProperty("--depth", String(r.depth));
+			into ? into.append(group) : top.push(group);
+			groups.push(group);
+		});
+		return top;
 	}
 
 	private row(r: TreeRow): HTMLElement {
@@ -103,9 +120,9 @@ export class FileTree {
 					},
 				},
 			},
-			r.kind === "folder" ? el("span", { class: `df-chevron${r.open ? " is-open" : ""}` }, icon("chevron", 14)) : el("span", { class: "df-chevron" }),
-			icon(r.kind === "folder" ? (r.open ? "folder-open" : "folder") : "document", 15),
+			// As in storyForge's Codex: no chevron. A folder's icon follows its name, and the line beside its contents says that it is open.
 			el("span", { class: "df-row-name", text: r.name }),
+			r.kind === "folder" ? icon("folder-filled") : null,
 		);
 		node.style.setProperty("--depth", String(r.depth));
 		if (slot === "secondary") node.append(el("span", { class: "df-beside" }, icon("secondary", 14)));

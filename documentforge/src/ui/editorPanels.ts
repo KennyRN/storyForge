@@ -14,10 +14,6 @@ export type Slot = "main" | "secondary";
 export const SLOTS: readonly Slot[] = ["main", "secondary"];
 
 const NAMES: Record<Slot, string> = { main: "Main editor", secondary: "Secondary editor" };
-const EMPTY: Record<Slot, string> = {
-	main: "Choose a document from the list.",
-	secondary: "Right-click a document in the list and choose “Open in secondary editor”.",
-};
 
 interface Occupant {
 	path: string;
@@ -229,7 +225,8 @@ export class EditorPanels {
 		const host = this.hosts[slot];
 		if (o && host.contains(o.body)) return; // unchanged: redrawing would lose the scroll position and the focus
 		if (!o) {
-			fill(host, el("p", { class: "df-empty sf-muted", text: EMPTY[slot] }));
+			// The main panel is always there. The secondary one is blank until it is used, as storyForge's Codex entry panel is.
+			fill(host, ...(slot === "main" ? [el("header", { class: "df-panel-head" }), el("div", { class: "df-card" }, el("p", { class: "df-empty sf-muted", text: "Choose a document from the list." }))] : []));
 			return;
 		}
 		fill(
@@ -241,7 +238,7 @@ export class EditorPanels {
 				el("span", { class: "df-panel-folder sf-muted", text: parentOf(o.path) }),
 				button({ iconElement: icon("close"), tooltip: "Close", name: `Close ${baseName(o.path)}`, onClick: () => void this.close(slot) }),
 			),
-			o.body,
+			el("div", { class: "df-card" }, o.body),
 		);
 	}
 }

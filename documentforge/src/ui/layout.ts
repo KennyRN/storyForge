@@ -1,12 +1,12 @@
 import { el } from "../../../shared/kit/dom";
 
-/** The side panels' widths in pixels, as the author set them. The main editor takes the rest. */
+/** The side panels' widths in pixels, as the author set them, with the space round their cards. The main editor takes the rest. */
 export interface Widths {
 	tree: number;
 	secondary: number;
 }
 
-export const LIMITS = { tree: { min: 180, max: 480 }, secondary: { min: 260, max: 1200 }, mainMin: 320 } as const;
+export const LIMITS = { tree: { min: 180, max: 480 }, secondary: { min: 260, max: 1200 }, mainMin: 338 } as const;
 
 /** The two dividers, a pixel each. */
 const DIVIDERS = 2;

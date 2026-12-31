@@ -82,6 +82,15 @@
 	--prose-line: 1.6;
 	--prose-measure: 40em;
 
+	/* The document list: storyForge's Codex list (typeStyles.css and purposes.css there). */
+	--ts-list-family: var(--font-writing);
+	--ts-list-weight: 400;
+	--ts-list-size: 16px;
+	--ts-list-var: normal;
+	--purpose-list: var(--purpose-text);
+
+	--gap: 28px; /* between two panels' cards, half on each side of the divider */
+	--half-gap: 14px;
 	--space-1: 4px;
 	--space-2: 8px;
 	--space-3: 12px;

@@ -87,7 +87,7 @@ test("a document is in one panel at a time: opening it in the other moves it, wi
 	// A click opens a document in the main editor, wherever it was.
 	await row(page, "README.md").click();
 	await expect(text(main(page))).toContainText("Allotment handbook");
-	await expect(secondary(page)).toContainText("Right-click a document");
+	await expect(secondary(page)).toBeEmpty();
 });
 
 test("choosing another document saves the one it replaces at once", async ({ page }) => {
@@ -250,4 +250,64 @@ test("a document that can't be opened says why, and leaves the panel alone", asy
 	await row(page, "both.md").click();
 	await expect(notice(page)).toContainText("Could not open both.md");
 	await expect(text(main(page))).toContainText("Allotment handbook");
+});
+
+test("the three panels are cards on one background, level at the top and foot; the right one is blank until it is used, and again after", async ({ page }) => {
+	await start(page);
+	const box = async (l: Locator) => (await l.boundingBox())!;
+	const cards = page.locator(".df-tree, .df-card");
+	// Nothing open: the list, and the main panel with its card.
+	await expect(cards).toHaveCount(2);
+	await expect(main(page).locator(".df-card")).toBeVisible();
+	await expect(secondary(page)).toBeEmpty();
+	const blank = await box(secondary(page));
+	expect(blank.width).toBeGreaterThan(200);
+	const empty = await box(main(page).locator(".df-card"));
+	await row(page, "README.md").click();
+	await row(page, "notes").click();
+	await openBeside(page, "pests.md");
+	await expect(cards).toHaveCount(3);
+	const [list, centre, right] = await Promise.all([0, 1, 2].map((i) => box(cards.nth(i))));
+	expect(centre).toEqual(empty); // opening a document doesn't move the panel
+	for (const c of [centre, right]) {
+		expect(c.y).toBe(list.y);
+		expect(c.y + c.height).toBe(list.y + list.height);
+	}
+	expect(centre.x - (list.x + list.width)).toBeCloseTo(29, 0); // the gap, and the divider in the middle of it
+	expect(right.x - (centre.x + centre.width)).toBeCloseTo(29, 0);
+	await page.getByRole("button", { name: "Close pests.md" }).click();
+	await expect(secondary(page)).toBeEmpty();
+	expect(await box(secondary(page))).toEqual(blank);
+	await expect(main(page).locator(".df-card")).toBeVisible();
+});
+
+test("the list is drawn as the Codex is: a folder's icon after its name, a line beside an open folder's contents, a filled block on the open document", async ({ page }) => {
+	await start(page);
+	await expect(page.locator(".df-group")).toHaveCount(0);
+	await row(page, "notes").click();
+	const group = page.locator(".df-group");
+	await expect(group).toHaveCount(1);
+	await expect(group.getByRole("treeitem")).toHaveCount(2);
+	await expect(page.locator('.df-row[data-kind="file"] > .sf-icon')).toHaveCount(0);
+	const at = await page.evaluate(() => {
+		const rect = (s: string, i = 0) => document.querySelectorAll(s)[i].getBoundingClientRect();
+		const folder = [...document.querySelectorAll<HTMLElement>(".df-row")].find((r) => r.dataset.path === "notes")!;
+		const line = getComputedStyle(document.querySelector(".df-group")!, "::before");
+		return {
+			name: folder.querySelector(".df-row-name")!.getBoundingClientRect(),
+			icon: folder.querySelector(".sf-icon")!.getBoundingClientRect(),
+			line: rect(".df-group").left + parseFloat(line.left),
+			block: rect(".df-group .df-row").left,
+			inside: rect(".df-group .df-row-name").left,
+		};
+	});
+	expect(at.icon.left - at.name.right).toBeCloseTo(12, 0); // 0.75em of 16px
+	expect(at.line).toBeCloseTo(at.name.left, 0); // under the start of the folder's name
+	expect(at.block - at.line).toBeCloseTo(2, 0); // the block starts where the line ends
+	expect(at.inside - at.name.left).toBeCloseTo(8, 0);
+	await row(page, "pests.md").click();
+	await page.mouse.move(700, 400);
+	const css = (l: Locator, p: string) => l.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
+	expect(await css(row(page, "pests.md"), "background-color")).toBe(await css(page.locator(".df-tree"), "color"));
+	expect(await css(row(page, "pests.md"), "color")).toBe(await css(page.locator(".df-tree"), "background-color"));
 });
