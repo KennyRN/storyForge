@@ -12,6 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::containment::ensure_inside;
 use crate::error::{FsError, FsResult};
+use crate::folder_guard::{check_folder_guard, RECOVERY_ROOT as FOLDER_RECOVERY_ROOT};
 use crate::guard::{check_guard, Decision, GuardOp};
 use crate::paths::{fold_key, is_hidden_path, resolve_path};
 use crate::platform;
@@ -84,8 +85,19 @@ pub struct Hooks {
     pub after_verify: Option<Box<dyn Fn(&Path) + Send + Sync>>,
 }
 
+/// Whose rules decide what may be written. Fixed when the folder is opened, by which function opened it: nothing the window
+/// sends can choose or change it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Rules {
+    /// storyForge's: `guard.rs`.
+    StoryForge,
+    /// documentForge's, for an ordinary folder: `folder_guard.rs`. Only `folder.rs` opens a folder this way.
+    OrdinaryFolder,
+}
+
 pub struct Project {
     root: PathBuf,
+    rules: Rules,
     read_only: bool,
     pub hooks: Hooks,
 }
@@ -97,7 +109,7 @@ fn unique_suffix() -> String {
     format!("{:x}{:x}{:x}", std::process::id(), nanos, COUNTER.fetch_add(1, Ordering::Relaxed))
 }
 
-fn mtime_ms(meta: &fs::Metadata) -> f64 {
+pub(crate) fn mtime_ms(meta: &fs::Metadata) -> f64 {
     meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs_f64() * 1000.0).unwrap_or(0.0)
 }
 
@@ -132,11 +144,20 @@ fn io_err(e: &std::io::Error, rel: &str) -> FsError {
 impl Project {
     /// `root` is the folder the user picked; it is canonicalised once, and is fixed for the life of the project.
     pub fn open(root: &Path, read_only: bool) -> FsResult<Project> {
+        Project::open_with(root, read_only, Rules::StoryForge)
+    }
+
+    /// An ordinary folder, under documentForge's rules. Reached only through `folder::Folder`, which offers fewer operations.
+    pub(crate) fn open_ordinary(root: &Path) -> FsResult<Project> {
+        Project::open_with(root, false, Rules::OrdinaryFolder)
+    }
+
+    fn open_with(root: &Path, read_only: bool, rules: Rules) -> FsResult<Project> {
         let root = fs::canonicalize(root).map_err(|e| io_err(&e, &root.to_string_lossy()))?;
         if !root.is_dir() {
             return Err(FsError::new("ENOTDIR", "not a folder", Some(&root.to_string_lossy())));
         }
-        Ok(Project { root, read_only, hooks: Hooks::default() })
+        Ok(Project { root, rules, read_only, hooks: Hooks::default() })
     }
 
     pub fn root(&self) -> &Path {
@@ -150,7 +171,11 @@ impl Project {
         if self.read_only {
             return Err(FsError::new("READONLY", "this project was made by a newer storyForge and is open read-only", Some(shown)));
         }
-        match check_guard(op) {
+        let decision = match self.rules {
+            Rules::StoryForge => check_guard(op),
+            Rules::OrdinaryFolder => check_folder_guard(op),
+        };
+        match decision {
             Decision::Allow => Ok(()),
             Decision::Refuse(reason) => Err(FsError::forbidden(reason, shown)),
         }
@@ -211,7 +236,7 @@ impl Project {
     }
 
     /// Reads follow the same containment as writes: a link that leaves the project is never read through.
-    fn read_target(&self, rel: &str) -> FsResult<PathBuf> {
+    pub(crate) fn read_target(&self, rel: &str) -> FsResult<PathBuf> {
         resolve_path(rel).ok_or_else(|| FsError::new("EACCES", format!("not a safe project path: \"{rel}\""), Some(rel)))?;
         self.inside(rel)
     }
@@ -410,10 +435,14 @@ impl Project {
     fn keep_late_write(&self, tmp: &Path, abs: &Path, rel: &str) -> FsResult<String> {
         let base = abs.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
         let stem = base.strip_suffix(".md").unwrap_or(&base);
+        let recovery_root = match self.rules {
+            Rules::StoryForge => "_sf-backup/recovery",
+            Rules::OrdinaryFolder => FOLDER_RECOVERY_ROOT,
+        };
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         for n in 1..10_000 {
             let suffix = if n == 1 { String::new() } else { format!(" {n}") };
-            let recovery_rel = format!("_sf-backup/recovery/_late-write/{stem} {stamp}{suffix}.md");
+            let recovery_rel = format!("{recovery_root}/_late-write/{stem} {stamp}{suffix}.md");
             let guard_op = GuardOp::RecoveryCreate(recovery_rel.clone());
             self.guard(&guard_op, &recovery_rel)?;
             let target = self.inside(&recovery_rel)?;

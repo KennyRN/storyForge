@@ -1,0 +1,442 @@
+{
+	"version": 1,
+	"description": "documentForge's write-guard rule table, for an ordinary folder. documentforge/src/folderGuard.ts and src-tauri/fs/src/folder_guard.rs must each give every row its expected result. The operations are named as in guard.json, storyForge's own table, which this one does not touch.",
+	"rows": [
+		{
+			"id": "edit-root",
+			"op": "prose-write",
+			"path": "README.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-nested",
+			"op": "prose-write",
+			"path": "docs/plan.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-deep",
+			"op": "prose-write",
+			"path": "a/b/c/d.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-markdown-extension",
+			"op": "prose-write",
+			"path": "notes/long.markdown",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-upper-case-extension",
+			"op": "prose-write",
+			"path": "README.MD",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-spaces-and-accents",
+			"op": "prose-write",
+			"path": "Año nuevo/Café notes.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-backslash",
+			"op": "prose-write",
+			"path": "docs\\plan.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-dot-segments",
+			"op": "prose-write",
+			"path": "docs/./x/../plan.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-chapter-of-a-story",
+			"op": "prose-write",
+			"path": "_story-library/aaa/ch1.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-codex-note",
+			"op": "prose-write",
+			"path": "Codex/Jane.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-dots-in-name",
+			"op": "prose-write",
+			"path": "v1.2.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-looks-like-recovery",
+			"op": "prose-write",
+			"path": "docs/_df-recovery/x.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-export",
+			"op": "prose-write",
+			"path": "_export/book.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-recovery-prefix",
+			"op": "prose-write",
+			"path": "_df-recovery notes/x.md",
+			"expect": "allow",
+			"reason": "a markdown document in the folder"
+		},
+		{
+			"id": "edit-refused-absolute",
+			"op": "prose-write",
+			"path": "/etc/notes.md",
+			"expect": "refuse",
+			"reason": "not a safe path"
+		},
+		{
+			"id": "edit-refused-drive",
+			"op": "prose-write",
+			"path": "C:/notes.md",
+			"expect": "refuse",
+			"reason": "not a safe path"
+		},
+		{
+			"id": "edit-refused-escape",
+			"op": "prose-write",
+			"path": "../notes.md",
+			"expect": "refuse",
+			"reason": "leaves the folder"
+		},
+		{
+			"id": "edit-refused-escape-later",
+			"op": "prose-write",
+			"path": "docs/../../notes.md",
+			"expect": "refuse",
+			"reason": "leaves the folder"
+		},
+		{
+			"id": "edit-refused-nul",
+			"op": "prose-write",
+			"path": "a\u0000.md",
+			"expect": "refuse",
+			"reason": "not a safe path"
+		},
+		{
+			"id": "edit-refused-empty",
+			"op": "prose-write",
+			"path": "",
+			"expect": "refuse",
+			"reason": "the folder itself"
+		},
+		{
+			"id": "edit-refused-root",
+			"op": "prose-write",
+			"path": "docs/..",
+			"expect": "refuse",
+			"reason": "the folder itself"
+		},
+		{
+			"id": "edit-refused-text",
+			"op": "prose-write",
+			"path": "notes.txt",
+			"expect": "refuse",
+			"reason": "not markdown"
+		},
+		{
+			"id": "edit-refused-mdx",
+			"op": "prose-write",
+			"path": "page.mdx",
+			"expect": "refuse",
+			"reason": "not markdown"
+		},
+		{
+			"id": "edit-refused-no-extension",
+			"op": "prose-write",
+			"path": "README",
+			"expect": "refuse",
+			"reason": "not markdown"
+		},
+		{
+			"id": "edit-refused-script",
+			"op": "prose-write",
+			"path": "build.md.sh",
+			"expect": "refuse",
+			"reason": "not markdown"
+		},
+		{
+			"id": "edit-refused-image",
+			"op": "prose-write",
+			"path": "docs/a.png",
+			"expect": "refuse",
+			"reason": "not markdown"
+		},
+		{
+			"id": "edit-refused-git",
+			"op": "prose-write",
+			"path": ".git/description.md",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "edit-refused-obsidian",
+			"op": "prose-write",
+			"path": ".obsidian/x.md",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "edit-refused-hidden-deep",
+			"op": "prose-write",
+			"path": "docs/.drafts/x.md",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "edit-refused-hidden-file",
+			"op": "prose-write",
+			"path": ".notes.md",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "edit-refused-only-extension",
+			"op": "prose-write",
+			"path": ".md",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "edit-refused-temp",
+			"op": "prose-write",
+			"path": ".README.md.0123456789ab.tmp",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "edit-refused-node-modules",
+			"op": "prose-write",
+			"path": "node_modules/pkg/README.md",
+			"expect": "refuse",
+			"reason": "installed by a tool"
+		},
+		{
+			"id": "edit-refused-node-modules-deep",
+			"op": "prose-write",
+			"path": "web/Node_Modules/pkg/README.md",
+			"expect": "refuse",
+			"reason": "installed by a tool"
+		},
+		{
+			"id": "edit-refused-recovery",
+			"op": "prose-write",
+			"path": "_df-recovery/README 2026-12-31 093000.md",
+			"expect": "refuse",
+			"reason": "recovery files are never edited"
+		},
+		{
+			"id": "edit-refused-recovery-case",
+			"op": "prose-write",
+			"path": "_DF-Recovery/x.md",
+			"expect": "refuse",
+			"reason": "a case variant"
+		},
+		{
+			"id": "edit-refused-recovery-dots",
+			"op": "prose-write",
+			"path": "docs/../_df-recovery/x.md",
+			"expect": "refuse",
+			"reason": "resolves into the recovery folder"
+		},
+		{
+			"id": "edit-refused-storyforge-data",
+			"op": "prose-write",
+			"path": "_backstage/storyforge/project.md",
+			"expect": "refuse",
+			"reason": "storyForge's own data"
+		},
+		{
+			"id": "edit-refused-storyforge-data-case",
+			"op": "prose-write",
+			"path": "_BACKSTAGE/storyforge/project.md",
+			"expect": "refuse",
+			"reason": "a case variant"
+		},
+		{
+			"id": "edit-refused-storyforge-backup",
+			"op": "prose-write",
+			"path": "_sf-backup/recovery/aaa/ch 1.md",
+			"expect": "refuse",
+			"reason": "storyForge's own data"
+		},
+		{
+			"id": "recovery-root",
+			"op": "recovery-create",
+			"path": "_df-recovery/README 2026-12-31 093000.md",
+			"expect": "allow",
+			"reason": "a recovery file"
+		},
+		{
+			"id": "recovery-nested",
+			"op": "recovery-create",
+			"path": "_df-recovery/docs/plan 2026-12-31 093000.md",
+			"expect": "allow",
+			"reason": "a recovery file"
+		},
+		{
+			"id": "recovery-late-write",
+			"op": "recovery-create",
+			"path": "_df-recovery/_late-write/plan 1.md",
+			"expect": "allow",
+			"reason": "a recovery file"
+		},
+		{
+			"id": "recovery-refused-elsewhere",
+			"op": "recovery-create",
+			"path": "docs/plan 2.md",
+			"expect": "refuse",
+			"reason": "outside the recovery folder"
+		},
+		{
+			"id": "recovery-refused-case",
+			"op": "recovery-create",
+			"path": "_DF-Recovery/x.md",
+			"expect": "refuse",
+			"reason": "a case variant"
+		},
+		{
+			"id": "recovery-refused-escape",
+			"op": "recovery-create",
+			"path": "_df-recovery/../README.md",
+			"expect": "refuse",
+			"reason": "leaves the recovery folder"
+		},
+		{
+			"id": "recovery-refused-folder",
+			"op": "recovery-create",
+			"path": "_df-recovery",
+			"expect": "refuse",
+			"reason": "the folder itself"
+		},
+		{
+			"id": "recovery-refused-not-md",
+			"op": "recovery-create",
+			"path": "_df-recovery/x.txt",
+			"expect": "refuse",
+			"reason": "not markdown"
+		},
+		{
+			"id": "recovery-refused-hidden",
+			"op": "recovery-create",
+			"path": "_df-recovery/.x.md",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "recovery-refused-absolute",
+			"op": "recovery-create",
+			"path": "/_df-recovery/x.md",
+			"expect": "refuse",
+			"reason": "not a safe path"
+		},
+		{
+			"id": "recovery-refused-storyforge",
+			"op": "recovery-create",
+			"path": "_sf-backup/recovery/aaa/x.md",
+			"expect": "refuse",
+			"reason": "storyForge's own data"
+		},
+		{
+			"id": "never-write-file",
+			"op": "write-file",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-write-binary",
+			"op": "write-binary",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-create-file",
+			"op": "create-file",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-create-folder",
+			"op": "create-folder",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-retire",
+			"op": "retire",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-temp-remove",
+			"op": "temp-remove",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-frontmatter-edit",
+			"op": "frontmatter-edit",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-link-rewrite",
+			"op": "link-rewrite",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-backup-create",
+			"op": "backup-create",
+			"path": "README.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-rename",
+			"op": "rename",
+			"from": "a.md",
+			"to": "b.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "never-codex-rename",
+			"op": "codex-rename",
+			"from": "a.md",
+			"to": "b.md",
+			"expect": "refuse",
+			"reason": "documentForge has no such operation"
+		}
+	]
+}

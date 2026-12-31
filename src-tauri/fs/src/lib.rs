@@ -3,6 +3,8 @@
 pub mod api;
 pub mod containment;
 pub mod error;
+pub mod folder;
+pub mod folder_guard;
 pub mod format;
 pub mod machine;
 pub mod platform;
