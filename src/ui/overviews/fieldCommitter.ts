@@ -63,9 +63,10 @@ export function textField(spec: FieldSpec, bin?: FieldBin): TextField {
 		EditorView.contentAttributes.of({ "aria-label": spec.label, spellcheck: "true", autocorrect: "off", autocapitalize: "off", ...(readOnly ? { "aria-readonly": "true" } : {}) }),
 	];
 
-	const makeState = (doc: string): EditorState =>
+	const makeState = (doc: string, atEnd = false): EditorState =>
 		EditorState.create({
 			doc,
+			selection: { anchor: atEnd ? doc.length : 0 },
 			extensions: [
 				history(),
 				EditorView.lineWrapping,
@@ -96,10 +97,10 @@ export function textField(spec: FieldSpec, bin?: FieldBin): TextField {
 		setText: (text) => {
 			if (text === textNow()) return;
 			applying = true;
-			view.setState(makeState(text)); // a new state: the undo history starts again, so ⌘Z can never bring back replaced text
+			view.setState(makeState(text, view.hasFocus)); // a new state: the undo history starts again, so ⌘Z can never bring back replaced text
 			applying = false;
 		},
-	});
+	}, true);
 
 	function onFocus(): void {
 		unregister ??= registerFocusedField({ flush: () => state.flush(), rescue: () => state.rescue(), undo: () => undo(view), redo: () => redo(view) });

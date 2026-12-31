@@ -34,6 +34,97 @@ describe("a field of the author's words", () => {
 		expect(log.recovered).toEqual([]);
 	});
 
+	it("coming back to the field while its save is still running does not make the next save look like a clash", async () => {
+		// The disk is read when the field takes focus. A read that began before the save landed answers late, with the old text.
+		let disk = "old";
+		const text = { now: "" };
+		const expectedAtCommit: string[] = [];
+		const reads: (() => void)[] = [];
+		let land = (): void => undefined;
+		const state = new FieldState({
+			label: "Synopsis",
+			read: () => {
+				const then = disk;
+				return new Promise((done) => reads.push(() => done(then)));
+			},
+			commit: (expected, next) => {
+				expectedAtCommit.push(expected);
+				return new Promise((done) => (land = () => ((disk = next), done({ status: "written" }))));
+			},
+			recover: async () => ({ ok: true, path: "r.md" }),
+			notify: () => undefined,
+			getText: () => text.now,
+			setText: (t) => void (text.now = t),
+		});
+		state.showFromDisk("old", false);
+		text.now = "first";
+		state.edited();
+		const first = state.flush();
+		await Promise.resolve();
+		state.focused(); // back in the field before the first save has landed
+		land();
+		await first;
+		reads.forEach((answer) => answer()); // the late answer: "old"
+		await new Promise((r) => setTimeout(r, 0));
+		text.now = "first and second";
+		state.edited();
+		const second = state.flush();
+		await new Promise((r) => setTimeout(r, 0));
+		land();
+		await second;
+		expect(expectedAtCommit).toEqual(["old", "first"]);
+	});
+
+	it("words typed before the field is filled go after what the disk holds, and nothing is written until it is filled", async () => {
+		const commits: [string, string][] = [];
+		const log = { text: "" };
+		const state = new FieldState(
+			{
+				label: "Synopsis",
+				read: async () => "Already there.",
+				commit: async (expected, next) => (commits.push([expected, next]), { status: "written" }),
+				recover: async () => ({ ok: true, path: "r.md" }),
+				notify: () => undefined,
+				getText: () => log.text,
+				setText: (t) => void (log.text = t),
+			},
+			true,
+		);
+		state.focused();
+		log.text = "Typed early.";
+		state.edited();
+		const flushed = state.flush();
+		await new Promise((r) => setTimeout(r, 0));
+		expect(commits).toEqual([]);
+		state.showFromDisk("Already there.", true);
+		expect(log.text).toBe("Already there.\nTyped early.");
+		await flushed;
+		expect(commits).toEqual([["Already there.", "Already there.\nTyped early."]]);
+		expect(state.unsaved).toBeNull();
+	});
+
+	it("a field stored trimmed at both ends remembers it that way, so a leading blank line doesn't make the next save look like a clash", async () => {
+		const expectedAtCommit: string[] = [];
+		const log = { text: "" };
+		const state = new FieldState({
+			label: "Synopsis",
+			read: async () => "",
+			commit: async (expected) => (expectedAtCommit.push(expected), { status: "written" }),
+			recover: async () => ({ ok: true, path: "r.md" }),
+			stored: (t) => t.trim(),
+			notify: () => undefined,
+			getText: () => log.text,
+			setText: (t) => void (log.text = t),
+		});
+		log.text = "\nFirst.";
+		state.edited();
+		await state.flush();
+		log.text = "\nFirst. Second.";
+		state.edited();
+		await state.flush();
+		expect(expectedAtCommit).toEqual(["", "First."]);
+	});
+
 	it("a commit that hangs is rescued into a recovery file when the close cuts it off", async () => {
 		const { state, log, type } = make({ commit: () => new Promise(() => undefined) });
 		type("Words typed when the disk hung.");

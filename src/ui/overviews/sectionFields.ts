@@ -23,6 +23,7 @@ function sectionField(model: AppModel, bin: FieldBin, options: { storedIn: strin
 		},
 		commit: options.commit,
 		recover: options.recover,
+		stored: (text) => text.trim(), // as `writeSection` stores it and `readSection` reads it back
 		notify: (n) => model.notices.notify(n),
 		placeholder: options.what,
 		typing: () => model.typingOptions(),
