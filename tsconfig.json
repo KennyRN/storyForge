@@ -21,6 +21,7 @@
 	"include": [
 		"src/**/*.ts",
 		"shared/**/*.ts",
+		"documentforge/**/*.ts",
 		"test/**/*.ts",
 		"scripts/**/*.ts"
 	]

@@ -25,3 +25,7 @@ Before checking, the harness creates, in a fresh project directory, a symbolic l
 - anything else: a project-relative path, created as a directory (a link that stays inside the project).
 
 The path-only guard must still allow whatever the row allows; the containment check supplies the refusals.
+
+## documentForge's table
+
+`folder-guard.json` is a separate table with the same row fields, for an ordinary folder opened in documentForge. Its guards are `documentforge/src/folderGuard.ts` and `src-tauri/fs/src/folder_guard.rs`. It changes nothing in `guard.json`, and the same rule holds: rows may be added, never lost or altered.

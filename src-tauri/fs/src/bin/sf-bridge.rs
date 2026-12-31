@@ -3,15 +3,18 @@
 //!
 //! Protocol, one JSON object per line on stdin, one per line on stdout:
 //!   {"open": "<absolute folder>", "readOnly": false}                  -> {"ok": true}
+//!   {"openFolder": "<absolute folder>"}                               -> {"ok": true}, then documentForge's commands
 //!   {"id": 1, "cmd": "read_text", "args": {"path": "a.md"}}           -> {"id": 1, "ok": <value>} | {"id": 1, "err": {...}}
 use std::io::{BufRead, Write};
 use storyforge_fs::api::dispatch;
+use storyforge_fs::folder::{dispatch_folder, Folder};
 use storyforge_fs::ops::Project;
 
 fn main() {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     let mut project: Option<Project> = None;
+    let mut folder: Option<Folder> = None;
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
         if line.trim().is_empty() {
@@ -33,6 +36,20 @@ fn main() {
         } else if let Some(root) = msg.get("peekRoot").and_then(|v| v.as_str()) {
             let id = msg.get("id").cloned().unwrap_or(serde_json::Value::Null);
             match storyforge_fs::ops::peek_root(std::path::Path::new(root)) {
+                Ok(v) => serde_json::json!({ "id": id, "ok": v }),
+                Err(e) => serde_json::json!({ "id": id, "err": e }),
+            }
+        } else if let Some(root) = msg.get("openFolder").and_then(|v| v.as_str()) {
+            match Folder::open(std::path::Path::new(root)) {
+                Ok(f) => {
+                    folder = Some(f);
+                    serde_json::json!({ "ok": true })
+                }
+                Err(e) => serde_json::json!({ "err": e }),
+            }
+        } else if let Some(f) = folder.as_ref() {
+            let id = msg.get("id").cloned().unwrap_or(serde_json::Value::Null);
+            match dispatch_folder(f, msg.get("cmd").and_then(|v| v.as_str()).unwrap_or(""), msg.get("args").unwrap_or(&serde_json::Value::Null)) {
                 Ok(v) => serde_json::json!({ "id": id, "ok": v }),
                 Err(e) => serde_json::json!({ "id": id, "err": e }),
             }

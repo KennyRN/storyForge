@@ -20,6 +20,25 @@ const walk = (dir: string): string[] =>
 /** Every module a file names: static and type imports, re-exports, `import("…")`, and a style sheet's `@import` and `url()`. */
 const named = (text: string): string[] => [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|@import\s+(?:url\()?|\burl\()["']([^"']+)["']/g)].map((m) => m[1]);
 
+describe("documentForge stands apart from storyForge", () => {
+	it("imports only itself, the shared code and the packages the shared editor uses, never storyForge's `src/`", () => {
+		const REPO = path.join(ROOT, "..");
+		const bad: string[] = [];
+		for (const f of walk(path.join(REPO, "documentforge")).filter((p) => !p.includes(`${path.sep}__tests__${path.sep}`))) {
+			for (const spec of named(readFileSync(f, "utf8"))) {
+				const target = path.relative(REPO, path.resolve(path.dirname(f), spec)).split(path.sep)[0];
+				if (spec.startsWith(".") ? !["documentforge", "shared"].includes(target) : !PACKAGES.has(spec)) bad.push(`${path.relative(REPO, f)}: ${spec}`);
+			}
+		}
+		expect(bad).toEqual([]);
+	});
+
+	it("is never imported by storyForge", () => {
+		const SRC = path.join(ROOT, "../src");
+		expect(walk(SRC).filter((f) => /\.(ts|css)$/.test(f) && named(readFileSync(f, "utf8")).some((spec) => spec.includes("documentforge/"))).map((f) => path.relative(SRC, f))).toEqual([]);
+	});
+});
+
 describe("the shared code stands alone", () => {
 	const files = walk(ROOT);
 
