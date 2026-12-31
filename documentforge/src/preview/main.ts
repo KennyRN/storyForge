@@ -5,7 +5,7 @@ export interface PreviewApi {
 	/** Fires a window event as the shell would: "menu", "watch-batch", "close-requested". */
 	emit(event: string, payload?: unknown): void;
 	/** Every command the window sent, oldest first. */
-	calls: { cmd: string; args?: Record<string, unknown> }[];
+	calls: { cmd: string; args?: Record<string, unknown>; /** The shell has answered it. */ answered?: boolean }[];
 }
 
 async function post(url: string, body: unknown): Promise<unknown> {
@@ -17,8 +17,10 @@ const handlers = new Map<string, ((payload: unknown) => void)[]>();
 const api: PreviewApi = { emit: (event, payload) => handlers.get(event)?.forEach((h) => h(payload)), calls: [] };
 const host: Host = {
 	invoke: async (cmd, args) => {
-		api.calls.push({ cmd, args });
+		const call: PreviewApi["calls"][number] = { cmd, args };
+		api.calls.push(call);
 		const answer = (await post("/__host", { cmd, args })) as { ok?: unknown; err?: unknown };
+		setTimeout(() => (call.answered = true)); // once the window has acted on it
 		if (answer.err !== undefined) throw answer.err;
 		return answer.ok;
 	},

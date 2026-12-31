@@ -18,6 +18,8 @@ const outside = async (page: Page, action: string, body: { path: string }): Prom
 	await emit(page, "watch-batch", { paths: [body.path], rescan: false });
 };
 const called = (page: Page, cmd: string): Promise<number> => page.evaluate((c) => (window as unknown as { preview: PreviewApi }).preview.calls.filter((x) => x.cmd === c).length, cmd);
+/** As `called`, but only those the window has had its answer to. */
+const answered = (page: Page, cmd: string): Promise<number> => page.evaluate((c) => (window as unknown as { preview: PreviewApi }).preview.calls.filter((x) => x.cmd === c && x.answered).length, cmd);
 
 const row = (page: Page, name: string): Locator => page.getByRole("treeitem", { name, exact: true });
 const main = (page: Page): Locator => page.getByRole("region", { name: "Main editor" });
@@ -171,7 +173,7 @@ test("opening another folder saves into the old one first, and cancelling the pi
 	await page.keyboard.type("Before. ");
 	await act(page, "pick"); // cancelled
 	await page.getByRole("button", { name: "Open another folder" }).click();
-	await expect.poll(() => called(page, "pick_folder")).toBe(1);
+	await expect.poll(() => answered(page, "pick_folder")).toBe(1); // while a picker is open, another isn't
 	await expect(text(main(page))).toContainText("Before. ");
 	await act(page, "pick", { name: "Second", files: { "README.md": "# Second\n" } });
 	await emit(page, "menu", "open-folder");
