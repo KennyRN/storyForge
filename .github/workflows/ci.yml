@@ -80,6 +80,12 @@ jobs:
         env:
           SF_BROWSER: chromium
 
+      - name: Interface tests (documentForge)
+        if: ${{ !cancelled() }}
+        run: npm run df:test:ui
+        env:
+          SF_BROWSER: chromium
+
   # Pictures of the main pages in Chromium on Windows (real Windows fonts and scrollbars), for the author to look at before
   # a Windows build is shared. Only on the windows branch. Reported only.
   windows-shots:

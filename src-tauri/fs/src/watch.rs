@@ -37,6 +37,7 @@ pub fn is_watched(rel: &str) -> bool {
 }
 
 pub struct Batcher {
+    watched: fn(&str) -> bool,
     pending: BTreeSet<String>,
     rescan: bool,
     first: Option<Instant>,
@@ -51,7 +52,12 @@ impl Default for Batcher {
 
 impl Batcher {
     pub fn new() -> Batcher {
-        Batcher { pending: BTreeSet::new(), rescan: false, first: None, last: None }
+        Batcher::watching(is_watched)
+    }
+
+    /// The same batching with the app's own rule for which paths matter.
+    pub fn watching(watched: fn(&str) -> bool) -> Batcher {
+        Batcher { watched, pending: BTreeSet::new(), rescan: false, first: None, last: None }
     }
 
     fn touch(&mut self, now: Instant) {
@@ -61,7 +67,7 @@ impl Batcher {
 
     /// A changed path, relative to the project root. Unwatched paths are dropped.
     pub fn push(&mut self, rel: &str, now: Instant) {
-        if is_watched(rel) {
+        if (self.watched)(rel) {
             self.pending.insert(resolve_path(rel).unwrap_or_default());
             self.touch(now);
         }

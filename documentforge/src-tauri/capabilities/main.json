@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The main window may call this app's own commands and listen for the app's events. Nothing else: no file system, shell, network or dialog permission.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-pick-folder",
+    "allow-pick-recent",
+    "allow-use-folder",
+    "allow-list-documents",
+    "allow-read-document",
+    "allow-save-document",
+    "allow-create-recovery",
+    "allow-reveal-document",
+    "allow-view-get",
+    "allow-view-set",
+    "allow-quit-ready",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

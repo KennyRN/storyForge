@@ -99,8 +99,9 @@ describe("the window's permissions", () => {
 	it("the font comes from the app itself: font-src is 'self' only, and the faces are the two unmodified files (Brief 10)", () => {
 		const csp: string = json("tauri.conf.json").app.security.csp;
 		expect(/font-src ([^;]*)/.exec(csp)?.[1]).toBe("'self'");
-		const dir = fileURLToPath(new URL("../src/ui/theme/", import.meta.url));
-		const css = readFileSync(`${dir}fonts.css`, "utf8");
+		// Three families are shared with documentForge (shared/theme); the rest are storyForge's own.
+		const dirs = ["../shared/theme/", "../src/ui/theme/"].map((d) => fileURLToPath(new URL(d, import.meta.url)));
+		const css = dirs.map((d) => readFileSync(`${d}fonts.css`, "utf8")).join("\n");
 		// Every source is a relative file inside the app: no URL scheme, no network.
 		const urls = [...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1]);
 		expect(urls.sort()).toEqual([
@@ -113,23 +114,24 @@ describe("the window's permissions", () => {
 			"./fonts/sofia-sans/SofiaSansCondensed-Variable.ttf", "./fonts/sofia-sans/SofiaSansCondensed-VariableItalic.ttf",
 			"./fonts/sofia-sans/SofiaSansSemiCondensed-Variable.ttf", "./fonts/sofia-sans/SofiaSansSemiCondensed-VariableItalic.ttf",
 		].sort());
-		for (const u of urls) expect(existsSync(`${dir}${u}`), u).toBe(true);
+		for (const d of dirs) for (const m of readFileSync(`${d}fonts.css`, "utf8").matchAll(/url\(["']?([^"')]+)["']?\)/g)) expect(existsSync(`${d}${m[1]}`), m[1]).toBe(true);
 		// Both faces carry the whole weight axis (the files' own default is the thinnest), so bold is never synthesised.
 		expect(css.match(/font-weight: 200 900;/g)?.length).toBe(2); // SN Pro; the others declare their own ranges
 		expect(css.match(/font-weight: 100 900;/g)?.length).toBe(4); // Aleo and Fraunces (each upright and italic)
 		expect(css.match(/font-weight: 1 1000;/g)?.length).toBe(6); // the three Sofia Sans widths (each upright and italic), whole axis
 		expect(css).toMatch(/font-style: italic;/);
 		// The licence travels with the app and with the files.
-		expect(existsSync(`${dir}fonts/OFL.txt`)).toBe(true);
+		expect(existsSync(`${dirs[0]}fonts/OFL.txt`)).toBe(true);
 		expect(json("tauri.conf.json").bundle.resources).toEqual({
-			"../src/ui/theme/fonts/OFL.txt": "OFL.txt",
+			"../shared/theme/fonts/OFL.txt": "OFL.txt",
 			"../src/ui/theme/fonts/aleo/OFL.txt": "OFL-Aleo.txt",
-			"../src/ui/theme/fonts/atkinson/OFL.txt": "OFL-Atkinson-Hyperlegible-Next.txt",
+			"../shared/theme/fonts/atkinson/OFL.txt": "OFL-Atkinson-Hyperlegible-Next.txt",
 			"../src/ui/theme/fonts/courier-prime/OFL.txt": "OFL-Courier-Prime.txt",
 			"../src/ui/theme/fonts/fraunces/OFL.txt": "OFL-Fraunces.txt",
 			"../src/ui/theme/fonts/sofia-sans/OFL.txt": "OFL-Sofia-Sans.txt",
 		});
-		for (const d of ["aleo", "atkinson", "courier-prime", "fraunces", "sofia-sans"]) expect(existsSync(`${dir}fonts/${d}/OFL.txt`), d).toBe(true);
+		for (const d of ["atkinson", "sono"]) expect(existsSync(`${dirs[0]}fonts/${d}/OFL.txt`), d).toBe(true);
+		for (const d of ["aleo", "courier-prime", "fraunces", "sofia-sans"]) expect(existsSync(`${dirs[1]}fonts/${d}/OFL.txt`), d).toBe(true);
 	});
 
 	it("the first frame is dark before any script runs", () => {

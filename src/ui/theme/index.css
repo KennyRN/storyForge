@@ -1,9 +1,10 @@
+@import "../../../shared/theme/fonts.css";
 @import "./fonts.css";
 @import "./typeStyles.css";
-@import "./everforest-soft-dark.css";
+@import "../../../shared/theme/everforest-soft-dark.css";
 @import "./purposes.css";
 @import "./base.css";
-@import "../kit/kit.css";
+@import "../../../shared/kit/kit.css";
 @import "../../../shared/editor/editor.css";
 @import "../faces/faces.css";
 @import "../overviews/overviews.css";

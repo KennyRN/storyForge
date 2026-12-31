@@ -36,9 +36,9 @@
     "category": "Productivity",
     "copyright": "Copyright (c) 2026 volcanicMole",
     "resources": {
-      "../src/ui/theme/fonts/OFL.txt": "OFL.txt",
+      "../shared/theme/fonts/OFL.txt": "OFL.txt",
       "../src/ui/theme/fonts/aleo/OFL.txt": "OFL-Aleo.txt",
-      "../src/ui/theme/fonts/atkinson/OFL.txt": "OFL-Atkinson-Hyperlegible-Next.txt",
+      "../shared/theme/fonts/atkinson/OFL.txt": "OFL-Atkinson-Hyperlegible-Next.txt",
       "../src/ui/theme/fonts/courier-prime/OFL.txt": "OFL-Courier-Prime.txt",
       "../src/ui/theme/fonts/fraunces/OFL.txt": "OFL-Fraunces.txt",
       "../src/ui/theme/fonts/sofia-sans/OFL.txt": "OFL-Sofia-Sans.txt"

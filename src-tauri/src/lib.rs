@@ -7,7 +7,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{json, Value};
 use storyforge_fs::api::dispatch;
-use quit_state::{Finish, QuitState};
+use storyforge_fs::quit_state::{Finish, QuitState};
 use storyforge_fs::error::{FsError, FsResult};
 use storyforge_fs::machine::MachineStore;
 use storyforge_fs::ops::Project;
@@ -16,9 +16,6 @@ use std::collections::HashMap;
 use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager, State, Theme};
 
-mod quit_state;
-
-
 /// What the app holds about the open project. The folder is chosen by the native picker (or the recent
 /// list) in Rust and stays here: the window can be told the path to display, but can never send a path
 /// back to be treated as the project folder.
@@ -26,7 +23,7 @@ pub struct AppState {
     project: Mutex<Option<Arc<Project>>>,
     machine: MachineStore,
     watcher: Mutex<Option<Watching>>,
-    /// The quit bookkeeping: one close at a time, one exit, one reply to macOS (quit_state.rs).
+    /// The quit bookkeeping: one close at a time, one exit, one reply to macOS (`storyforge_fs::quit_state`).
     quit: QuitState,
     /// When the close last made progress (it began, or the window said a stage or a rewritten file finished). The watchdog counts from here.
     last_progress: Mutex<Instant>,

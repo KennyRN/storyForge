@@ -1,0 +1,71 @@
+import { readdirSync, readFileSync } from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import type { FolderEntry } from "../src/folderBackend";
+import { defaultWidths, fitWidths, LIMITS } from "../src/ui/layout";
+import { foldersAbove, treeRows } from "../src/ui/treeRows";
+import { parseViewState } from "../src/ui/viewState";
+
+const file = (p: string): FolderEntry => ({ path: p, kind: "file", size: 1, mtimeMs: 0 });
+const folder = (p: string): FolderEntry => ({ path: p, kind: "folder", size: 0, mtimeMs: 0 });
+
+describe("the file tree's rows", () => {
+	const entries = [file("b.md"), folder("Src"), folder("Src/empty"), folder("docs"), file("docs/10 last.md"), file("docs/2 first.md"), folder("docs/deep"), folder("docs/deep/er"), file("docs/deep/er/x.markdown"), file("A.md")];
+	const shown = (...open: string[]): string[] => treeRows(entries, new Set(open)).map((r) => "  ".repeat(r.depth) + r.name);
+
+	it("puts folders first, in name order, and leaves out folders that hold no document", () => {
+		expect(shown()).toEqual(["docs", "A.md", "b.md"]);
+	});
+	it("shows what is in an open folder, counting numbers as numbers", () => {
+		expect(shown("docs")).toEqual(["docs", "  deep", "  2 first.md", "  10 last.md", "A.md", "b.md"]);
+		expect(shown("docs", "docs/deep", "docs/deep/er")).toContain("      x.markdown");
+	});
+	it("shows nothing of an open folder inside a closed one", () => {
+		expect(shown("docs/deep")).toEqual(["docs", "A.md", "b.md"]);
+	});
+	it("names the folders above a document, outermost first", () => {
+		expect(foldersAbove("a/b/c.md")).toEqual(["a", "a/b"]);
+		expect(foldersAbove("c.md")).toEqual([]);
+	});
+});
+
+describe("the panels' widths", () => {
+	it("always leave the main editor its minimum, down to the smallest window", () => {
+		const conf = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
+		for (const win of [conf.app.windows[0].minWidth, 900, 1280, 2560]) {
+			for (const set of [defaultWidths(win), { tree: 9999, secondary: 9999 }, { tree: 0, secondary: 0 }]) {
+				const w = fitWidths(set, win);
+				expect(win - 2 - w.tree - w.secondary, `${win} ${JSON.stringify(set)}`).toBeGreaterThanOrEqual(LIMITS.mainMin);
+				expect(w.tree).toBeGreaterThanOrEqual(LIMITS.tree.min);
+				expect(w.secondary).toBeGreaterThanOrEqual(LIMITS.secondary.min);
+			}
+		}
+	});
+});
+
+describe("the stored arrangement", () => {
+	it("reads back what was stored, and ignores anything else", () => {
+		const view = { widths: { tree: 200, secondary: 400 }, main: "a.md", secondary: "b.md", expanded: ["docs"] };
+		expect(parseViewState(JSON.stringify(view))).toEqual(view);
+		for (const bad of [null, "", "{", "null", "[]", '{"widths":{"tree":"x"},"main":3,"expanded":"docs"}']) expect(parseViewState(bad)).toEqual({});
+	});
+});
+
+describe("documentForge's theme", () => {
+	const root = fileURLToPath(new URL("../../", import.meta.url));
+	const read = (p: string): string => readFileSync(path.join(root, p), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+	const theme = read("documentforge/src/ui/theme/theme.css");
+	const palette = read("shared/theme/everforest-soft-dark.css");
+
+	it("defines every property the shared editor, the shared kit and the window are drawn with", () => {
+		const drawn = ["shared/editor/editor.css", "shared/kit/kit.css", "documentforge/src/ui/app.css"].map(read).join("\n");
+		const missing = [...new Set([...`${drawn}\n${theme}`.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))].filter((v) => v !== "--depth" && !`${theme}\n${palette}`.includes(`${v}:`));
+		expect(missing).toEqual([]);
+	});
+	it("is the only place in documentForge that names a colour", () => {
+		const ui = path.join(root, "documentforge/src/ui");
+		const bad = readdirSync(ui).filter((f) => /\.(ts|css)$/.test(f) && /--ef-|\brgba?\(|#[0-9a-fA-F]{6}\b/.test(readFileSync(path.join(ui, f), "utf8")));
+		expect(bad).toEqual([]);
+	});
+});

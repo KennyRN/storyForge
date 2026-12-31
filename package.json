@@ -21,6 +21,12 @@
 		"test:settings-sync": "node scripts/settings-sync-smoke.mjs",
 		"test:widths": "node scripts/widths-smoke.mjs",
 		"test:fonts": "node scripts/fonts-smoke.mjs",
+		"df:vite": "vite --config documentforge/vite.config.ts",
+		"df:vite:build": "vite build --config documentforge/vite.config.ts",
+		"df:dev": "cd documentforge && tauri dev",
+		"df:build": "cd documentforge && tauri build --target universal-apple-darwin",
+		"df:preview": "vite --config documentforge/vite.preview.config.ts",
+		"df:test:ui": "playwright test --config documentforge/playwright.config.ts",
 		"fixture:leftovers": "tsx scripts/fixture-leftovers.ts"
 	},
 	"license": "MIT",

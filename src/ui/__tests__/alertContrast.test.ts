@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  * NOTE (4.45) and TIP (4.47) are under 4.5 and are Kenny's accepted exception (decision 122, ruling of 7 November 2026), like the notices'.
  * IMPORTANT's tint is Everforest's purple mixed 20% into bg0 (Everforest has no purple tint).
  */
-const palette = readFileSync("src/ui/theme/everforest-soft-dark.css", "utf8");
+const palette = readFileSync("shared/theme/everforest-soft-dark.css", "utf8");
 const hex = (name: string): string => new RegExp(`--ef-${name}:\\s*(#[0-9a-f]{6})`, "i").exec(palette)![1];
 const lum = (h: string): number => {
 	const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
