@@ -10,8 +10,8 @@
 	gap: 12px;
 	padding: 0 var(--gap) 0 var(--half-gap);
 }
-.sf-chapter-rows .sf-meta-value { padding-top: 0; padding-bottom: 0; } /* the rows stay as tall as they were, so the pair still clears the panel's top line */
-.sf-chapter-rows { flex: none; display: flex; flex-direction: column; gap: 2px; font-family: var(--ts-body-family); font-weight: var(--ts-body-weight); font-size: var(--ts-body-size); font-variation-settings: var(--ts-body-var); }
+.sf-chapter-rows .sf-meta-value { padding-top: 0; padding-bottom: 0; } /* no padding, and 1px between the two, so the pair clears the panel's top line: it hangs from the tab icons' foot, which the 28px icons raised */
+.sf-chapter-rows { flex: none; display: flex; flex-direction: column; gap: 1px; font-family: var(--ts-body-family); font-weight: var(--ts-body-weight); font-size: var(--ts-body-size); font-variation-settings: var(--ts-body-var); }
 .sf-ctx-card { background: var(--purpose-editor-bg); border-radius: 10px; overflow: hidden; box-sizing: border-box; }
 .sf-ctx-plot { flex: none; max-height: 35%; overflow: auto; padding: 8px 0; }
 .sf-ctx-plot .sf-note-field { margin-left: 0; border: 0; } /* the field's own -6px margin and 1px border put the text 7px in; the card's inset is the one shared value */

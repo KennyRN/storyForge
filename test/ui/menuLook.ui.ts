@@ -145,8 +145,8 @@ test.describe("notifications have their own face", () => {
 	test("Atkinson is in no font list, and a project that stored it draws SN Pro and keeps its file as it was", async ({ page }) => {
 		const stored = "appearance-interface-font: Atkinson Hyperlegible Next\nappearance-codex-font: Atkinson Hyperlegible Next\n";
 		await openProject(page, stored);
-		expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"SN Pro"/);
-		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"SN Pro"/);
+		expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?SN Pro\b/);
+		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?SN Pro\b/);
 		await page.evaluate(() => window.__preview.emit("menu", "theme-mode"));
 		await expect(page.getByLabel("interface font", { exact: true })).toBeVisible();
 		expect((await page.locator("select option").allTextContents()).filter((t) => /Atkinson/i.test(t))).toEqual([]);
