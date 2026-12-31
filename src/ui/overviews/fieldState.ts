@@ -14,6 +14,8 @@ export interface FieldHooks {
 	notify: (notice: NoticeInput) => void;
 	getText: () => string;
 	setText: (text: string) => void;
+	/** The text as the file will hold it, when that isn't "the end trimmed" (a section of a note's body is trimmed at both ends). */
+	stored?: (text: string) => string;
 	/** Called after a successful write, with the value as stored. */
 	written?: (stored: string) => void;
 }
@@ -33,13 +35,28 @@ export class FieldState {
 	/** The text that has not been written yet, or is being written. Null when everything is on disk or in a recovery file. */
 	unsaved: string | null = null;
 	private pending: Promise<void> = Promise.resolve();
+	/** Goes up whenever `seen` is set from a save or a redraw, so a slower read that began earlier can't put an older value back. */
+	private seenTurn = 0;
 
-	constructor(private readonly hooks: FieldHooks) {}
+	/** Called when the first value from disk arrives; null once it has. Until then the field is empty only because it hasn't been filled. */
+	private filled: (() => void) | null = null;
+
+	/** `awaitsFill`: the field starts empty and is filled by the first `showFromDisk`, so nothing is written before that. */
+	constructor(private readonly hooks: FieldHooks, awaitsFill = false) {
+		if (awaitsFill) this.pending = new Promise((done) => (this.filled = done));
+	}
 
 	focused(): void {
+		if (this.filled) return; // the first fill says what the disk holds
+		const turn = this.seenTurn;
 		void this.hooks.read().then((v) => {
-			if (!this.dirty) this.seen = v;
+			if (!this.dirty && turn === this.seenTurn) this.seen = v;
 		});
+	}
+
+	private nowSeen(value: string): void {
+		this.seen = value;
+		this.seenTurn++;
 	}
 
 	edited(): void {
@@ -49,8 +66,18 @@ export class FieldState {
 
 	/** Shows a value from disk unless the author is in the middle of typing. Returns whether it was shown. */
 	showFromDisk(value: string, focused: boolean): boolean {
+		if (this.filled) {
+			// Words typed before the field was filled go after what was already there, never in place of it.
+			const typed = this.dirty ? this.hooks.getText() : "";
+			this.nowSeen(value);
+			this.hooks.setText(value + (value && typed && !/^\s/.test(typed) ? "\n" : "") + typed);
+			if (this.dirty) this.unsaved = this.hooks.getText();
+			this.filled();
+			this.filled = null;
+			return true;
+		}
 		if (focused || this.dirty) return false;
-		this.seen = value;
+		this.nowSeen(value);
 		this.hooks.setText(value);
 		return true;
 	}
@@ -70,7 +97,7 @@ export class FieldState {
 			}
 			if (result.status === "written" || result.status === "unchanged") {
 				if (result.status === "written") {
-					this.seen = stored(next);
+					this.nowSeen((this.hooks.stored ?? stored)(next));
 					this.hooks.written?.(this.seen);
 				}
 				this.unsaved = this.dirty ? this.hooks.getText() : null;
@@ -78,7 +105,7 @@ export class FieldState {
 				const where = result.recovery.ok ? `Your text is saved in ${result.recovery.path}.` : "Your text could not be saved to a recovery file; it is still in the field.";
 				if (result.status === "conflict") {
 					this.hooks.setText(result.current);
-					this.seen = result.current;
+					this.nowSeen(result.current);
 				}
 				this.hooks.notify({
 					kind: "error",

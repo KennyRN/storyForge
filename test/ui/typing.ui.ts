@@ -646,7 +646,20 @@ for (const kind of KINDS) {
 			await page.keyboard.press("Escape");
 			await page.keyboard.press("Tab");
 			await expect(field).not.toBeFocused();
-			expect(await typedPart(field)).toContain("~th");
+			await expect.poll(() => typedPart(field)).toContain("~th"); // leaving saves and redraws: the new field fills from disk a moment later
+		});
+
+		test("leaving the field and coming straight back to type more saves both, with no false clash", async ({ page }) => {
+			await projectWith(page);
+			const field = await kind.open(page);
+			await intoField(field, page);
+			await page.keyboard.type("first words");
+			await page.keyboard.press("Tab");
+			await intoField(field, page);
+			await page.keyboard.type("second words");
+			await page.keyboard.press("Tab");
+			await expect.poll(() => page.evaluate((p) => window.__preview.read(p), kind.file)).toMatch(/first words[\s\S]*second words/);
+			await expect(page.getByRole("alert").filter({ hasText: "changed on disk" })).toHaveCount(0);
 		});
 
 		test("Escape dismisses the popup only: the field keeps its focus and its text, and the overview stays", async ({ page }) => {
