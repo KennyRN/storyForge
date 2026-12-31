@@ -6,7 +6,7 @@ import { copyThemeText } from "../../src/ui/themeMode/typeRows";
 import { REGIONS } from "../../src/ui/themeMode/regions";
 import { DEFAULT_PROJECT_SETTINGS } from "../../src/app/settings";
 import { DEFAULT_COLOURS } from "../../src/ui/theme/themeModeDefaults";
-import { openPreview, shot } from "./helpers";
+import { DOC_END, openPreview, shot } from "./helpers";
 
 // Brief 27 (decision 205): the theme mode's library side, the history in the centre, and what an older theme or project looks like after the update.
 
@@ -17,6 +17,7 @@ const controls = (page: Page) => page.getByRole("region", { name: "Theme mode co
 const specimen = (page: Page) => layer(page).locator(".sf-slot--centre .sf-editor-pane > .sf-editor .cm-content");
 const forgeTab = (page: Page, name: string) => layer(page).locator(".sf-rail").getByRole("tab", { name, exact: true });
 const section = (page: Page, name: string) => controls(page).getByRole("tab", { name, exact: true }).click();
+const toggle = (page: Page, name: string) => layer(page).getByRole("radio", { name, exact: true });
 const flip = (page: Page) => menu(page, "flip-face");
 const row = (page: Page, id: string) => controls(page).locator(`.sf-tm-colour[data-region="${id}"]`);
 const rgb = (h: string) => `rgb(${[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
@@ -197,20 +198,28 @@ test.describe("the theme mode's library side", () => {
 		expect(await look(page)).toEqual(drawn);
 	});
 
-	test("opening the notices tab on the library side flips to storytelling, where its sample page is; leaving the tab doesn't flip back", async ({ page }) => {
+	test("the notices tab is the storytelling section's alone: another section has no such tab, and leaving with it open puts the chapter back and shows the colours", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
-		await flip(page);
+		const notices = controls(page).getByRole("tab", { name: "notices", exact: true });
 		await section(page, "notices");
-		await expect(layer(page).locator(".sf-left")).toHaveAttribute("data-face", "storytelling");
 		await expect(specimen(page)).toContainText("A sample page");
-		await flip(page); // by hand, with the tab still open: the samples go, and come back with the chapter
-		await expect(page.getByText("Sample notice:")).toHaveCount(0);
-		await flip(page);
-		await expect(specimen(page)).toContainText("A sample page");
-		await section(page, "colours");
-		await expect(specimen(page)).toContainText("A month after the fight");
-		await expect(layer(page).locator(".sf-left")).toHaveAttribute("data-face", "storytelling");
+		for (const name of ["Editing", "storyForge"]) {
+			await toggle(page, name).click();
+			await expect(notices).toBeHidden();
+			await expect(controls(page).getByRole("tab", { name: "colours", exact: true })).toHaveAttribute("aria-selected", "true");
+			await expect(page.getByText("Sample notice:")).toHaveCount(0);
+			await toggle(page, "Storytelling").click();
+			await expect(notices).toBeVisible();
+			await expect(specimen(page)).toContainText("A month after the fight");
+			await section(page, "notices");
+			await expect(specimen(page)).toContainText("A sample page");
+		}
+		// The arrow keys pass over the missing tab.
+		await toggle(page, "Editing").click();
+		await controls(page).getByRole("tab", { name: "colours", exact: true }).focus();
+		await page.keyboard.press("ArrowRight");
+		await expect(controls(page).getByRole("tab", { name: "panel widths", exact: true })).toBeFocused();
 	});
 
 	test("above the controls: the chosen chapter's card on the novel tab, the chosen novel's on series, nothing on codex and archive; 40 / 60", async ({ page }) => {
@@ -270,6 +279,124 @@ test.describe("the theme mode's library side", () => {
 		await expect(plot).not.toContainText("ZZ");
 		await flip(page);
 		await expect(specimen(page)).toContainText("QQ");
+	});
+});
+
+test.describe("the section toggles", () => {
+	test("three toggles on a card of their own at the top of the right panel; each shows its side and lists only that side's options", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		const group = layer(page).getByRole("radiogroup", { name: "Section" });
+		await expect(group.getByRole("radio")).toHaveText(["Storytelling", "Editing", "storyForge"]);
+		await expect(toggle(page, "Storytelling")).toBeChecked();
+		await section(page, "colours");
+		await shot(page, "theme-mode-section-storytelling");
+		const tops = async () => layer(page).locator(".sf-tm-stack > :visible").evaluateAll((els) => els.map((e) => e.className));
+		const tools = layer(page).getByRole("region", { name: "Editing tools (a sample)" });
+		await expect(tools).toBeHidden();
+		await expect(row(page, "edt-mark")).toHaveCount(0);
+
+		await toggle(page, "Editing").click();
+		await expect(toggle(page, "Editing")).toBeChecked();
+		await expect(toggle(page, "Storytelling")).not.toBeChecked();
+		expect((await tops())[0]).toContain("sf-tm-sections");
+		await expect(tools).toBeVisible();
+		await expect(row(page, "edt-mark")).toHaveCount(1);
+		await expect(row(page, "dat-bar-chp")).toHaveCount(1);
+		await expect(row(page, "prg-fill")).toHaveCount(0);
+		await shot(page, "theme-mode-section-editing");
+
+		await toggle(page, "storyForge").click();
+		await expect(layer(page).locator(".sf-left")).toHaveAttribute("data-face", "storyforge");
+		expect((await tops())[0]).toContain("sf-tm-sections");
+		await expect(tools).toBeHidden();
+		await expect(row(page, "edt-mark")).toHaveCount(0);
+		await expect(row(page, "dat-bar-chp")).toHaveCount(0);
+		await expect(row(page, "prg-fill")).toHaveCount(1);
+		await shot(page, "theme-mode-section-storyforge");
+	});
+
+	test("the chosen one is the blue of a chosen row, and all three fit on one line in the narrowest panel", async ({ page }) => {
+		await page.setViewportSize({ width: 1100, height: 700 });
+		await openProject(page);
+		await enter(page);
+		const look = (name: string) => toggle(page, name).evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color]; });
+		expect(await look("Storytelling")).toEqual([rgb("29496f"), rgb("dac597")]);
+		expect((await look("Editing"))[0]).toBe("rgba(0, 0, 0, 0)");
+		await toggle(page, "Editing").hover();
+		await expect.poll(async () => (await look("Editing"))[1]).toBe(rgb("d8bb78"));
+		const card = layer(page).locator(".sf-tm-sections");
+		await layer(page).locator(".sf-tm-lore").evaluate((e) => (e.style.width = "288px"));
+		expect(await card.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+		const boxes = await card.getByRole("radio").evaluateAll((els) => els.map((e) => [e.getBoundingClientRect().top, e.scrollWidth <= e.clientWidth]));
+		expect(boxes).toEqual(boxes.map(() => [boxes[0][0], true]));
+		await shot(page, "theme-mode-section-narrow");
+	});
+
+	test("the arrow keys choose; the flip icon and View ▸ Flip Side keep the toggles in step", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await toggle(page, "Storytelling").focus();
+		await page.keyboard.press("ArrowRight");
+		await expect(toggle(page, "Editing")).toBeFocused();
+		await expect(toggle(page, "Editing")).toBeChecked();
+		await flip(page);
+		await expect(toggle(page, "storyForge")).toBeChecked();
+		await flip(page);
+		await expect(toggle(page, "Storytelling")).toBeChecked();
+		await layer(page).getByRole("button", { name: "Show the storyForge side" }).click();
+		await expect(toggle(page, "storyForge")).toBeChecked();
+	});
+
+	test("the editing section's tools read the sample chapter as it is typed, underline what they find in their own colour, and give way to a Codex entry", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await toggle(page, "Editing").click();
+		await section(page, "colours");
+		const marks = specimen(page).locator(".sf-edit-mark");
+		await expect(marks.first()).toBeVisible();
+		const line = () => marks.first().evaluate((e) => getComputedStyle(e).textDecorationColor);
+		expect(await line()).toBe(rgb("dac597"));
+		await pick(page, "underline beneath finds", "flash-d01");
+		await expect.poll(line).toBe(rgb("d09dcf"));
+		const tools = layer(page).getByRole("region", { name: "Editing tools (a sample)" });
+		const doubled = tools.getByRole("button", { name: /^Doubled words/ });
+		const count = async () => Number(await doubled.locator(".sf-editing-count").innerText());
+		const was = await count();
+		await specimen(page).locator(".cm-line").last().click();
+		await page.keyboard.press(DOC_END);
+		await page.keyboard.type(" zebra zebra");
+		await expect.poll(count).toBe(was + 1);
+		await doubled.click();
+		await expect(marks).toHaveCount(was + 1);
+		await layer(page).getByRole("tree", { name: "Codex" }).getByRole("treeitem", { name: "Hereward", exact: true }).click();
+		await expect(tools).toBeHidden();
+		await expect(marks).toHaveCount(was + 1);
+		await toggle(page, "Storytelling").click();
+		await expect(marks).toHaveCount(0);
+		await expect(specimen(page)).toContainText("zebra zebra");
+	});
+
+	test("the editing underline is saved with the theme and drawn in the app", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await toggle(page, "Editing").click();
+		await section(page, "colours");
+		await pick(page, "underline beneath finds", "flash-d01");
+		await controls(page).getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByRole("status").filter({ hasText: "Saved the theme" })).toBeVisible();
+		await leave(page);
+		expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--purpose-edit-mark").trim())).toBe("#d09dcf");
+	});
+
+	test("choosing a section with the palette maker open closes it, asking first about unsaved rows", async ({ page }) => {
+		await openProject(page);
+		await enter(page);
+		await layer(page).getByRole("button", { name: "Palette maker" }).click();
+		await expect(controls(page)).toHaveCount(0);
+		await toggle(page, "storyForge").click();
+		await expect(controls(page)).toBeVisible();
+		await expect(toggle(page, "storyForge")).toBeChecked();
 	});
 });
 

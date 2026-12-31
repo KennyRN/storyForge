@@ -55,8 +55,13 @@ describe("the regions", () => {
 			expect(library, id).not.toContain(id);
 		}
 		for (const id of ["dat-bar-chp", "dat-bar-chp-ovr", "txt-stats"]) expect([story.includes(id), library.includes(id)], id).toEqual([true, false]);
+		// Editing shares storytelling's panels and chapter, so it lists the same rows and its own tools' colour, which is listed nowhere else.
+		const editing = list({ side: "editing", tab: "novel", history: false });
+		expect(editing.filter((id) => !story.includes(id))).toEqual(["edt-mark"]);
+		expect(story.filter((id) => !editing.includes(id))).toEqual([]);
+		expect(library).not.toContain("edt-mark");
 		// Every region is listed somewhere.
-		expect(new Set([...history, ...library]).size).toBe(REGIONS.length);
+		expect(new Set([...history, ...editing, ...library]).size).toBe(REGIONS.length);
 	});
 	it("on the library side a row says which tab draws it when the open one doesn't", () => {
 		const row = REGIONS.find((x) => x.id === "txt-placed")!;

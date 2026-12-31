@@ -11,7 +11,7 @@ import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
 import { REGIONS, REGION_LABELS, REGION_SECTIONS, NOTICE_SECTIONS, SECTION_LABELS, contrastFlag, contrastRatio, listedOn, shownElsewhere, type Region, type RegionSection, type SpecimenView } from "./regions";
 import type { SandboxState } from "./sandboxState";
 import { actionIcon } from "../kit/actionIcons";
-import { TYPE_ROWS, resolveRow, type TypeRow } from "./typeRows";
+import { TYPE_ROWS, resolveRow, rowListedOn, type TypeRow } from "./typeRows";
 
 /** The sample notices' kinds, each raised through the real notice component on request (decision 186). */
 export const SAMPLE_NOTICE_KINDS = ["error", "warning", "information", "success"] as const;
@@ -30,7 +30,7 @@ export interface ControlsActions {
 	pickColour(regionId: string, anchor: HTMLElement): void;
 	/** The sandbox changed: repaint the page. */
 	changed(what: "type" | "colour"): void;
-	/** The tab shown changed (the notices tab shows its samples while it is open). */
+	/** The tab shown changed (the notices tab shows its samples while it is open; only the storytelling section has it). */
 	tab(id: TabId): void;
 	/** The panel widths tab's content: Settings' own widths controls over the sandbox's widths. */
 	widths(): HTMLElement;
@@ -220,7 +220,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		colourRows.set(region.id, { element, where, input, swatch, ratio, link, region });
 	};
 	REGIONS.forEach(colourRow);
-	/** A tab's groups, holding only the rows the side in view draws (a group with none is left out). The notices and alerts are the storytelling side's sample page, listed on both. */
+	/** A tab's groups, holding only the rows the section in view draws (a group with none is left out). */
 	const blocksFor = (sections: readonly RegionSection[]): HTMLElement[] =>
 		sections.flatMap((section) => {
 			const rows = [...colourRows.values()].filter(({ region }) => region.section === section && listedOn(region, view));
@@ -238,12 +238,14 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 	refreshWhere();
 
 	// ---- the four tabs (decisions 191 and 194): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do, as icons alone.
-	const TABS: Array<{ id: TabId; icon: () => Element; rows: () => HTMLElement[] }> = [
-		{ id: "text styles", icon: () => navIcon("keyboard", "28px"), rows: () => [el("div", { class: "sf-tm-groupname", text: "default fonts" }), ...fonts, el("div", { class: "sf-tm-groupname", text: "font choices" }), ...styles.filter(({ row }) => !row.on || row.on === view.side).map((s) => s.element)] },
+	// The notices tab is the storytelling section's alone (Kenny, 23 December 2026): its sample page is in the chapter.
+	const TABS: Array<{ id: TabId; icon: () => Element; rows: () => HTMLElement[]; only?: SpecimenView["side"] }> = [
+		{ id: "text styles", icon: () => navIcon("keyboard", "28px"), rows: () => [el("div", { class: "sf-tm-groupname", text: "default fonts" }), ...fonts, el("div", { class: "sf-tm-groupname", text: "font choices" }), ...styles.filter(({ row }) => rowListedOn(row, view.side)).map((s) => s.element)] },
 		{ id: "colours", icon: () => navIcon("dashboard", "28px"), rows: () => blocksFor(REGION_SECTIONS) },
-		{ id: "notices", icon: () => noticeIcon("warning", 28), rows: () => blocksFor(NOTICE_SECTIONS) },
+		{ id: "notices", icon: () => noticeIcon("warning", 28), rows: () => blocksFor(NOTICE_SECTIONS), only: "storytelling" },
 		{ id: "panel widths", icon: () => navIcon("settings", "28px"), rows: () => [actions.widths()] },
 	];
+	const offered = (i: number): boolean => !TABS[i].only || TABS[i].only === view.side;
 	let tab = 0;
 	const tabRow = el("div", { class: "sf-tm-tabs", attrs: { role: "tablist", "aria-label": "Theme mode sections" } });
 	const panel = el("div", { class: "sf-tm-body sf-scroll", attrs: { id: "sf-tm-panel", role: "tabpanel" } });
@@ -258,7 +260,10 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 					const next = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
 					if (!next) return;
 					e.preventDefault();
-					show((i + next + TABS.length) % TABS.length);
+					let to = i;
+					do to = (to + next + TABS.length) % TABS.length;
+					while (!offered(to));
+					show(to);
 					tabButtons[tab].focus();
 				},
 			},
@@ -300,11 +305,13 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		refreshWidths: () => {
 			if (TABS[tab].id === "panel widths") panel.replaceChildren(actions.widths());
 		},
-		/** The side, the library's tab or the history changed: the rows follow, on the same tab of the card and at the same place in it. */
+		/** The section, the library's tab or the history changed: the rows follow, on the same tab of the card and at the same place in it. A tab the new section doesn't have gives way to the colours. */
 		setView: (next) => {
 			if (next.side === view.side && next.tab === view.tab && next.history === view.history) return;
 			view = next;
 			refreshWhere();
+			tabButtons.forEach((b, i) => (b.hidden = !offered(i)));
+			if (!offered(tab)) return show(TABS.findIndex((t) => t.id === "colours"));
 			const top = panel.scrollTop;
 			panel.replaceChildren(...TABS[tab].rows());
 			panel.scrollTop = top;

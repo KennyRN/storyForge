@@ -1,7 +1,10 @@
 import type { AppController, CoverTarget, Running } from "../../app/appLife";
 import type { LoadedSettings, ProjectSettings } from "../../app/settings";
-import { bookBackstagePath, seriesBackstagePath } from "../../core/paths";
+import { bookBackstagePath, libraryChapterPath, seriesBackstagePath } from "../../core/paths";
+import type { EditorView } from "@codemirror/view";
+import type { TextUpdate } from "../editor/editor";
 import type { EditorHost } from "../editor/editorHost";
+import { goTo, showMarks, type MarkRange } from "../editor/editMarks";
 import { AppModel, type Face, type Nav } from "../model";
 import { SIDES } from "../sides";
 import type { SampleProject } from "./sampleProject";
@@ -19,6 +22,9 @@ type Place = Pick<Nav, "book" | "chapter">;
 export class SandboxModel extends AppModel {
 	/** The sample Codex entry open in the context panel, or null. */
 	notePath: string | null = null;
+	/** The specimen's own editor: what the editing side's tools read and mark. */
+	specimen: EditorView | null = null;
+	private readonly specimenWatchers = new Set<TextUpdate>();
 	/** The entry open in the centre on the library side's Codex and Archive tabs. */
 	private readonly librarySlots: Record<LibrarySlot, string | null> = { codex: null, archive: null };
 	/** What was chosen on the library side, kept while the storytelling side shows the specimen's own chapter. */
@@ -58,7 +64,8 @@ export class SandboxModel extends AppModel {
 		this.nav.statsCount = "day";
 		this.libraryPlace = { book: sample.book, chapter: sample.chapter };
 		const self = this;
-		// Only what the two sides' components ask of the editors: which entry is open where, and a chapter's text to read.
+		// Only what the sides' components ask of the editors: which entry is open where, a chapter's text to read, and the specimen for the editing tools.
+		const inSpecimen = (path: string): EditorView | null => (SIDES[self.nav.face].tools && path === self.currentChapterPath() ? self.specimen : null);
 		const isLibrary = (slot: string): slot is LibrarySlot => slot === "codex" || slot === "archive";
 		this.editors = {
 			pathIn: (slot: string) => (slot === "lore" ? self.notePath : isLibrary(slot) ? self.librarySlots[slot] : null),
@@ -75,13 +82,30 @@ export class SandboxModel extends AppModel {
 			undo: () => false,
 			redo: () => false,
 			placeCaret: () => undefined,
-			watchText: (path: string, watcher: { reset(text: string | null): void }) => {
+			watchText: (path: string, watcher: { update: TextUpdate; reset(text: string | null): void }) => {
+				if (inSpecimen(path)) {
+					self.specimenWatchers.add(watcher.update);
+					watcher.reset(self.specimen!.state.doc.toString());
+					return () => void self.specimenWatchers.delete(watcher.update);
+				}
 				let wanted = true;
 				void sample.project.readText(path).then((text) => wanted && watcher.reset(text));
 				return () => void (wanted = false);
 			},
-			liveText: () => null,
+			liveText: (path: string) => inSpecimen(path)?.state.doc.toString() ?? null,
+			// The marks come off as the side is left, so these ask only which chapter it is.
+			markText: (path: string, ranges: readonly MarkRange[]) => self.specimen && path === self.specimenPath && showMarks(self.specimen, ranges),
+			goTo: (path: string, range: MarkRange) => self.specimen && path === self.specimenPath && goTo(self.specimen, range),
 		} as unknown as EditorHost;
+	}
+
+	/** The specimen's text changed: the editing tools follow it. */
+	specimenChanged(...change: Parameters<TextUpdate>): void {
+		for (const update of this.specimenWatchers) update(...change);
+	}
+
+	private get specimenPath(): string {
+		return libraryChapterPath(this.sample.book, this.sample.chapter);
 	}
 
 	private showIn(slot: LibrarySlot, path: string | null): void {
@@ -124,15 +148,18 @@ export class SandboxModel extends AppModel {
 	override persistSoon(): void {}
 
 	/**
-	 * Flips the specimen, never the real window (Brief 27 §2). The storytelling side always shows the specimen's own chapter; the library side comes back to
+	 * Changes the specimen's side, never the real window's (Brief 27 §2). The storytelling and editing sides always show the specimen's own chapter; the library side comes back to
 	 * whatever was chosen there.
 	 */
-	override showSide(side: Face): void {
-		const to: Face = SIDES[side].writing ? "storytelling" : "storyforge";
+	override showSide(to: Face): void {
 		const nav = this.nav;
 		if (nav.face === to) return;
+		if (SIDES[to].writing && SIDES[nav.face].writing) {
+			nav.face = to; // storytelling and editing are the same chapter and left panel
+			return this.touch("nav", "face");
+		}
 		let place = this.libraryPlace;
-		if (to === "storytelling") {
+		if (SIDES[to].writing) {
 			this.libraryPlace = { book: nav.book, chapter: nav.chapter };
 			place = { book: this.sample.book, chapter: this.sample.chapter };
 		}

@@ -5,6 +5,7 @@ import { mountSpecimenEditor, mountReadOnlyEditor, openFind, openFindReplace, un
 import { claimWriting, holdWriting } from "../editor/lastWriting";
 import { mountChapterContext } from "../context/chapterContext";
 import { contextMode } from "../context/contextMode";
+import { mountEditingTools } from "../context/editingTools";
 import { mountNovelContext } from "../context/novelContext";
 import { mountChapterLengthBar } from "../faces/chapterLengthBar";
 import { mountStoryForgeFace } from "../faces/storyforge";
@@ -17,7 +18,7 @@ import { mountTabsLine } from "../tabsLine";
 import { openDialog } from "../kit/dialog";
 import { button } from "../kit/button";
 import { el, fill } from "../kit/dom";
-import type { AppModel } from "../model";
+import type { AppModel, Face } from "../model";
 import { buildControls, SAMPLE_NOTICE_KINDS, type TabId } from "./controls";
 import { Transaction } from "@codemirror/state";
 import { readOnlyBanner } from "../editor/saveNotices";
@@ -28,6 +29,7 @@ import { widthsSettings } from "../screens/widthsSettings";
 import { WIDTH_VIEWS } from "../model";
 import { SAMPLE_BANNERS, SAMPLE_PAGE_BODY } from "./specimen/samplePage";
 import { SandboxModel } from "./sandboxModel";
+import { buildSectionSwitch } from "./sectionSwitch";
 import { SandboxState } from "./sandboxState";
 import { buildSampleProject, SPECIMEN_NOVEL, SPECIMEN_SERIES } from "./sampleProject";
 import { SPECIMEN_CHAPTER_BODY } from "./specimen/prose";
@@ -45,7 +47,7 @@ import { REGION_LABELS } from "./regions";
 import { settingName } from "../screens/settingNames";
 
 /**
- * The theme mode (Brief 25, decisions 182 to 188; Brief 27): both sides of the app over a sample project, with the controls in the right panel.
+ * The theme mode (Brief 25, decisions 182 to 188; Brief 27): every side of the app over a sample project, with the controls in the right panel.
  * A sandbox: it writes nothing into the project except Apply's font and size keys, through the settings route. The real window stays mounted
  * underneath, hidden and inert, so leaving finds it as it was. The mode never feeds the session recorder and entering or leaving it does not
  * end a session (decision 183).
@@ -84,7 +86,7 @@ export function themeModeUndoRedo(id: "undo" | "redo"): boolean {
 	const focused = document.activeElement;
 	if (!view || !current?.layer.contains(focused)) return false;
 	// The library side's fields have their own history, and there the specimen is out of sight.
-	if (current.sandbox.nav.face !== "storytelling" || focused?.closest(".sf-note-field")) return false;
+	if (!SIDES[current.sandbox.nav.face].writing || focused?.closest(".sf-note-field")) return false;
 	return (id === "undo" ? undo : redo)(view);
 }
 
@@ -177,8 +179,16 @@ async function enter(real: AppModel): Promise<void> {
 	const chapterHost = el("div", { class: "sf-chapter-context" });
 	const novelHost = el("div", { class: "sf-novel-context" });
 	const contextCard = el("div", { class: "sf-tm-contextcard" }, chapterHost, novelHost);
+	const toolsHost = el("div", { class: "sf-editing-tools", attrs: { role: "region", "aria-label": "Editing tools (a sample)" } });
+	const toolsCard = el("div", { class: "sf-tm-toolscard" }, toolsHost);
+	// The sections (Kenny, 30 December 2026): a card of its own at the very top, always in view. Choosing one shows that side and its formatting options.
+	const sections = buildSectionSwitch((side) => {
+		const go = (): void => sandbox.showSide(side);
+		if (maker) maker.requestClose(() => (hideMaker(), go())); // the palette maker is in the options' place: it gives way, asking first about unsaved rows
+		else go();
+	});
 	const controlsCard = el("div", { class: "sf-tm-card sf-tm-controlscard" });
-	const stack = el("div", { class: "sf-tm-stack", attrs: { "data-resting-grid": "off" } }, noteCard, contextCard, controlsCard);
+	const stack = el("div", { class: "sf-tm-stack", attrs: { "data-resting-grid": "off" } }, sections.element, noteCard, contextCard, toolsCard, controlsCard);
 	const contextRow = el("div", { class: "sf-context-row" });
 	const lore = el("aside", { class: "sf-slot sf-slot--lore sf-tm-lore", attrs: { "aria-label": "Context" } }, stack, contextRow);
 	const leftBar = splitter("Resize the left panel (a sample)", "left", () => sandbox.displayWidths().left, (w) => (sandbox.setPanelWidthPx("left", w), widths(), controls.refreshWidths()));
@@ -420,9 +430,7 @@ async function enter(real: AppModel): Promise<void> {
 		tab: (id: TabId) => {
 			noticesTab = id === "notices";
 			if (noticesTab) {
-				// The sample page is in the chapter editor, so the chapter has to be in view (Brief 27 §2). Leaving the tab doesn't flip back.
-				hideHistory();
-				sandbox.showSide("storytelling");
+				hideHistory(); // the sample page is in the chapter editor, so the chapter has to be in view
 			}
 			samples();
 		},
@@ -461,8 +469,10 @@ async function enter(real: AppModel): Promise<void> {
 		const mode = contextMode(sandbox);
 		noteCard.hidden = mode !== "note" || !sandbox.notePath;
 		contextCard.hidden = mode !== "chapter" && mode !== "novel";
+		// The tools, where the editing side has them; an open Codex entry takes their place here, as the panel also holds the options. Their underlines stay.
+		toolsCard.hidden = !SIDES[sandbox.nav.face].tools || !noteCard.hidden;
 	};
-	const viewNow = (): SpecimenView => ({ side: sandbox.nav.face === "storyforge" ? "storyforge" : "storytelling", tab: sandbox.nav.forgeTab, history: historyUp !== null });
+	const viewNow = (): SpecimenView => ({ side: sandbox.nav.face, tab: sandbox.nav.forgeTab, history: historyUp !== null });
 
 	// ---- the history, in the centre in place of the chapter (Brief 27 §5), so its colours can be changed while it is looked at
 	const historyPlace = newHistoryPlace();
@@ -498,19 +508,26 @@ async function enter(real: AppModel): Promise<void> {
 	const editorHost = el("div", { class: "sf-editor" });
 	pane.append(editorHost);
 	fill(centre, pane);
-	specimen = mountSpecimenEditor(editorHost, SPECIMEN_CHAPTER_BODY, { typing: () => sandbox.typingOptions(), links: sandbox.codexLinksFor(sample.project.entry(`Codex/Hereward.md`)?.path ?? "Codex/Hereward.md", false) });
+	specimen = mountSpecimenEditor(editorHost, SPECIMEN_CHAPTER_BODY, { typing: () => sandbox.typingOptions(), links: sandbox.codexLinksFor(sample.project.entry(`Codex/Hereward.md`)?.path ?? "Codex/Hereward.md", false), onUpdate: (...change) => sandbox.specimenChanged(...change) });
+	sandbox.specimen = specimen.view;
 	const disposers = [mountOverviewLayer(overview, centre, sandbox), mountLibraryLayer(library, libraryHosts, sandbox), mountChapterLengthBar(lengthBar, sandbox), mountChapterContext(chapterHost, sandbox), mountNovelContext(novelHost, sandbox)];
 	let disposeFace: (() => void) | null = null;
-	let shownSide: string | null = null;
+	let shownFace: Face | null = null;
+	let shownLeft: string | null = null;
 	// The special characters go into the specimen's chapter and nowhere else; on the library side its own fields take them, as in the app.
 	const restoreWriting = holdWriting();
 	let releaseWriting: (() => void) | null = null;
 	const drawSide = (): void => {
 		const side = SIDES[sandbox.nav.face];
-		if (side.left === shownSide) return;
-		shownSide = side.left;
+		if (sandbox.nav.face === shownFace) return;
+		shownFace = sandbox.nav.face;
 		hideHistory();
+		sections.show(shownFace);
+		drawFlip();
+		samples();
 		left.setAttribute("aria-label", `${side.name} (a sample: ${side.writing ? SPECIMEN_NOVEL : SPECIMEN_SERIES})`);
+		if (side.left === shownLeft) return; // storytelling and editing have the same left panel: it stays as it is
+		shownLeft = side.left;
 		left.dataset.face = side.left;
 		disposeFace?.();
 		fill(left, faceHost);
@@ -519,8 +536,6 @@ async function enter(real: AppModel): Promise<void> {
 		disposeFace = side.writing ? mountStorytellingFace(faceHost, sandbox) : mountStoryForgeFace(faceHost, sandbox);
 		releaseWriting?.();
 		releaseWriting = side.writing && specimen ? claimWriting(specimen.view) : null;
-		drawFlip();
-		samples();
 	};
 
 	/** An editor's banner, with its real wording. */
@@ -561,7 +576,7 @@ async function enter(real: AppModel): Promise<void> {
 	const flipButton = button({ iconElement: navIcon("series", "24px"), kind: "quiet", tooltip: "Show the storyForge side", name: "Show the storyForge side", onClick: () => sandbox.flipFace() });
 	flipButton.classList.add("sf-tm-toolbutton");
 	const drawFlip = (): void => {
-		const toLibrary = sandbox.nav.face === "storytelling";
+		const toLibrary = SIDES[sandbox.nav.face].writing;
 		flipButton.replaceChildren(navIcon(toLibrary ? "series" : "storytelling", "24px"));
 		const label = toLibrary ? "Show the storyForge side" : "Show the storytelling side";
 		flipButton.setAttribute("aria-label", label);
@@ -630,6 +645,7 @@ async function enter(real: AppModel): Promise<void> {
 		controls.refreshWidths();
 	};
 	disposers.push(sandbox.subscribe(["nav", "face"], follow), mountTabsLine(layer, sandbox));
+	disposers.push(mountEditingTools(toolsHost, sandbox, { open: "repeats" })); // after `follow`, so the chapter is back in place of the notices' sample page before the tools read it
 	sandbox.touch("settings", "codex", "stats", "nav");
 
 	const open: Open = {

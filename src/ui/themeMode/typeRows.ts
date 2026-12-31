@@ -2,7 +2,8 @@ import { DEFAULT_PROJECT_SETTINGS } from "../../app/settings";
 import { APPEARANCE_BASE_PX, APPEARANCE_PARTS, APPEARANCE_SIZE_RANGE, APPEARANCE_SIZE_STEP, appearanceKey, typeKey, type AppearancePart, type ProjectSettings } from "../../app/settings";
 import { FAMILY_INFO, nearestWeight, type FontFamily } from "../../core/fontFamilies";
 import { FOLLOW, TYPE_STYLES, resolvedFont, styleOf, type StyleFont, type TypeStyleId } from "../../core/typeStyles";
-import { REGIONS, type Region } from "./regions";
+import { SIDES } from "../sides";
+import { REGIONS, type Region, type SpecimenView } from "./regions";
 
 /**
  * The fonts and sizes the theme mode offers (Brief 25 §3.2, Brief 27 §6): the two base fonts and the styles its two sides draw; each side lists its
@@ -13,6 +14,7 @@ export type TypeRow =
 	| { kind: "base"; id: "interface" | "writing"; label: string; copyName: string; on?: undefined; since?: undefined }
 	| { kind: "style"; id: TypeStyleId; label: string; copyName: string; group: "interface" | "writing"; weightOnly?: boolean; fontOnly?: boolean; on?: RowSide; since?: true }
 	| { kind: "part"; id: AppearancePart; label: string; copyName: string; on?: RowSide; since?: undefined };
+/** Which sections list a row: the writing sides (storytelling and editing, which share their left panel) or the library side. */
 type RowSide = "storytelling" | "storyforge";
 
 export const TYPE_ROWS: readonly TypeRow[] = [
@@ -37,6 +39,9 @@ export const TYPE_ROWS: readonly TypeRow[] = [
 	{ kind: "style", id: "fields", label: "context and library fields", copyName: "Context and library fields", group: "writing", on: "storyforge", since: true },
 	{ kind: "style", id: "reading", label: "read-only context fields", copyName: "Read-only context fields", group: "writing", on: "storyforge", since: true },
 ];
+
+/** Whether a section lists a row: only what that side draws. */
+export const rowListedOn = (row: TypeRow, side: SpecimenView["side"]): boolean => !row.on || row.on === SIDES[side].left;
 
 /** The settings keys a row can change. */
 export function rowKeys(row: TypeRow): (keyof ProjectSettings)[] {

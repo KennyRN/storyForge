@@ -12,6 +12,7 @@ export const DEFAULT_COLOURS: Readonly<Record<string, string>> = {
 	"sur-editor-bqu": "2b2e33", "sur-editor-bqu-edg": "95979a", "sur-editor-cde": "44474c", "txt-link": "829fc4", "txt-table-hdr": "bcaa8d",
 	"prg-track": "515459", "prg-fill": "87c0a6", "prg-over": "6ba38b", "prg-pattern": "87c0a6", "prg-on": "2b2e33",
 	"dat-track": "515459", "dat-bar-chp": "829fc4", "dat-bar-chp-ovr": "6080a6", "dat-heat": "87c0a6", "dat-heat-loss": "7b7d81", "cov-empty": "515459", "cov-empty-icn": "242422",
+	"edt-mark": "dac597",
 	"cdx-main": "bcaa8d", "cdx-icons-rst": "7b7d81", "cdx-ring": "8ac66a",
 };
 
@@ -32,5 +33,6 @@ export const DEFAULT_LINKS: Readonly<Record<string, string>> = {
 	"sur-editor-bqu": "ambient-dk00", "sur-editor-bqu-edg": "ambient-dk06", "sur-editor-cde": "ambient-dk01", "txt-link": "blue-an00", "txt-table-hdr": "text-dk00",
 	"prg-track": "ambient-dk02", "prg-fill": "flash-b01", "prg-over": "flash-b02", "prg-pattern": "flash-b01", "prg-on": "ambient-dk00",
 	"dat-track": "ambient-dk02", "dat-bar-chp": "blue-an00", "dat-bar-chp-ovr": "blue-sh01", "dat-heat": "flash-b01", "dat-heat-loss": "ambient-dk05", "cov-empty": "ambient-dk02", "cov-empty-icn": "base-dk00",
+	"edt-mark": "amber-tn01",
 	"cdx-main": "text-dk00", "cdx-icons-rst": "ambient-dk05", "cdx-ring": "notification-success",
 };

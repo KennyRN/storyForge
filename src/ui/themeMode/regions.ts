@@ -1,12 +1,12 @@
 /**
  * The colour regions of the theme mode (Brief 25, Appendix A, decisions 182 and 184): Kenny's own names, in his six sections and his order, each
  * setting one or several of today's purposes (`--purpose-<name>`). The scheme-only names (`sur-scrim`, `dec-shadow`, `dec-shadow-mdl`) have no
- * row and are never copied. Each side of the theme mode lists only the regions it draws (Kenny, 23 December 2026); every region is copied and saved
- * whichever side is showing.
+ * row and are never copied. Each section of the theme mode lists only the regions it draws (Kenny, 23 and 30 December 2026); every region is copied and
+ * saved whichever section is showing.
  */
-import type { ForgeTab } from "../model";
+import type { Face, ForgeTab } from "../model";
 
-export type RegionSection = "background" | "text" | "data" | "accent" | "selection and find" | "formatting" | "user interface" | "the Codex list" | "notices" | "alerts";
+export type RegionSection = "the editing tools" | "background" | "text" | "data" | "accent" | "selection and find" | "formatting" | "user interface" | "the Codex list" | "notices" | "alerts";
 
 export interface Region {
 	/** Kenny's name, used as written (row label and Copy theme). */
@@ -16,6 +16,8 @@ export interface Region {
 	purposes: readonly string[];
 	/** Whether the storytelling side draws it: always, never, or only while the history is open in the centre. */
 	story: boolean | "history";
+	/** The editing side draws it and the storytelling side doesn't (its tools). Everything the storytelling side draws, editing draws too: they share their panels and the chapter. */
+	editing?: true;
 	/** The library side's tabs that draw it (none: it isn't listed on the library side). */
 	library: readonly ForgeTab[];
 	/** Added after 1.14.0: a theme saved before then has no value for it, and the project's settings go on drawing it. */
@@ -105,14 +107,17 @@ export const REGIONS: readonly Region[] = [
 		r(`sur-editor-${short}`, "alerts", [`alert-${long}-fill`], { contrast: { text: "txt-body", on: `sur-editor-${short}` } }),
 		r(`sur-editor-${short}-edg`, "alerts", [`alert-${long}-edge`]),
 	]),
+	// ---- the editing side's tools, first on its colours tab
+	r("edt-mark", "the editing tools", ["edit-mark"], { ...LIBRARY, ...NEW, library: [], editing: true }),
 ];
 
 /** The colours tab's groups, in order; the notices tab's follow. */
-export const REGION_SECTIONS: readonly RegionSection[] = ["background", "text", "accent", "selection and find", "formatting", "user interface", "data", "the Codex list"];
+export const REGION_SECTIONS: readonly RegionSection[] = ["the editing tools", "background", "text", "accent", "selection and find", "formatting", "user interface", "data", "the Codex list"];
 export const NOTICE_SECTIONS: readonly RegionSection[] = ["notices", "alerts"];
 
 /** What the controls show for each region (decision 191): the descriptive name, lower case as Settings' labels are ("Codex" keeps its capital). The internal `id` stays the key in Copy theme and is each row's tooltip. */
 export const REGION_LABELS: Readonly<Record<string, string>> = {
+	"edt-mark": "underline beneath finds",
 	"sur-panel-bg": "panel background",
 	"sur-editor-bg": "editor and card background",
 	"sur-raised-bg": "raised surfaces",
@@ -184,6 +189,7 @@ export const REGION_LABELS: Readonly<Record<string, string>> = {
 	"cdx-ring": "Codex focus ring",
 };
 export const SECTION_LABELS: Readonly<Record<RegionSection, string>> = {
+	"the editing tools": "the editing tools",
 	background: "background",
 	text: "text",
 	data: "data",
@@ -196,14 +202,15 @@ export const SECTION_LABELS: Readonly<Record<RegionSection, string>> = {
 	alerts: "alerts",
 };
 
-/** What the theme mode is showing: the side, the library side's tab, and whether the history is open in the centre. */
+/** What the theme mode is showing: the section (a side of the app), the library side's tab, and whether the history is open in the centre. */
 export interface SpecimenView {
-	side: "storytelling" | "storyforge";
+	side: Face;
 	tab: ForgeTab;
 	history: boolean;
 }
-/** Whether a side lists a region: only what that side draws. The history's own regions are listed while it is open. */
-export const listedOn = (region: Pick<Region, "story" | "library">, view: SpecimenView): boolean => (view.side === "storyforge" ? region.library.length > 0 : region.story === true || (region.story === "history" && view.history));
+/** Whether a section lists a region: only what that side draws. The history's own regions are listed while it is open. */
+export const listedOn = (region: Pick<Region, "story" | "library" | "editing">, view: SpecimenView): boolean =>
+	view.side === "storyforge" ? region.library.length > 0 : region.story === true || (region.story === "history" && view.history) || (view.side === "editing" && !!region.editing);
 /** On the library side, where to look for a region the tab in view doesn't draw ("shown on the novel tab"), or null when it is on show. */
 export function shownElsewhere(region: Pick<Region, "library">, view: SpecimenView): string | null {
 	if (view.side !== "storyforge" || region.library.includes(view.tab)) return null;

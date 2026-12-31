@@ -128,10 +128,10 @@ export function mountSessionEditor(parent: HTMLElement, session: ProseSession, o
  * piece of text that belongs to nobody. Editable, in memory only: it takes no `ProseSession`, imports no writer and no tracker, and reports
  * nothing to either. An architecture test keeps it so.
  */
-export function mountSpecimenEditor(parent: HTMLElement, body: string, options: { typing?: () => TypingEditorOptions; links?: EditorLinks } = {}): MountedEditor {
+export function mountSpecimenEditor(parent: HTMLElement, body: string, options: { typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate } = {}): MountedEditor {
 	const view = new EditorView({
 		parent,
-		state: EditorState.create({ doc: body, extensions: [...common, spelling(false), ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : [])] }),
+		state: EditorState.create({ doc: body, extensions: [...common, spelling(false), EditorView.updateListener.of((u) => u.docChanged && options.onUpdate?.(u.changes, u.startState.doc.length)), ...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [codexLinks(options.links, null)] : [])] }),
 	});
 	return { view, destroy: () => view.destroy() };
 }

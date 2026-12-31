@@ -294,3 +294,11 @@ The same probe build as §19, driven by accessibility actions only (no real clic
 - **The history** opens in the centre, not in a dialog, so its colours can be changed beside it. Escape, its icon, flipping and the notices tab close it; the chapter keeps its text and caret.
 - **The rows:** each side lists only what it draws. Rows added since 1.14.0 carry `since` in `regions.ts`; a theme that doesn't name one leaves it as the project's own keys draw it.
 - **Panel widths** are those of the view in sight, and Save writes each view that changed.
+
+## 22. The three sections (Kenny, 30 December 2026)
+
+- **The toggles** are a card of their own at the very top of the right panel (`sectionSwitch.ts`): Storytelling, Editing, storyForge. They are one choice out of several, drawn as the family guide's 9.2.1 says (30 December 2026). The flip icon and View ▸ Flip Side still work, and the toggles follow them.
+- **Each section lists only what its side draws.** Editing shares storytelling's left panel and chapter, so it lists the same rows, plus its tools' own colour, `edt-mark` ("underline beneath finds", `--purpose-edit-mark`), which had no row before. It carries `since`, so an older theme leaves it as the app draws it. A colour listed in two sections is one colour: changing it changes both.
+- **The notices tab is storytelling's alone.** Leaving that section with it open shows the colours tab and puts the chapter back. This replaces §21's flipping to storytelling when the tab is opened.
+- **The editing section** has the real tools (`editingTools.ts`) over the specimen, above the controls (40 / 60), with Repeated words open so its underlines show. An open Codex entry takes the tools' place; the underlines stay.
+- **With the palette maker open,** choosing a section closes it, asking first about unsaved rows.

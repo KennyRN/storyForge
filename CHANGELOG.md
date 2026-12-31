@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New: **three toggles at the top of the theme mode's right panel: Storytelling, Editing and storyForge.** Each shows that side and only its own formatting options. The editing side is new there, with its tools over the sample chapter and a colour for the underline beneath what they find. The notices tab belongs to Storytelling alone.
 - New: **the theme mode has the storyForge side.** Flip it with the icon at the foot of the right panel, or View ▸ Flip Side: the novel, series, Codex and archive tabs over a sample project, with rows for the progress bars, the chapter bars, the placed and unplaced lists, the empty cover and the library's text styles. Each side lists only the colours it uses.
 - New: **the word count history opens inside the theme mode**, in the centre, with its heat map and highlight colours beside it.
 - New: **the built-in theme is Forge Temper**, replacing Everforest Soft Dark. A project that names the old one still opens.

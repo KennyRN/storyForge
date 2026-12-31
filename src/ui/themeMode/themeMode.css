@@ -19,12 +19,18 @@
 	display: flex;
 	flex-direction: column;
 }
-.sf-tm-notecard, .sf-tm-contextcard { flex: 4 1 0; }
-.sf-tm-notecard[hidden], .sf-tm-contextcard[hidden] { display: none; }
+.sf-tm-notecard, .sf-tm-contextcard, .sf-tm-toolscard { flex: 4 1 0; }
+.sf-tm-notecard[hidden], .sf-tm-contextcard[hidden], .sf-tm-toolscard[hidden] { display: none; }
 /* The library side's context panels keep their own cards on the panel's background; the stack has the margins. */
-.sf-tm-contextcard { min-height: 0; display: flex; flex-direction: column; }
+.sf-tm-contextcard, .sf-tm-toolscard { min-height: 0; display: flex; flex-direction: column; }
 .sf-tm-contextcard > .sf-chapter-context, .sf-tm-contextcard > .sf-novel-context { padding-left: 0; padding-right: 0; }
 .sf-tm-controlscard { flex: 6 1 0; }
+/* The sections, on a card of their own above everything else in the panel. One choice out of several (the family guide's 9.2.1): the chosen one is blue with pale amber words, also under the pointer; the others are ordinary buttons. */
+.sf-tm-sections { flex: none; flex-direction: row; gap: 6px; padding: 12px; }
+.sf-tm-section { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; justify-content: center; white-space: nowrap; background: transparent; border-color: var(--purpose-decoration); }
+.sf-tm-section:hover:not(:disabled) { background: transparent; border-color: var(--purpose-accent); color: var(--purpose-accent); }
+.sf-tm-section.is-chosen, .sf-tm-section.is-chosen:hover:not(:disabled) { background: var(--purpose-row-chosen); border-color: var(--purpose-row-chosen); color: var(--purpose-on-row-chosen); }
+.sf-tm-toolscard > .sf-editing-tools { padding: 0; }
 .sf-tm-note { flex: 1; min-height: 0; }
 .sf-tm-note .sf-editor-pane { height: 100%; }
 .sf-tm-note .sf-editor .cm-content { padding: 24px 20px 40px; }
