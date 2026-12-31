@@ -573,6 +573,8 @@ test.describe("linked colours and palette files", () => {
 		await maker(page).getByRole("textbox", { name: "colour 1 hex" }).fill("112233");
 		await expect.poll(() => colourOf(page, "panel-bg")).toBe(rgb("112233"));
 		await maker(page).getByRole("button", { name: "Save", exact: true }).click();
+		// Save goes grey once the palette is saved; closing before that rightly asks about unsaved changes.
+		await expect(maker(page).getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 		await maker(page).getByRole("button", { name: "Close" }).click();
 		await expect(controls(page).locator(".sf-tm-link").filter({ hasText: "nord0" }).first()).toBeVisible();
 	});
