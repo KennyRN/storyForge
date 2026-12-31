@@ -1,0 +1,83 @@
+/* Forge: Temper 1.0 - dark theme. Palette layer: what each colour is. */
+:root {
+  --amber-an00: #d8bb78;
+  --amber-sh01: #b29251;
+  --amber-sh02: #98783b;
+  --amber-sh03: #896931;
+  --amber-tn01: #dac597;
+
+  --ambient-dk00: #2b2e33;
+  --ambient-dk01: #44474c;
+  --ambient-dk02: #515459;
+  --ambient-dk03: #5e6167;
+  --ambient-dk04: #6c7075;
+  --ambient-dk05: #7b7d81;
+  --ambient-dk06: #95979a;
+
+  --base-dk00: #242422;
+
+  --blue-an00: #829fc4;
+  --blue-sh01: #6080a6;
+  --blue-sh02: #527197;
+  --blue-sh03: #446288;
+  --blue-sh04: #365478;
+  --blue-sh05: #29496f;
+  --blue-tn01: #a5bddb;
+
+  --flash-a01: #e59e77;
+  --flash-a02: #cc8760;
+  --flash-b01: #87c0a6;
+  --flash-b02: #6ba38b;
+  --flash-c01: #a8a6fa;
+  --flash-c02: #9192d5;
+  --flash-d01: #d09dcf;
+  --flash-d02: #b887b7;
+
+  --notification-error: #ed8683;
+  --notification-error_bg: #4b302f;
+  --notification-important: #42b9ad;
+  --notification-important_bg: #1d3f3b;
+  --notification-info: #79b5e5;
+  --notification-info_bg: #253a4b;
+  --notification-success: #8ac66a;
+  --notification-success_bg: #2f3d28;
+  --notification-warning: #e5ad45;
+  --notification-warning_bg: #43361f;
+
+  --text-dk00: #bcaa8d;
+
+  /* Role layer: what each colour is for. Components use these only. */
+  --role-surface-base: var(--base-dk00);
+  --role-surface: var(--ambient-dk00);
+  --role-surface-hover: #373a3f;
+  --role-surface-raised: var(--ambient-dk01);
+  --role-surface-raised-2: var(--ambient-dk02);
+  --role-border: var(--ambient-dk01);
+  --role-border-strong: var(--ambient-dk05);
+  --role-rule: var(--ambient-dk04);
+  --role-text: var(--text-dk00);
+  --role-text-muted: var(--ambient-dk06);
+  --role-text-muted-large: var(--ambient-dk05);
+  --role-text-disabled: var(--ambient-dk05);
+  --role-accent: var(--amber-an00);
+  --role-accent-hover: var(--amber-tn01);
+  --role-accent-pressed: var(--amber-sh01);
+  --role-accent-disabled: var(--amber-sh03);
+  --role-on-accent: var(--ambient-dk00);
+  --role-link: var(--blue-an00);
+  --role-link-hover: var(--blue-tn01);
+  --role-selected: var(--blue-sh04);
+  --role-selected-strong: var(--blue-sh05);
+  --role-on-selected: var(--amber-tn01);
+  --role-selection-bg: var(--blue-sh05);
+  --role-selection-text: var(--amber-tn01);
+  --role-focus-ring: var(--notification-success);
+  --role-progress-track: var(--ambient-dk01);
+  --role-progress-fill: var(--flash-b01);
+  --role-progress-over: var(--flash-b02);
+  --role-progress-over-pattern: var(--flash-b01);
+  --role-on-progress: var(--ambient-dk00);
+  --role-heatmap-empty: var(--ambient-dk01);
+  --role-heatmap-top: var(--flash-b01);
+  --role-heatmap-ring: var(--amber-an00);
+}

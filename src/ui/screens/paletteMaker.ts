@@ -1,6 +1,6 @@
 import { FileConflictError, NameProblemError, type PaletteFile, type ThemeLibrary } from "../../app/themeLibrary";
 import { actionIcon } from "../kit/actionIcons";
-import { addChapterIcon } from "../kit/statsIcons";
+import { addIcon } from "../kit/statsIcons";
 import { BUILTIN_PALETTE, BUILTIN_PALETTE_NAME, naturalCompare, paletteProblems, parseHexDigits, type Palette } from "../../core/palette";
 import { button } from "../kit/button";
 import { openDialog } from "../kit/dialog";
@@ -93,8 +93,8 @@ export function mountPaletteMaker(opts: PaletteMakerOptions): PaletteMaker {
 
 	// ---- the top row: the palette selector, Save and Close; then New, Rename, Duplicate and Delete
 	const selector = el("select", { class: "sf-field sf-tm-name", attrs: { "aria-label": "palette" } });
-	const save = button({ iconElement: actionIcon("check"), name: "Save", tooltip: "Save this palette", onClick: () => void doSave() });
-	const close = button({ iconElement: actionIcon("x"), name: "Close", tooltip: "Close the palette maker", onClick: () => requestClose(() => opts.onClose?.()) });
+	const save = button({ iconElement: actionIcon("save"), name: "Save", tooltip: "Save this palette", onClick: () => void doSave() });
+	const close = button({ iconElement: actionIcon("close"), name: "Close", tooltip: "Close the palette maker", onClick: () => requestClose(() => opts.onClose?.()) });
 	const top = el("div", { class: "sf-tm-top sf-pm-top" }, selector, close); // the palette's name with Close beside it
 	const bNew = button({ iconElement: actionIcon("plus"), name: "New", tooltip: "Make a new, empty palette", onClick: () => askName("New palette", "", "Make", (name) => makeNew(name)) });
 	const bRename = button({ iconElement: actionIcon("pencil"), name: "Rename", tooltip: "Rename this palette", onClick: () => { const f = currentFile(); if (f) askName("Rename palette", f.palette.name, "Rename", (name) => doRename(name)); } });
@@ -104,7 +104,7 @@ export function mountPaletteMaker(opts: PaletteMakerOptions): PaletteMaker {
 	const note = el("p", { class: "sf-muted sf-pm-note" });
 	const list = el("div", { class: "sf-pm-rows sf-scroll" });
 	const problemsEl = el("p", { class: "sf-pm-problems", attrs: { role: "status" } });
-	const add = button({ iconElement: addChapterIcon(), name: "Add colour", tooltip: "Add a colour to this palette", onClick: () => { rows.push({ hex: "", name: "", description: "" }); drawRows(true); changed(); } });
+	const add = button({ iconElement: addIcon(), name: "Add colour", tooltip: "Add a colour to this palette", onClick: () => { rows.push({ hex: "", name: "", description: "" }); drawRows(true); changed(); } });
 	root.append(top, actionsRow, note, list, add, problemsEl);
 
 	const fillSelector = (): void => {

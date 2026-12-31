@@ -62,18 +62,6 @@ test.describe("the context panel's card", () => {
 		expect(p.b - r.b).toBeLessThanOrEqual(1); // the row is the foot of the panel
 	});
 
-	test("the bottom row is below the card and the button is in it", async ({ page }) => {
-		await openProject(page);
-		const button = page.getByRole("button", { name: "Special characters", exact: true });
-		await expect(button).toBeVisible();
-		const [r, b] = await Promise.all([rect(row(page)), button.boundingBox()]);
-		expect(b!.y).toBeGreaterThanOrEqual(r.y);
-		expect(b!.y + b!.height).toBeLessThanOrEqual(r.b + 1);
-		await openNote(page);
-		const [c, r2] = await Promise.all([rect(card(page)), rect(row(page))]);
-		expect(c.b).toBeLessThanOrEqual(r2.y);
-	});
-
 	test("the note scrolls inside the card, which keeps its size, and its text wraps to the card's width", async ({ page }) => {
 		await openProject(page);
 		await openNote(page);

@@ -19,8 +19,15 @@ import { paceLabel, sessionsList } from "./sessionsList";
 type Tab = "overview" | "stats";
 type Sub = "days" | "weeks";
 
+interface HistoryPlace {
+	tab: Tab;
+	sub: Sub;
+	day: string | null;
+	week: string | null;
+}
+export const newHistoryPlace = (): HistoryPlace => ({ tab: "overview", sub: "days", day: null, week: null });
 /** What the modal remembers until the app quits (Tweaks 3 §1.3): the tab, the sub-page and the chosen day or week. Nothing is stored. */
-const remembered: { tab: Tab; sub: Sub; day: string | null; week: string | null } = { tab: "overview", sub: "days", day: null, week: null };
+const dialogPlace = newHistoryPlace();
 
 /**
  * A row of tabs (Tweaks 3 §1.3): each a proper tab to the screen reader, the arrow keys moving between them. `onChange` redraws; focus goes back to the chosen tab.
@@ -53,8 +60,14 @@ function tabRow<T extends string>(label: string, items: readonly T[], current: T
 /** The word-count history (Tweaks 3 §1.3): two tabs, overview and stats (days and weeks), a fixed size. Read-only. */
 export function openHistoryDialog(model: AppModel): void {
 	if (bringForward("history")) return;
-	const running = model.running;
-	if (!running) return;
+	if (!model.running) return;
+	const history = historyView(model, dialogPlace);
+	openDialog({ title: "Word count history", key: "history", body: history.element, buttons: [{ label: "Close", kind: "primary" }], onClose: history.dispose });
+	history.draw();
+}
+
+/** The history itself, wherever it is put: the dialog above, and the theme mode's centre (Brief 27 §5). `remembered` is where the author is in it, which its owner keeps. */
+export function historyView(model: AppModel, remembered: HistoryPlace): { element: HTMLElement; draw(): void; dispose(): void } {
 	const body = el("div", { class: "sf-history" });
 	let generation = 0;
 	let focusSelector: string | null = null; // what to put focus back on after a redraw
@@ -239,6 +252,5 @@ export function openHistoryDialog(model: AppModel): void {
 
 	const refresh = debounced(() => void draw());
 	const offs = [model.subscribe(["stats", "library", "project", "sessions"], refresh), () => refresh.cancel()];
-	openDialog({ title: "Word count history", key: "history", body, buttons: [{ label: "Close", kind: "primary" }], onClose: () => offs.forEach((o) => o()) });
-	void draw();
+	return { element: body, draw: () => void draw(), dispose: () => offs.forEach((o) => o()) };
 }

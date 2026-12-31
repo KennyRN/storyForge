@@ -53,16 +53,35 @@ test.describe("the editor", () => {
 		expect(await onDisk(page, CH2)).toMatch(/^---\nplot: kept\ncustom-key: also kept\n---\nThe first line\./);
 	});
 
-	test("lines wrap, spellcheck is on, and the text sits in a centred, readable column", async ({ page }) => {
+	test("lines wrap, and the text sits in a centred, readable column", async ({ page }) => {
 		await page.setViewportSize({ width: 1900, height: 800 }); // wide enough that the readable maximum, not the pane, sets the column
 		await openProject(page);
 		await open(page, "centre", CH1);
-		await expect(content(page)).toHaveAttribute("spellcheck", "true");
 		const box = await content(page).boundingBox();
 		const frame = await page.locator(".sf-slot--centre").boundingBox();
 		expect(box!.width).toBeLessThan(frame!.width);
 		expect(Math.abs(box!.x - frame!.x - (frame!.x + frame!.width - box!.x - box!.width))).toBeLessThan(40);
 		expect(await content(page).evaluate((el) => getComputedStyle(el).whiteSpace)).toMatch(/pre-wrap|break-spaces|normal/);
+	});
+
+	test("spelling and grammar checks are off on the storytelling side (the chapter, a Codex entry, the find box) and on in the library", async ({ page }) => {
+		await openProject(page);
+		/** What the browser itself decides, the attribute and what it is inherited from together. */
+		const checked = (selector: string) => page.locator(selector).evaluate((e) => (e as HTMLElement).spellcheck);
+		await open(page, "centre", CH1);
+		await open(page, "lore", JANE);
+		expect(await checked(".sf-slot--centre .cm-content")).toBe(false);
+		expect(await checked(".sf-slot--lore .cm-content")).toBe(false);
+		await content(page).click();
+		await page.keyboard.press(`${MOD}+f`);
+		expect(await checked(".sf-slot--centre .cm-search input[name=search]")).toBe(false);
+		// The same entry moves to the library's Codex tab, where it is checked, and back.
+		await page.evaluate((p) => window.__app.editors!.open("codex", p), JANE);
+		const library = ".sf-slot--library:not([hidden]) .cm-content";
+		await expect(page.locator(library)).toHaveCount(1);
+		expect(await checked(library)).toBe(true);
+		await open(page, "lore", JANE);
+		expect(await checked(".sf-slot--lore .cm-content")).toBe(false);
 	});
 
 	test.describe("the dressing", () => {

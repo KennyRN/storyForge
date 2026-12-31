@@ -8,6 +8,7 @@
 const FADE_AFTER_MS = 1000;
 const MIN_THUMB = 24;
 const INSET = 2;
+const TYPING_MS = 600; // a scroll this soon after a key, in a typewriter-scrolling editor, is the typing's own
 
 export function installScrollIndicator(doc: Document = document): () => void {
 	const bars = new WeakMap<Element, { bar: HTMLElement; timer: number | undefined }>();
@@ -25,9 +26,14 @@ export function installScrollIndicator(doc: Document = document): () => void {
 		return true;
 	};
 
+	let lastKey = 0;
+	const onKey = (): void => { lastKey = Date.now(); };
+	doc.addEventListener("keydown", onKey, { capture: true, passive: true });
+
 	const onScroll = (e: Event): void => {
 		const scroller = e.target;
 		if (!(scroller instanceof Element)) return; // the document itself never scrolls here
+		if (Date.now() - lastKey < TYPING_MS && scroller.closest(".sf-typewriter")) return; // typewriter scrolling while typing: no bar
 		let entry = bars.get(scroller);
 		if (!entry) {
 			const bar = doc.createElement("div");
@@ -48,5 +54,5 @@ export function installScrollIndicator(doc: Document = document): () => void {
 	};
 
 	doc.addEventListener("scroll", onScroll, { capture: true, passive: true });
-	return () => doc.removeEventListener("scroll", onScroll, { capture: true });
+	return () => { doc.removeEventListener("scroll", onScroll, { capture: true }); doc.removeEventListener("keydown", onKey, { capture: true }); };
 }

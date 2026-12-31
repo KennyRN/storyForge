@@ -41,19 +41,20 @@ export function widthsSettings(model: AppModel, opts: { /** The theme mode: a ro
 		};
 
 		if (opts.compact) {
-			const w = model.panelWidths("storytelling");
+			const view = model.widthView(); // the side and tab in view (Brief 27 §6)
+			const w = model.panelWidths(view);
 			const cell = (side: "left" | "right"): HTMLElement => {
 				const shared = w.linked; // kept the same: either slider moves both, as a divider does
-				const f = shared ? figure(`${side} panel width`, "storytelling", "shared", w.story) : figure(`${side} panel width`, "storytelling", side === "left" ? "story" : "lore", side === "left" ? w.story : w.lore);
+				const f = shared ? figure(`${side} panel width`, view, "shared", w.story) : figure(`${side} panel width`, view, side === "left" ? "story" : "lore", side === "left" ? w.story : w.lore);
 				return el("div", { class: "sf-width-compact-cell" }, el("span", { class: "sf-width-colhead", attrs: { "aria-hidden": "true" } }, panelIcon(side)), f);
 			};
-			root.replaceChildren(el("div", { class: "sf-width-compact" }, cell("left"), cell("right")));
+			root.replaceChildren(el("div", { class: "sf-tm-groupname", text: settingLabel(view === "codex" ? "Codex" : view) }), el("div", { class: "sf-width-compact" }, cell("left"), cell("right")));
 			return;
 		}
 		/** A view's row: its icon and a plain word (body text, not a header), the left panel's width, the right panel's and the width options. */
 		const row = (view: WidthView): HTMLElement => {
 			const w = model.panelWidths(view);
-			const name = el("th", { class: "sf-width-view", attrs: { scope: "row" } }, el("span", { class: "sf-width-view-inner" }, navIcon(view, "32px"), el("span", { class: "sf-width-view-label", text: view })));
+			const name = el("th", { class: "sf-width-view", attrs: { scope: "row" } }, el("span", { class: "sf-width-view-inner" }, navIcon(view, "24px"), el("span", { class: "sf-width-view-label", text: view })));
 			// With the switch on, one figure covers both panels.
 			const left = w.linked ? figure(`${view}, left and right panel width`, view, "shared", w.story) : figure(`${view}, left panel width`, view, "story", w.story);
 			const right = w.linked ? null : figure(`${view}, right panel width`, view, "lore", w.lore);

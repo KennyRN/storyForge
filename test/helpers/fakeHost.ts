@@ -104,6 +104,8 @@ export class FakeHost implements Host {
 				this.recent = [];
 				this.peeked.clear();
 				return null;
+			case "set_special_characters":
+				return null;
 			case "set_recent_names":
 				this.recentNames = (payload as { entries: [string, string][] }).entries;
 				return null;

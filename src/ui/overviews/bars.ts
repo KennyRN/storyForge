@@ -96,19 +96,29 @@ export function dataBar(opts: DataBarOptions): HTMLElement {
 	const pad = opts.compact ? 2 : 4; // the frame's padding round the bar
 	const bar = el("div", { class: `sf-bar sf-bar--${state.kind}${chapter ? " sf-bar--chapter" : ""}${chapter && opts.compact ? " sf-bar--compact" : ""}${chapter && !state.framed ? " sf-bar--plain" : ""}`, attrs: { role: "img", "aria-label": dataBarLabel(opts.title, opts.words, opts.target, state) } });
 	if (chapter) {
-		// Fix 11: with no chapter past its target (scale 1) the frame is the row and the bar is a share of its inner width; past it (scale > 1) the frames are the row divided
+		// The sizes are in cqw (the bar is a size container), so they mean the bar's width wherever they are used, the name's copy over the fill included. Fix 11: with no chapter past its target (scale 1) the frame is the row and the bar is a share of its inner width; past it (scale > 1) the frames are the row divided
 		// by the scale (a third at the most) and the longest bar, which runs out of its frame, ends exactly at the row's end (the 4px at the bar's start is the frame's padding).
 		const scale = Math.max(1, opts.targets ?? 1);
-		const inner = scale > 1 ? `calc((100% - ${pad}px) / ${scale})` : `calc(100% - ${pad * 2}px)`;
+		const inner = scale > 1 ? `calc((100cqw - ${pad}px) / ${scale})` : `calc(100cqw - ${pad * 2}px)`;
 		bar.style.setProperty("--sf-inner", state.framed ? inner : "0px");
-		bar.style.setProperty("--sf-barw", state.framed ? `min(calc(var(--sf-inner) * ${state.ratio}), calc(100% - ${pad}px))` : `${state.fillPercent}%`);
+		bar.style.setProperty("--sf-barw", state.framed ? `min(calc(var(--sf-inner) * ${state.ratio}), calc(100cqw - ${pad}px))` : `${state.fillPercent}cqw`);
 		if (state.framed) {
-			bar.style.setProperty("--sf-frame", scale > 1 ? `min(100%, calc(var(--sf-inner) + ${pad * 2}px))` : "100%");
+			bar.style.setProperty("--sf-frame", scale > 1 ? `min(100cqw, calc(var(--sf-inner) + ${pad * 2}px))` : "100cqw");
 			bar.append(el("div", { class: "sf-bar-frame", attrs: { "aria-hidden": "true" } }));
 		}
 		if (state.cut) bar.classList.add("sf-bar--cut");
-		if (state.kind !== "empty") bar.append(el("div", { class: "sf-bar-fill" }));
-		if (opts.labelled !== false) bar.append(el("div", { class: "sf-bar-name", attrs: { "aria-hidden": "true" } }, el("span", { class: "sf-bar-name-text", text: opts.name })));
+		if (state.kind !== "empty") {
+			// Past the target (Brief 29): the fill's ground changes to progress-over from the target's position, with diagonal stripes (CSS, the same at every bar size).
+			const fill = el("div", { class: "sf-bar-fill" });
+			bar.append(fill);
+			if (state.kind === "over" && state.framed) bar.append(el("div", { class: "sf-bar-over", attrs: { "aria-hidden": "true" } })); // a child of the bar, so its percentages are the bar's own
+		}
+		if (opts.labelled !== false) {
+			const nameOf = (): HTMLElement => el("div", { class: "sf-bar-name", attrs: { "aria-hidden": "true" } }, el("span", { class: "sf-bar-name-text", text: opts.name }));
+			bar.append(nameOf()); // the lower copy: the text colour, seen over the rail and the page
+			// The upper copy, the same place and size, in on-progress and clipped to the fill and its overflow, so the name reads at every fill level.
+			if (state.kind !== "empty") bar.append(el("div", { class: "sf-bar-name-clip", attrs: { "aria-hidden": "true" } }, nameOf()));
+		}
 	} else if (state.kind !== "empty") {
 		const fill = el("div", { class: "sf-bar-fill" });
 		fill.style.width = `${state.fillPercent}%`;

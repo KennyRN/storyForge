@@ -187,7 +187,7 @@ test.describe("the project cards", () => {
 		await start(page, [{ fixture: "series" }]);
 		const before = await card(page, 0).boundingBox();
 		await card(page, 0).hover();
-		await expect(card(page, 0)).toHaveCSS("border-top-color", "rgb(167, 192, 128)");
+		await expect(card(page, 0)).toHaveCSS("border-top-color", "rgb(216, 187, 120)");
 		expect(await card(page, 0).boundingBox()).toEqual(before); // nothing moved
 	});
 
@@ -246,8 +246,8 @@ test.describe("the project cards", () => {
 
 	test("the screen is bg_dim and the cards are bg0 with 10 px corners and no border at rest", async ({ page }) => {
 		await start(page, [{ fixture: "series" }]);
-		await expect(page.locator(".sf-start")).toHaveCSS("background-color", "rgb(41, 49, 54)"); // bg_dim
-		await expect(card(page, 0)).toHaveCSS("background-color", "rgb(51, 60, 67)"); // bg0
+		await expect(page.locator(".sf-start")).toHaveCSS("background-color", "rgb(36, 36, 34)"); // bg_dim
+		await expect(card(page, 0)).toHaveCSS("background-color", "rgb(43, 46, 51)"); // bg0
 		await expect(card(page, 0)).toHaveCSS("border-top-left-radius", "10px");
 		await expect(card(page, 0)).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
 	});

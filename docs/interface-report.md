@@ -58,7 +58,7 @@ Recorded in `Code Attributions.md`. The window's bundle is **728 KB** of JavaScr
 | Command | What it does | Writes? |
 |---|---|---|
 | `reveal_in_finder(path)` | Shows a file of the open project in Finder (`open -R`). The path is project-relative and checked like a read (a safe path, no link that leaves the project, and it must exist). | no |
-| `set_menu_state(enabled)` | Sets the app's own menu items enabled or disabled (decision 26, ruling 5). | no, touches no file |
+| `set_menu_state(enabled, checked)` | Sets the app's own menu items enabled or disabled (decision 26, ruling 5), and ticks View ▸ Typewriter Scrolling (Brief 23). | no, touches no file |
 
 Each is in the window's allow-list (`test/tauriConfig.test.ts` enforces the list). There is still no file-system, shell, network or dialog permission. Changes to the core: `ProseSession.onSaveResult` (ruling 1) and `OpenedProject.renameNote`, both additive and tested; nothing else.
 

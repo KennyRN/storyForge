@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.15.0: every side in the theme mode, Forge Temper, and one look for menus
+
+- New: **three toggles at the top of the theme mode's right panel: Storytelling, Editing and storyForge.** Each shows that side and only its own formatting options. The editing side is new there, with its tools over the sample chapter and a colour for the underline beneath what they find. The notices tab belongs to Storytelling alone.
+- New: **the theme mode has the storyForge side.** Flip it with the icon at the foot of the right panel, or View ▸ Flip Side: the novel, series, Codex and archive tabs over a sample project, with rows for the progress bars, the chapter bars, the placed and unplaced lists, the empty cover and the library's text styles. Each side lists only the colours it uses.
+- New: **the word count history opens inside the theme mode**, in the centre, with its heat map and highlight colours beside it.
+- New: **the built-in theme is Forge Temper**, replacing Everforest Soft Dark. A project that names the old one still opens.
+- Removed: **Settings ▸ Appearance.** Everything it held is in the theme mode. Colours already set there are kept.
+- Fixed: a theme saved by 1.14.0 no longer warns that its palette is missing, and a theme no longer overrides the chapter bars' own colours when it doesn't name them.
+- Changed: **every menu looks the same**: the right-click menus, the Codex list's, a project card's, a cover's and the Navigate menu share one surface, with no border and a blue row under the pointer.
+- Changed: **special characters are in the Edit menu** (Edit ▸ Special Characters), wherever you last wrote, on every side. The button in the bottom-right corner, its box and its setting are gone; the right-click submenu stays.
+- Changed: **right-clicking with nothing selected no longer offers Link to Codex Entry**; it is there when text is selected.
+- Changed: **new icons, without boxes**, for the library's tabs, the Navigate menu, Settings and the theme mode. Adding is a hollow circle plus everywhere, and the Codex's Place pin is solid.
+- Changed: **notifications are in Atkinson Hyperlegible Next**, a little larger (15px), and it is no longer a font you can choose. The interface and the Codex list are SN Pro by default; a project or theme that chose Atkinson shows SN Pro, and its files aren't changed.
+- New: **typewriter scrolling** (View ▸ Typewriter Scrolling, off by default): in the chapter editor the line you are writing is held at a steady height, the middle of the box or a third of the way down (Settings ▸ Writing ▸ typing behaviours). Writing and moving the caret from the keyboard move the text; a click, a drag or the wheel never does, and the next keystroke brings your line back. A chapter scrolled to the top looks as it did.
+- Changed: **spelling and grammar checking is off on the storytelling side**: the chapter, a Codex entry in the context panel, and their find boxes. It stays on in the library: a Codex entry on the Codex tab, plot notes, the synopsis and the series description.
+- Fixed: **going back to a synopsis or the series description to add more no longer says it "changed on disk"** when nothing else had touched it. The new words were being put in `_sf-backup/recovery/` instead of saved; if you saw that notice, look for them there.
+- Fixed: **words typed in a synopsis, a description or a plot note just before its text has loaded** are added after what was already there, never in place of it.
+- Changed: **the editor, safe saving, menus and notices are now shared with documentForge**, a second app in this repository for ordinary folders of Markdown. storyForge's downloads don't include it.
+- Development only: when a built-app script refuses to type because something else is in front, it reports what macOS says is in front, asked two ways.
+
 ## 1.14.0: the theme mode, palettes and saved themes
 
 - New: **the theme mode** (View ▸ Theme Mode): the storytelling side over a short sample chapter, a sandbox that writes nothing to your project until you press Save. Four tabs: **text styles**, **colours**, **notices** and **panel widths**. Fonts and sizes, every colour region, the notices and alerts, and the panel widths can be changed and watched on the page as you go; **Copy** puts the theme on the clipboard as Markdown. Leaving with unsaved changes asks Save, Discard or Keep editing.

@@ -56,7 +56,7 @@ app.append(
 						showMenu(
 							[
 								{ label: "Rename", onSelect: () => void (log.textContent = "menu: rename") },
-								{ separator: true },
+								{ gap: true },
 								{ label: "Archive", onSelect: () => void (log.textContent = "menu: archive") },
 								{ label: "Unavailable", disabled: true },
 							],

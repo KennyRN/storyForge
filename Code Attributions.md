@@ -86,7 +86,7 @@ Used as libraries (nothing copied). Licences as declared by each package.
 | lucide | 1.61 | ISC (some icons MIT, from Feather) | the interface's icons, bundled locally (only the ones used); also in `Icon Licences.md` |
 | @playwright/test | 1.64 | Apache-2.0 | **development only**: drives WebKit against the browser preview for the interface tests; never part of the app |
 
-The prose dressing (`src/ui/editor/dressing.ts`, `dressingView.ts`) is storyForge's own code from 0.17.1, ported; no outside code.
+The prose dressing (`shared/editor/dressing.ts`, `dressingView.ts`) is storyForge's own code from 0.17.1, ported; no outside code.
 
 The window's colours are **Everforest** (sainnhe, MIT; see `Theme Licences.md`); the Soft Dark values were checked against the project's `palette.md`.
 

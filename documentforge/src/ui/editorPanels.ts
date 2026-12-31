@@ -139,7 +139,7 @@ export class EditorPanels {
 			return { path, body: el("div", { class: "sf-editor-pane" }, banner, editor), mounted: mountReadOnlyEditor(editor, parseProseFile(text).body) };
 		}
 		this.listen(session);
-		return { path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session), session };
+		return { path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { spelling: true }), session };
 	}
 
 	/** Says so when a save goes wrong or a document changes outside. Both stop when the session closes. */

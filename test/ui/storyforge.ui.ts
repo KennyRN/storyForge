@@ -77,10 +77,10 @@ test.describe("the library", () => {
 		const lefts = await Promise.all([0, 1, 2, 3, 4].map((i) => all.nth(i).evaluate((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right }; })));
 		const gaps = [1, 2, 3, 4].map((i) => lefts[i].l - lefts[i - 1].r);
 		expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1.5);
-		// 32 px icons, and the flip is a button: no tab role
+		// 28 px icons, and the flip is a button: no tab role
 		for (let i = 0; i < 5; i++) {
 			const sz = await all.nth(i).locator("svg").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
-			expect(sz).toEqual([32, 32]);
+			expect(sz).toEqual([28, 28]);
 		}
 		const flipButton = page.getByRole("button", { name: "storytelling", exact: true });
 		await expect(flipButton).toHaveAttribute("aria-label", "storytelling");
@@ -394,7 +394,7 @@ test.describe("the library", () => {
 	});
 });
 
-test("the five 32 px icons fit the narrowest left panel without overflowing", async ({ page }) => {
+test("the five tab icons fit the narrowest left panel without overflowing", async ({ page }) => {
 	await openProject(page);
 	await flip(page);
 	// 200 px is the left panel's own minimum (the same-width switch holds it at 280 by default), so it is stored unlinked, in pixels

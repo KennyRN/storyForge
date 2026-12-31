@@ -17,9 +17,15 @@ export interface CodexLinkSource {
 	live: boolean;
 }
 
-export function codexEditorLinks(source: CodexLinkSource): EditorLinks {
+/** The links of one of storyForge's editors, and the Codex behind them (the right-click menu reads that; the shared editor doesn't know it). */
+export interface CodexLinks extends EditorLinks {
+	source: CodexLinkSource;
+}
+
+export function codexEditorLinks(source: CodexLinkSource): CodexLinks {
 	const classify = (target: string) => classifyLinkTarget(source.fromFile, target, source.world());
 	return {
+		source,
 		listLabel: "Codex entries",
 		suggest: (query) =>
 			suggestCodexEntries(source.entries(), query).map((s) => ({

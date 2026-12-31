@@ -1,22 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { flipFace, openPreview, openSettingsDialog } from "./helpers";
+import { openPreview } from "./helpers";
 
-// Brief 18 (decision 123): the two base fonts, the type styles and Settings ▸ Appearance in three groups.
+// Brief 18 (decision 123): the type styles as `project.md` stores them.
 
 async function openProject(page: Page): Promise<void> {
 	await openPreview(page);
 	await page.locator("[data-recent='0']").click();
 	await page.waitForFunction(() => !!window.__app?.editors);
 }
-const dialog = (page: Page) => page.getByRole("dialog");
-const subtab = (page: Page, name: string) => dialog(page).locator(".sf-settings-subtabs").getByRole("tab", { name, exact: true });
-async function openAppearance(page: Page, sub?: string): Promise<void> {
-	await openSettingsDialog(page);
-	await dialog(page).getByRole("tab", { name: "appearance", exact: true }).click();
-	if (sub) await subtab(page, sub).click();
-}
 const projectMd = (page: Page) => page.evaluate(() => window.__preview.read("_backstage/storyforge/project.md").catch(() => ""));
-const look = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => { const s = getComputedStyle(e); return { family: s.fontFamily, weight: s.fontWeight, size: s.fontSize }; });
 
 test.describe("type styles", () => {
 	test("a rail colour stored by 1.11.1 or earlier (a grey, a data colour) draws the default and is not rewritten (decision 155)", async ({ page }) => {

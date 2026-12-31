@@ -8,10 +8,10 @@ import { settingLabel } from "../screens/settingNames";
 import { navIcon } from "../kit/navIcons";
 import { noticeIcon } from "../kit/noticeIcons";
 import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
-import { REGIONS, REGION_LABELS, REGION_SECTIONS, NOTICE_SECTIONS, SECTION_LABELS, contrastFlag, contrastRatio, parseHex, type Region, type RegionSection } from "./regions";
+import { REGIONS, REGION_LABELS, REGION_SECTIONS, NOTICE_SECTIONS, SECTION_LABELS, contrastFlag, contrastRatio, listedOn, shownElsewhere, type Region, type RegionSection, type SpecimenView } from "./regions";
 import type { SandboxState } from "./sandboxState";
 import { actionIcon } from "../kit/actionIcons";
-import { TYPE_ROWS, resolveRow, type TypeRow } from "./typeRows";
+import { TYPE_ROWS, resolveRow, rowListedOn, type TypeRow } from "./typeRows";
 
 /** The sample notices' kinds, each raised through the real notice component on request (decision 186). */
 export const SAMPLE_NOTICE_KINDS = ["error", "warning", "information", "success"] as const;
@@ -30,7 +30,7 @@ export interface ControlsActions {
 	pickColour(regionId: string, anchor: HTMLElement): void;
 	/** The sandbox changed: repaint the page. */
 	changed(what: "type" | "colour"): void;
-	/** The tab shown changed (the notices tab shows its samples while it is open). */
+	/** The tab shown changed (the notices tab shows its samples while it is open; only the storytelling section has it). */
 	tab(id: TabId): void;
 	/** The panel widths tab's content: Settings' own widths controls over the sandbox's widths. */
 	widths(): HTMLElement;
@@ -62,7 +62,8 @@ const ratioText = (r: number): string => `${(Math.floor(r * 10) / 10).toFixed(1)
  * below, three sections that open and close (fonts, text styles, colours), scrolling. Labels follow Settings' conventions (lowercase), and the
  * controls are Settings' own classes. The page is the preview, so there is no preview column.
  */
-export function buildControls(state: SandboxState, actions: ControlsActions): { element: HTMLElement; refresh(): void; refreshApply(): void; refreshWidths(): void } {
+export function buildControls(state: SandboxState, actions: ControlsActions): { element: HTMLElement; refresh(): void; refreshApply(): void; refreshWidths(): void; setView(view: SpecimenView): void; showTab(id: TabId): void } {
+	let view: SpecimenView = { side: "storytelling", tab: "novel", history: false };
 	const settings = state.settings as unknown as Record<string, unknown>;
 	const root = el("div", { class: "sf-tm-controls", attrs: { role: "region", "aria-label": "Theme mode controls" } });
 
@@ -79,9 +80,9 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		selector.value = actions.chosenTheme(); // stays until the choice is made (it may ask first)
 		actions.chooseTheme(wanted);
 	});
-	const save = button({ iconElement: actionIcon("check"), name: "Save", tooltip: SAVE_TIP, onClick: () => actions.save() });
+	const save = button({ iconElement: actionIcon("save"), name: "Save", tooltip: SAVE_TIP, onClick: () => actions.save() });
 	const copy = button({ label: "Copy", tooltip: "Copy this theme as Markdown", onClick: () => actions.copy() });
-	const close = button({ iconElement: actionIcon("x"), name: "Close", tooltip: "Leave the theme mode", onClick: () => actions.close() });
+	const close = button({ iconElement: actionIcon("close"), name: "Close", tooltip: "Leave the theme mode", onClick: () => actions.close() });
 	const refreshApply = (): void => {
 		const why = actions.saveBlocked();
 		save.disabled = !!why;
@@ -111,6 +112,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 			line.append(select);
 		} else {
 			const weightOnly = row.kind === "style" && row.weightOnly;
+			const fontOnly = row.kind === "style" && row.fontOnly; // the data bar's name: its weight and size are fixed
 			const baseName = row.kind === "part" ? "Interface font" : row.group === "interface" ? "Interface font" : "Writing font";
 			if (!weightOnly) {
 				const font = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${settingLabel(row.label)} font` } }, fontOption(FOLLOW, baseName), ...FONT_FAMILIES.map((f) => fontOption(f, f)));
@@ -126,6 +128,10 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 				});
 				redrawers.push(() => (font.value = settings[keyOf("Font")] as string));
 				line.append(font);
+			}
+			if (fontOnly) {
+				rowControls.push({ row, redraw: () => redrawers.forEach((f) => f()) });
+				return el("div", { class: "sf-tm-row" }, label, line);
 			}
 			const weight = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${settingLabel(row.label)} weight` } });
 			const fillWeights = (): void => {
@@ -167,10 +173,10 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		return el("div", { class: "sf-tm-row" }, label, line);
 	};
 	const fonts = TYPE_ROWS.filter((r) => r.kind === "base").map(typeRow);
-	const styles = TYPE_ROWS.filter((r) => r.kind !== "base").map(typeRow);
+	const styles = TYPE_ROWS.filter((r) => r.kind !== "base").map((row) => ({ row, element: typeRow(row) }));
 
 	// ---- colours
-	const colourRows = new Map<string, { input: HTMLInputElement; swatch: Element; ratio: HTMLElement; link: HTMLElement; region: Region }>();
+	const colourRows = new Map<string, { element: HTMLElement; where: HTMLElement; input: HTMLInputElement; swatch: Element; ratio: HTMLElement; link: HTMLElement; region: Region }>();
 	const showLink = (id: string, link: HTMLElement): void => {
 		const name = state.links[id];
 		const gone = state.missing(id);
@@ -187,7 +193,7 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 			ratio.title = `${region.contrast.text} on ${region.contrast.on}${contrastFlag(r, region.contrast.large) ? ": under " + (region.contrast.large ? "3" : "4.5") + ":1" : ""}`;
 		}
 	};
-	const colourRow = (region: Region): HTMLElement => {
+	const colourRow = (region: Region): void => {
 		const input = el("input", { class: "sf-field sf-tm-hex", attrs: { type: "text", "aria-label": `${REGION_LABELS[region.id]} colour`, title: region.id, spellcheck: "false", maxlength: "7" } });
 		input.value = state.colours[region.id];
 		const swatch = chip(state.colours[region.id]);
@@ -208,23 +214,38 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 				pick();
 			}
 		});
-		colourRows.set(region.id, { input, swatch, ratio, link, region });
-		const names = el("span", { class: "sf-tm-regionname" }, el("span", { class: "sf-tm-regionid", text: REGION_LABELS[region.id], attrs: { title: region.id } }), region.shown ? null : el("span", { class: "sf-tm-notshown sf-muted", text: "not shown here" }));
-		const row = el("div", { class: `sf-tm-colour${region.shown ? "" : " is-muted"}` }, names, swatch, ratio, link); // no hex here: a colour is chosen from the palette (decision 200)
-		return row;
+		const where = el("span", { class: "sf-tm-notshown sf-muted" });
+		const names = el("span", { class: "sf-tm-regionname" }, el("span", { class: "sf-tm-regionid", text: REGION_LABELS[region.id], attrs: { title: region.id } }), where);
+		const element = el("div", { class: "sf-tm-colour", dataset: { region: region.id } }, names, swatch, ratio, link); // no hex here: a colour is chosen from the palette (decision 200)
+		colourRows.set(region.id, { element, where, input, swatch, ratio, link, region });
 	};
+	REGIONS.forEach(colourRow);
+	/** A tab's groups, holding only the rows the section in view draws (a group with none is left out). */
 	const blocksFor = (sections: readonly RegionSection[]): HTMLElement[] =>
-		sections.flatMap((section) => [el("div", { class: "sf-tm-groupname", text: SECTION_LABELS[section] }), ...REGIONS.filter((r) => r.section === section).map(colourRow)]);
-	const colourBlocks = blocksFor(REGION_SECTIONS);
-	const noticeBlocks = blocksFor(NOTICE_SECTIONS);
+		sections.flatMap((section) => {
+			const rows = [...colourRows.values()].filter(({ region }) => region.section === section && listedOn(region, view));
+			return rows.length ? [el("div", { class: "sf-tm-groupname", text: SECTION_LABELS[section] }), ...rows.map((r) => r.element)] : [];
+		});
+	/** Marks the rows the library side's open tab doesn't draw with the tabs that do. */
+	const refreshWhere = (): void => {
+		for (const { element, where, region } of colourRows.values()) {
+			const elsewhere = shownElsewhere(region, view);
+			where.textContent = elsewhere ?? "";
+			where.hidden = !elsewhere;
+			element.classList.toggle("is-muted", !!elsewhere);
+		}
+	};
+	refreshWhere();
 
 	// ---- the four tabs (decisions 191 and 194): a fixed row under the top, the content of the chosen one scrolling. They work as Settings' sub-tabs do, as icons alone.
-	const TABS: Array<{ id: TabId; icon: () => Element; rows: () => HTMLElement[] }> = [
-		{ id: "text styles", icon: () => navIcon("keyboard", "32px"), rows: () => [el("div", { class: "sf-tm-groupname", text: "default fonts" }), ...fonts, el("div", { class: "sf-tm-groupname", text: "font choices" }), ...styles] },
-		{ id: "colours", icon: () => navIcon("dashboard", "32px"), rows: () => colourBlocks },
-		{ id: "notices", icon: () => noticeIcon("warning", 32), rows: () => noticeBlocks },
-		{ id: "panel widths", icon: () => navIcon("settings", "32px"), rows: () => [actions.widths()] },
+	// The notices tab is the storytelling section's alone (Kenny, 23 December 2026): its sample page is in the chapter.
+	const TABS: Array<{ id: TabId; icon: () => Element; rows: () => HTMLElement[]; only?: SpecimenView["side"] }> = [
+		{ id: "text styles", icon: () => navIcon("keyboard", "28px"), rows: () => [el("div", { class: "sf-tm-groupname", text: "default fonts" }), ...fonts, el("div", { class: "sf-tm-groupname", text: "font choices" }), ...styles.filter(({ row }) => rowListedOn(row, view.side)).map((s) => s.element)] },
+		{ id: "colours", icon: () => navIcon("dashboard", "28px"), rows: () => blocksFor(REGION_SECTIONS) },
+		{ id: "notices", icon: () => noticeIcon("warning", 28), rows: () => blocksFor(NOTICE_SECTIONS), only: "storytelling" },
+		{ id: "panel widths", icon: () => navIcon("settings", "28px"), rows: () => [actions.widths()] },
 	];
+	const offered = (i: number): boolean => !TABS[i].only || TABS[i].only === view.side;
 	let tab = 0;
 	const tabRow = el("div", { class: "sf-tm-tabs", attrs: { role: "tablist", "aria-label": "Theme mode sections" } });
 	const panel = el("div", { class: "sf-tm-body sf-scroll", attrs: { id: "sf-tm-panel", role: "tabpanel" } });
@@ -239,7 +260,10 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 					const next = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
 					if (!next) return;
 					e.preventDefault();
-					show((i + next + TABS.length) % TABS.length);
+					let to = i;
+					do to = (to + next + TABS.length) % TABS.length;
+					while (!offered(to));
+					show(to);
 					tabButtons[tab].focus();
 				},
 			},
@@ -281,6 +305,18 @@ export function buildControls(state: SandboxState, actions: ControlsActions): { 
 		refreshWidths: () => {
 			if (TABS[tab].id === "panel widths") panel.replaceChildren(actions.widths());
 		},
+		/** The section, the library's tab or the history changed: the rows follow, on the same tab of the card and at the same place in it. A tab the new section doesn't have gives way to the colours. */
+		setView: (next) => {
+			if (next.side === view.side && next.tab === view.tab && next.history === view.history) return;
+			view = next;
+			refreshWhere();
+			tabButtons.forEach((b, i) => (b.hidden = !offered(i)));
+			if (!offered(tab)) return show(TABS.findIndex((t) => t.id === "colours"));
+			const top = panel.scrollTop;
+			panel.replaceChildren(...TABS[tab].rows());
+			panel.scrollTop = top;
+		},
+		showTab: (id) => show(TABS.findIndex((t) => t.id === id)),
 	};
 }
 

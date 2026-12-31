@@ -12,7 +12,7 @@
 // It drives the window with System Events: the terminal needs Accessibility permission and the screen must be
 // unlocked. Usage: npm run test:typing [-- path/to/storyForge.app] [--shot path/to/window.png]
 //   --aid-shots <prefix> saves two pictures of a plot note, <prefix>-name.png (a corrected name) and <prefix>-popup.png (an open shortcode popup).
-//   --shot saves a picture of the app's window after typing a misspelled sentence, to look at the red underlines
+//   --shot saves a picture of the app's window after typing a misspelled sentence, to see that the chapter has no red underlines (spelling is off on the storytelling side)
 //   (they can't be detected through accessibility).
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -190,14 +190,12 @@ try {
 	const expanded = valueOf("AXTextArea", "Text") ?? "";
 	if (!expanded.startsWith(`${expectedSoFar}don' the Right Honourable`)) problems.push(`typed ~th and pressed Tab; the editor holds ${JSON.stringify(expanded.slice(expectedSoFar.length, expectedSoFar.length + 40))}, expected "don' the Right Honourable"`);
 
-	// The special-characters button, with the real pointer-free press: the character lands where the cursor was.
-	const pressAny = (name) => ["AXButton", "AXPopUpButton", "AXMenuButton", "AXCheckBox"].some((role) => find(role, name, "click").startsWith("found"));
-	if (!pressAny("Special characters")) problems.push("no Special characters button in the context panel");
-	await sleep(400);
-	if (!pressAny("ash")) problems.push("the palette has no 'ash' button");
+	// Edit ▸ Special Characters (Brief 31), through the real menu: the character lands where the cursor was.
+	const chosen = spawnSync("osascript", ["-e", `tell application "System Events" to tell (first process whose unix id is ${child.pid}) to click menu item "æ" of menu 1 of menu item "Special Characters" of menu 1 of menu bar item "Edit" of menu bar 1`], { encoding: "utf8" });
+	if (chosen.status !== 0) problems.push(`could not choose Edit ▸ Special Characters ▸ æ: ${chosen.stderr.trim()}`);
 	await sleep(500);
 	const withAsh = valueOf("AXTextArea", "Text") ?? "";
-	if (!withAsh.startsWith(`${expectedSoFar}don' the Right Honourableæ`)) problems.push(`pressed the ash button; the editor holds ${JSON.stringify(withAsh.slice(expectedSoFar.length, expectedSoFar.length + 40))}, expected "don' the Right Honourableæ"`);
+	if (!withAsh.startsWith(`${expectedSoFar}don' the Right Honourableæ`)) problems.push(`chose æ in the Edit menu; the editor holds ${JSON.stringify(withAsh.slice(expectedSoFar.length, expectedSoFar.length + 40))}, expected "don' the Right Honourableæ"`);
 
 	// The field editors (decision 53): a plot note has the name autocorrect and the shortcodes too. Typed into the first
 	// plot note of the novel, with real keystrokes; each aid is read back from the field through accessibility.

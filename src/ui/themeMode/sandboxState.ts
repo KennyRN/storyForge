@@ -26,7 +26,7 @@ export function measurePurpose(purpose: string, root: HTMLElement = document.doc
  * colour per region, with the "clean" point the leaving dialog compares against (entering, the last Apply or the last Copy). Nothing here is stored.
  */
 export class SandboxState {
-	name = "Everforest Soft Dark";
+	name = "Forge Temper";
 	colours: Record<string, string>;
 	/** Brief 26: the palette colour a region is linked to (by name), and the hex stored beside it, used when the name has gone. */
 	links: Record<string, string | undefined> = {};
@@ -72,7 +72,7 @@ export class SandboxState {
 		return this.snapshot() !== this.clean;
 	}
 
-	/** Everforest Soft Dark itself: every font, size and colour as the app's defaults, every region linked to its built-in palette colour, the built-in palette. */
+	/** Forge: Temper itself: every font, size and colour as the app's defaults, every region linked to its built-in palette colour, the built-in palette. */
 	reset(): void {
 		for (const k of ALL_KEYS) (this.settings as unknown as Record<string, unknown>)[k] = DEFAULT_PROJECT_SETTINGS[k];
 		this.colours = { ...DEFAULT_COLOURS };

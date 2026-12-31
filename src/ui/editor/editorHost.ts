@@ -1,11 +1,14 @@
+import { contextMenu, type EditorMenuHooks } from "./contextMenu";
 import type { ProseSession } from "../../core/proseWriter";
 import { parseProseFile } from "../../../shared/saving/proseFile";
+import { isLibraryChapterPath } from "../../core/paths";
 import { foldKey } from "../../core/pathRules";
 import { el, fill } from "../kit/dom";
 import type { AppModel } from "../model";
 import { arriveWriting, setWritingFallback, trackWriting } from "./lastWriting";
 import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, type TextUpdate, openFind, openFindReplace, redo, undo } from "../../../shared/editor/editor";
 import { noticeForOutsideChange, noticesForSave, readOnlyBanner, type Banner } from "./saveNotices";
+import { goTo, showMarks, type MarkRange } from "../../../shared/editor/editMarks";
 import { noticeIcon } from "../kit/noticeIcons";
 
 /**
@@ -15,6 +18,8 @@ import { noticeIcon } from "../kit/noticeIcons";
  */
 export type Slot = "centre" | "lore" | "codex" | "archive";
 export const SLOTS: readonly Slot[] = ["centre", "lore", "codex", "archive"];
+/** The slots whose editors are checked for spelling and grammar: the library side's. The storytelling side's two are not (decisions 179 and 180). */
+const CHECKED: readonly Slot[] = ["codex", "archive"];
 
 /** A box the author types in: a text field, a name box, an editor. */
 const isTypingPlace = (e: Element | null): boolean => e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement || (e instanceof HTMLElement && e.isContentEditable);
@@ -50,6 +55,37 @@ export class EditorHost {
 		model.subscribe("project", () => {
 			if (!model.running) this.dropAll();
 		});
+		// Spelling follows the side: on in the editing side's chapter and Codex entry, off on the storytelling side.
+		model.subscribe("face", () => { for (const s of SLOTS) this.slots[s].occupant?.mounted.setSpelling?.(this.checked(s)); });
+		// Typewriter scrolling follows its settings live, wherever they were changed.
+		model.subscribe("settings", () => this.slots.centre.occupant?.mounted.setTypewriter?.(model.typewriterLine()));
+	}
+
+	/** What the right-click menu needs (Brief 28): the chapter's editor gets every row, a Codex entry in the context panel gets the ones that apply to it. */
+	private menuHooks(inChapter: boolean): EditorMenuHooks {
+		const model = this.model;
+		return {
+			inChapter,
+			active: () => model.nav.face === "storytelling",
+			typewriter: () => ({ available: !!model.running && !model.running.readOnlyReason && !model.running.settings.readOnly, on: model.typewriterLine() !== null }),
+			toggleTypewriter: () => void model.toggleTypewriter(),
+			find: () => this.find(false),
+			specialCharacters: () => model.running?.settings.values.typingSpecialCharacters ?? [],
+			neighbours: () => {
+				const n = model.chapterNeighbours();
+				return { previous: n.previous !== null, next: n.next !== null, canAdd: !!model.nav.book && !!model.running && !model.running.readOnlyReason };
+			},
+			go: (which) => void model.goToNeighbour(which),
+			newChapter: () => void model.addNextChapter(),
+			showInCodex: (path) => void model.showEntryInLibrary(path),
+			nameTaken: (name) => model.codexNameTaken(name),
+			createEntry: (name) => model.createCodexEntry(name),
+			openEntry: (path) => void model.followCodexLink(path),
+		};
+	}
+
+	private checked(slot: Slot): boolean {
+		return CHECKED.includes(slot) || this.model.nav.face === "editing";
 	}
 
 	/**
@@ -77,6 +113,18 @@ export class EditorHost {
 	liveText(path: string): string | null {
 		const slot = this.where(path);
 		return slot ? this.slots[slot].occupant!.mounted.view.state.doc.toString() : null;
+	}
+
+	/** Marks places in the text of the editor that holds `path` (the editing tools; an empty list clears them). Display only. */
+	markText(path: string, ranges: readonly MarkRange[]): void {
+		const slot = this.where(path);
+		if (slot) showMarks(this.slots[slot].occupant!.mounted.view, ranges);
+	}
+
+	/** Goes to a place in the text of the editor that holds `path`, selecting it. */
+	goTo(path: string, range: MarkRange): void {
+		const slot = this.where(path);
+		if (slot) goTo(this.slots[slot].occupant!.mounted.view, range);
 	}
 
 	private emitText(path: string, changes: Parameters<TextUpdate>[0], lengthBefore: number): void {
@@ -128,6 +176,14 @@ export class EditorHost {
 	redo(): boolean {
 		const f = this.focused();
 		return f ? redo(f.view) : false;
+	}
+	/** Puts the caret at the start or the end of the text in `slot` and gives it focus (the right-click menu's Previous and Next Chapter). */
+	placeCaret(slot: Slot, at: "start" | "end"): void {
+		const view = this.slots[slot].occupant?.mounted.view;
+		if (!view) return;
+		const pos = at === "start" ? 0 : view.state.doc.length;
+		view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
+		view.focus();
 	}
 	find(replace = false): void {
 		if (this.model.centreCovered && !this.focused()) return;
@@ -212,7 +268,9 @@ export class EditorHost {
 				return;
 			}
 			const editorHost = el("div", { class: "sf-editor" });
-			const mounted = session ? mountSessionEditor(editorHost, session, { covered: () => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false), typing: () => this.model.typingOptions(), links: this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive"), onUpdate: (c, n) => this.emitText(path, c, n) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
+			const covered = (): boolean => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false);
+			const links = this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive");
+			const mounted = session ? mountSessionEditor(editorHost, session, { covered, typing: () => this.model.typingOptions(), links, onUpdate: (c, n) => this.emitText(path, c, n), spelling: this.checked(slot), ...(slot === "lore" || (slot === "centre" && isLibraryChapterPath(path)) ? { extras: [contextMenu(this.menuHooks(slot === "centre"), covered, links.source)] } : {}), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
 			occupant = { path: session?.path ?? project.entry(path)?.path ?? path, mounted, session, offs: [] };
 			trackWriting(mounted.view);
 			if (session) this.watch(occupant, session);

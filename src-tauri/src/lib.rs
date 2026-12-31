@@ -13,7 +13,7 @@ use storyforge_fs::machine::MachineStore;
 use storyforge_fs::ops::Project;
 use storyforge_fs::watch::{Batcher, SleepDetector};
 use std::collections::HashMap;
-use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager, State, Theme};
 
 /// What the app holds about the open project. The folder is chosen by the native picker (or the recent
@@ -29,11 +29,14 @@ pub struct AppState {
     last_progress: Mutex<Instant>,
     /// Which of the app's own menu items are enabled, as the window last said: kept so a rebuilt menu (the recent list changed) keeps it.
     menu_enabled: Mutex<HashMap<String, bool>>,
+    menu_checked: Mutex<HashMap<String, bool>>,
     /// What `peek_recent` last listed for each recent entry (its folder and its sorted book folders), so `peek_recent_book` can check that the
     /// folder it lists again still has the same book at that position. Display information only; never used as a path.
     peeked: Mutex<HashMap<usize, (String, Vec<String>)>>,
     /// The labels the window gave the Open Recent menu, with the list they were matched to. Used only while the list is still that list.
     recent_names: Mutex<Option<(Vec<String>, Vec<String>)>>,
+    /// The open project's special characters, as the window last gave them: the rows of Edit ▸ Special Characters.
+    special_characters: Mutex<Vec<String>>,
 }
 
 /// A running watcher: dropping it (and setting `stop`) ends it.
@@ -208,11 +211,20 @@ fn remember_project(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
 }
 
 /// The window says which of the app's own menu items apply now (no project open, nothing selected, a read-only
-/// project). This sets those items enabled or disabled. It touches no files and reads none.
+/// project), and which are ticked. This sets those items and nothing else. It touches no files and reads none.
 #[tauri::command]
-fn set_menu_state(app: tauri::AppHandle, state: State<'_, AppState>, enabled: HashMap<String, bool>) {
+fn set_menu_state(app: tauri::AppHandle, state: State<'_, AppState>, enabled: HashMap<String, bool>, checked: HashMap<String, bool>) {
     *state.menu_enabled.lock().unwrap() = enabled;
+    *state.menu_checked.lock().unwrap() = checked;
     apply_menu_state(&app);
+}
+
+/// Gives Edit ▸ Special Characters its rows: the open project's own list. Labels only, cleaned and capped (`storyforge_fs::menu_characters`).
+/// It sets the app's own menu items and touches no file; choosing one only tells the window, which does the typing.
+#[tauri::command]
+fn set_special_characters(app: tauri::AppHandle, state: State<'_, AppState>, characters: Vec<String>) {
+    *state.special_characters.lock().unwrap() = storyforge_fs::menu_characters::clean(&characters);
+    refresh_menu(&app);
 }
 
 #[tauri::command]
@@ -505,6 +517,15 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         file.append(&PredefinedMenuItem::separator(app)?)?;
         file.append(&quit)?;
     }
+    // The project's special characters. Greyed until the window says there is somewhere to put one.
+    let characters_menu = Submenu::with_id(app, "special-characters", "Special Characters", false)?;
+    let characters = state.special_characters.lock().unwrap().clone();
+    if characters.is_empty() {
+        characters_menu.append(&MenuItem::with_id(app, "char-none", "None: add some in Settings", false, None::<&str>)?)?;
+    }
+    for ch in &characters {
+        characters_menu.append(&MenuItem::with_id(app, format!("char:{ch}"), storyforge_fs::menu_characters::label(ch), true, None::<&str>)?)?;
+    }
     let edit = Submenu::with_items(
         app,
         "Edit",
@@ -521,6 +542,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &PredefinedMenuItem::paste(app, None)?,
             &PredefinedMenuItem::select_all(app, None)?,
             &PredefinedMenuItem::separator(app)?,
+            &characters_menu,
+            &PredefinedMenuItem::separator(app)?,
             &item(app, "find", "Find…", Some("CmdOrCtrl+F"))?,
             &item(app, "replace", "Find and Replace…", Some("Alt+CmdOrCtrl+F"))?,
         ],
@@ -534,6 +557,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &item(app, "toggle-lore", "Show or Hide Context", Some("Alt+CmdOrCtrl+\\"))?,
             &PredefinedMenuItem::separator(app)?,
             &item(app, "theme-mode", "Theme Mode", None)?,
+            &CheckMenuItem::with_id(app, "typewriter-scrolling", "Typewriter Scrolling", true, false, None::<&str>)?,
         ],
     )?;
     // The diagnostic page exists only in development builds: this item is compiled out of a release.
@@ -559,12 +583,15 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     }
 }
 
-fn apply_items(items: Vec<MenuItemKind<tauri::Wry>>, enabled: &HashMap<String, bool>) {
+fn apply_items(items: Vec<MenuItemKind<tauri::Wry>>, enabled: &HashMap<String, bool>, checked: &HashMap<String, bool>) {
     for it in items {
         match it {
             MenuItemKind::Submenu(sub) => {
+                if let Some(v) = enabled.get(&sub.id().0) {
+                    let _ = sub.set_enabled(*v);
+                }
                 if let Ok(children) = sub.items() {
-                    apply_items(children, enabled);
+                    apply_items(children, enabled, checked);
                 }
             }
             MenuItemKind::MenuItem(mi) => {
@@ -572,17 +599,26 @@ fn apply_items(items: Vec<MenuItemKind<tauri::Wry>>, enabled: &HashMap<String, b
                     let _ = mi.set_enabled(*v);
                 }
             }
+            MenuItemKind::Check(mi) => {
+                if let Some(v) = enabled.get(&mi.id().0) {
+                    let _ = mi.set_enabled(*v);
+                }
+                if let Some(v) = checked.get(&mi.id().0) {
+                    let _ = mi.set_checked(*v);
+                }
+            }
             _ => {}
         }
     }
 }
 
-/// Re-applies the enabled flags the window last sent to the current menu.
+/// Re-applies the enabled flags and the ticks the window last sent to the current menu.
 fn apply_menu_state(app: &tauri::AppHandle) {
     let enabled = app.state::<AppState>().menu_enabled.lock().unwrap().clone();
+    let checked = app.state::<AppState>().menu_checked.lock().unwrap().clone();
     if let Some(menu) = app.menu() {
         if let Ok(items) = menu.items() {
-            apply_items(items, &enabled);
+            apply_items(items, &enabled, &checked);
         }
     }
 }
@@ -649,7 +685,7 @@ pub fn run() {
             let data_dir = app.path().app_local_data_dir()?;
             #[cfg(not(windows))]
             let data_dir = app.path().app_data_dir()?;
-            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None) });
+            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), menu_checked: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None), special_characters: Mutex::new(Vec::new()) });
             restore_window_state(app);
             install_quit_routes(app.handle());
             let menu = build_menu(app.handle())?;
@@ -669,7 +705,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info, pick_project, open_recent, remember_project, peek_recent, peek_recent_book, forget_recent, clear_recent, set_recent_names, recent_projects, recent_display, project_info, close_project, scan, stat, read_text, read_binary, read_outside, write_text, write_binary,
-            create_file, create_folder, compare_write, rename, retire, list_temp_leftovers, remove_temp, read_cover, pick_cover, machine_get, machine_set, watch_start, watch_stop, download_placeholder, reveal_in_finder, set_menu_state, quit_ready, close_progress
+            create_file, create_folder, compare_write, rename, retire, list_temp_leftovers, remove_temp, read_cover, pick_cover, machine_get, machine_set, watch_start, watch_stop, download_placeholder, reveal_in_finder, set_menu_state, set_special_characters, quit_ready, close_progress
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

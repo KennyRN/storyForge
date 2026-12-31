@@ -20,7 +20,6 @@ const chevron = (page: Page) => page.getByRole("button", { name: "Navigate" });
 const menu = (page: Page) => page.getByRole("menu", { name: "Navigate" });
 const item = (page: Page, name: string) => menu(page).getByRole("menuitem", { name, exact: true });
 const accent = (page: Page) => page.evaluate(() => { const d = document.createElement("i"); d.style.color = "var(--purpose-accent)"; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
-const accentFill = (page: Page) => page.evaluate(() => { const d = document.createElement("i"); d.style.backgroundColor = "var(--purpose-accent)"; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
 const outline = (l: ReturnType<Page["locator"]>) => l.evaluate((e) => getComputedStyle(e).outlineStyle);
 
 test.describe("the navigate menu's chevron", () => {
@@ -53,20 +52,20 @@ test.describe("the navigate menu", () => {
 		expect((await chevron(page).boundingBox())!.x).toBeGreaterThan(before + 20);
 	});
 
-	test("the menu holds Storytelling, the four tabs, a gap, Back Up Now, a gap and Open Project, with no project name", async ({ page }) => {
+	test("the menu holds Storytelling, Editing, the four tabs, a gap, Back Up Now, a gap and Open Project, with no project name", async ({ page }) => {
 		await openProject(page);
 		await chevron(page).click();
 		await expect(menu(page)).toBeVisible();
 		const rows = await menu(page).getByRole("menuitem").allInnerTexts();
-		expect(rows).toEqual(["Storytelling", "Codex", "Series", "Novel", "Archive", "Back Up Now", "Open Project"]);
+		expect(rows).toEqual(["Storytelling", "Editing", "Codex", "Series", "Novel", "Archive", "Back Up Now", "Open Project"]);
 		await expect(menu(page).locator(".sf-navmenu-name")).toHaveCount(0);
 		await expect(menu(page).getByRole("separator")).toHaveCount(2);
 		const order = await menu(page).evaluate((m) => Array.from(m.children).map((c) => c.getAttribute("role")));
-		expect(order).toEqual(["menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "separator", "menuitem", "separator", "menuitem"]);
-		expect(await menu(page).evaluate((e) => { const s = getComputedStyle(e); return [s.borderTopWidth, s.backgroundColor]; })).toEqual(["0px", await page.evaluate(() => { const d = document.createElement("i"); d.style.background = "var(--purpose-raised-bg)"; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })]);
+		expect(order).toEqual(["menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "separator", "menuitem", "separator", "menuitem"]);
+		expect(await menu(page).evaluate((e) => { const s = getComputedStyle(e); return [s.borderTopWidth, s.backgroundColor]; })).toEqual(["0px", await page.evaluate(() => { const d = document.createElement("i"); d.style.background = "var(--purpose-menu-bg)"; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })]);
 	});
 
-	test("the seven rows carry Kenny's icons at 32px, 0.5em before the text, the middle of the text's capital height on the icon's middle; all the text lines up in the one column; icons take the row's colour (decision 106, amended in 1.6.5)", async ({ page }) => {
+	test("the eight rows carry their icons at 24px, 0.5em before the text, the middle of the text's capital height on the icon's middle; all the text lines up in the one column; icons take the row's colour (decision 106, amended in 1.6.5)", async ({ page }) => {
 		await openProject(page);
 		await chevron(page).click();
 		const geo = await menu(page).evaluate((m) => Array.from(m.querySelectorAll<HTMLElement>("[role=menuitem]")).map((row) => {
@@ -82,34 +81,34 @@ test.describe("the navigate menu", () => {
 			ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
 			const cap = ctx.measureText("H").actualBoundingBoxAscent;
 			const s = svg.getBoundingClientRect();
-			return { label: row.textContent, em: parseFloat(cs.fontSize), textLeft: t.left, capMid: (box.top + box.bottom) / 2, capBox: box.height, cap, iconMid: (s.top + s.bottom) / 2, svg: { w: s.width, h: s.height, right: s.right }, fill: getComputedStyle(svg).fill, color: cs.color };
+			return { label: row.textContent, em: parseFloat(cs.fontSize), textLeft: t.left, capMid: (box.top + box.bottom) / 2, capBox: box.height, cap, iconMid: (s.top + s.bottom) / 2, svg: { w: s.width, h: s.height, right: s.right }, fill: [getComputedStyle(svg).fill, getComputedStyle(svg).stroke].find((v) => v !== "none"), color: cs.color };
 		}));
 		const column = geo[0].textLeft;
 		for (const g of geo) {
 			expect(Math.abs(g.textLeft - column), `${g.label}: one text column`).toBeLessThan(1);
-			expect(g.svg.w).toBeCloseTo(32, 0);
-			expect(g.svg.h).toBeCloseTo(32, 0);
+			expect(g.svg.w).toBeCloseTo(24, 0);
+			expect(g.svg.h).toBeCloseTo(24, 0);
 			expect(g.textLeft - g.svg.right, `${g.label}: the gap`).toBeCloseTo(0.5 * g.em, 0);
 			expect(Math.abs(g.capMid - g.iconMid), `${g.label}: capital height centred on the icon`).toBeLessThan(0.75);
 			expect(Math.abs(g.capBox - g.cap), `${g.label}: the label's box is its capital height`).toBeLessThan(1);
 			expect(g.fill, `${g.label}: the row's colour`).toBe(g.color);
 		}
-		expect(geo).toHaveLength(7);
+		expect(geo).toHaveLength(8);
 	});
 
-	test("where you are is a highlighted row (rule 1), on each side and each tab; every item does its job from both sides", async ({ page }) => {
+	test("where you are is a highlighted row (every menu's blue row), on each side and each tab; every item does its job from both sides", async ({ page }) => {
 		await openProject(page);
-		const green = await accent(page); // the accent fill, the surface's colour on it
+		const blue = await page.evaluate(() => { const d = document.createElement("i"); d.style.background = "var(--purpose-row-chosen)"; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }); // every menu's (Brief 31)
 		const fill = (l: ReturnType<typeof item>) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
 		await chevron(page).click();
-		expect(await fill(item(page, "Storytelling"))).toBe(await accentFill(page));
-		expect(await fill(item(page, "Codex"))).not.toBe(await accentFill(page));
+		expect(await fill(item(page, "Storytelling"))).toBe(blue);
+		expect(await fill(item(page, "Codex"))).not.toBe(blue);
 		await item(page, "Series").click();
 		await expect(page.getByRole("tab", { name: "series", selected: true })).toBeVisible();
 		await expect(page.locator(".sf-overview")).toBeVisible();
 		await chevron(page).click();
-		expect(await fill(item(page, "Series"))).toBe(await accentFill(page));
-		expect(await fill(item(page, "Storytelling"))).not.toBe(await accentFill(page));
+		expect(await fill(item(page, "Series"))).toBe(blue);
+		expect(await fill(item(page, "Storytelling"))).not.toBe(blue);
 		await item(page, "Codex").click();
 		await expect(page.getByRole("tab", { name: "codex", selected: true })).toBeVisible();
 		await chevron(page).click();
@@ -155,7 +154,7 @@ test.describe("the navigate menu", () => {
 		await page.keyboard.press("Enter");
 		await expect(item(page, "Storytelling")).toBeFocused();
 		await page.keyboard.press("ArrowDown");
-		await expect(item(page, "Codex")).toBeFocused();
+		await expect(item(page, "Editing")).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(item(page, "Storytelling")).toBeFocused();
 		await page.keyboard.press("End");
@@ -164,6 +163,7 @@ test.describe("the navigate menu", () => {
 		await expect(menu(page)).toHaveCount(0);
 		await expect(chevron(page)).toBeFocused();
 		expect(await outline(chevron(page))).not.toBe("none");
+		await page.keyboard.press("ArrowDown");
 		await page.keyboard.press("ArrowDown");
 		await page.keyboard.press("ArrowDown");
 		await page.keyboard.press("Enter");

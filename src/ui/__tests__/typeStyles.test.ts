@@ -21,11 +21,10 @@ const kebab = (id: string): string => id.replace(/[A-Z]/g, (c) => `-${c.toLowerC
 
 /**
  * The named exceptions, each with its reason (Kenny's rulings, 1.10.0): the prose headings are in em of the Prose style and the dressing's emphasis weights are real
- * bold and the marker's regular; the special-characters button and its characters draw a glyph, not words; the navigator's note is 0.8 of the line it sits in, so it
+ * bold and the marker's regular; the navigator's note is 0.8 of the line it sits in, so it
  * scales with the Navigator style.
  */
 const EXCEPTIONS: Record<string, string[]> = {
-	".sf-char": ["font-size"],
 	".sf-nav-note": ["font-size"],
 	".sf-heading-text": ["font-weight"],
 	".sf-heading-1": ["font-size"],
@@ -116,6 +115,15 @@ describe("the type styles", () => {
 			expect(prop(`ap-${part}-size`), part).toBe(`${d.size * APPEARANCE_BASE_PX}px`);
 			expect(prop(`ap-${part}-family`), part).toBe(FAMILY_INFO[d.font].css);
 		}
+	});
+
+	it("notifications have their own style, Atkinson at 15 px and normal weight, that no setting changes (Brief 31)", () => {
+		const text = readFileSync(path.join(uiRoot, "theme", "typeStyles.css"), "utf8");
+		expect(text).toMatch(/--ts-notice-family:\s*"Atkinson Hyperlegible Next", Arial/);
+		expect(text).toMatch(/--ts-notice-size:\s*15px/);
+		expect(text).toMatch(/--ts-notice-weight:\s*400/);
+		expect(TYPE_STYLES.some((x) => /notice/i.test(x.id))).toBe(false);
+		for (const sel of [".sf-notice", ".sf-editor-banner"]) expect(files.flatMap(declarations).filter((d) => d.selectors.includes(sel) && d.prop === "font-family").map((d) => d.value), sel).toEqual(["var(--ts-notice-family)"]);
 	});
 
 	it("no interface style is below 11 px, and the ranges hold their defaults", () => {

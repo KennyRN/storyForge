@@ -2,7 +2,7 @@ import { getBookChapters, numberedChapterTitle } from "../../core/book";
 import { bookDisplayTitle, getSeriesBooks, numberedBookTitle, readSeriesFrontmatter } from "../../core/series";
 import { applyHashNumbering } from "../../core/titleNumbering";
 import { el, fill } from "../kit/dom";
-import { addChapterIcon } from "../kit/statsIcons";
+import { addIcon } from "../kit/statsIcons";
 import { attachTooltip } from "../kit/tooltip";
 import { mountSelectList, type SelectState } from "../kit/selectList";
 import type { AppModel } from "../model";
@@ -67,7 +67,7 @@ export function mountNavigator(host: HTMLElement, model: AppModel): () => void {
 			class: "sf-select-row sf-select-add",
 			attrs: { type: "button", "aria-label": "Add the next chapter", ...(noWriting ? { disabled: "", title: noWriting } : {}) },
 			on: { click: () => (state.expanded = false, setBehind(false), void model.addNextChapter()) },
-		}, addChapterIcon());
+		}, addIcon());
 		if (!noWriting) attachTooltip(add, "add the next chapter");
 
 		const selectHost = el("div", { class: "sf-select-host" });

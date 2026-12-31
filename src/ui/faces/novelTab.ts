@@ -88,7 +88,7 @@ export function mountNovelTab(host: HTMLElement, model: AppModel): () => void {
 				onClick: (anchor) => {
 					const people = getCodexEntriesByType(project, "person");
 					showMenu(
-						[...(people.length ? people.map((p) => ({ label: p.name, onSelect: () => run("set the PoV", () => writeDefaultPov(project, book, p.path, p.name)) })) : [{ label: "No person entries in the Codex yet.", disabled: true }]), ...(pov ? [{ separator: true }, { label: "Clear", onSelect: () => run("clear the PoV", () => writeDefaultPov(project, book, null, null)) }] : [])],
+						[...(people.length ? people.map((p) => ({ label: p.name, onSelect: () => run("set the PoV", () => writeDefaultPov(project, book, p.path, p.name)) })) : [{ label: "No person entries in the Codex yet.", disabled: true }]), ...(pov ? [{ gap: true }, { label: "Clear", onSelect: () => run("clear the PoV", () => writeDefaultPov(project, book, null, null)) }] : [])],
 						menuPoint(anchor),
 					);
 				},

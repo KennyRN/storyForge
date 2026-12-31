@@ -38,11 +38,15 @@ export const DATA_COLOURS = ["yellow", "aqua", "blue", "orange", "purple"] as co
 export type DataColour = (typeof DATA_COLOURS)[number];
 
 /** The chapter length bar's colour (Brief 20, decision 160): `data` (the default, the project's data colour as it is now) or one of the five. Stored as the role name, written only on a change. */
-export const CHAPTER_BAR_COLOURS = ["data", ...DATA_COLOURS] as const;
+export const CHAPTER_BAR_COLOURS = ["steel", "data", ...DATA_COLOURS] as const;
 export type ChapterBarColour = (typeof CHAPTER_BAR_COLOURS)[number];
 
+/** Typewriter scrolling's set height (Brief 23): the middle of the chapter box, or a third of the way down. */
+export const TYPEWRITER_LINES = ["middle", "third"] as const;
+export type TypewriterLine = (typeof TYPEWRITER_LINES)[number];
+
 /** The text colours (Brief 17, decision 122), each stored as a role name like `data-colour`. The selection: blue (the default), plum (Everforest's visual background), green, yellow or grey (red is trouble). The highlight and the three emphasis colours take the same five colours as the data bars (red and green are excluded, decision 8); an emphasis colour may also be "text" (none: the text colour). */
-export const SELECTION_COLOURS = ["plum", "blue", "green", "yellow", "grey"] as const;
+export const SELECTION_COLOURS = ["plum", "blue", "green", "grey"] as const;
 export type SelectionColour = (typeof SELECTION_COLOURS)[number];
 export const EMPHASIS_COLOURS = ["text", ...DATA_COLOURS] as const;
 export type EmphasisColour = (typeof EMPHASIS_COLOURS)[number];
@@ -71,7 +75,7 @@ export const APPEARANCE_SIZE_STEP_SHIFT = 0.25;
 export const APPEARANCE_BASE_PX = 16;
 /** The author's defaults for each part (decision 84): font, weight and size in rem. A stored value that no longer exists falls back to these and is never rewritten. */
 export const APPEARANCE_DEFAULTS: Record<AppearancePart, { font: FontFamily; weight: number; size: number }> = {
-	codex: { font: "Atkinson Hyperlegible Next", weight: 400, size: 1 },
+	codex: { font: "SN Pro", weight: 400, size: 1 },
 	novel: { font: "Sofia Sans", weight: 900, size: 1 },
 	series: { font: "Sofia Sans", weight: 600, size: 0.75 },
 	chapter: { font: "SN Pro", weight: 300, size: 1.375 },
@@ -145,6 +149,9 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 	railColour: RailColour;
 	/** The chapter length bar under the chapter box on the storytelling side (Brief 20). */
 	chapterBarColour: ChapterBarColour;
+	/** Typewriter scrolling in the chapter editor (Brief 23): on or off, and where the caret's line is held. */
+	typewriterScrolling: boolean;
+	typewriterLine: TypewriterLine;
 	hideSeriesPane: boolean;
 	autoFocus: boolean;
 	layout: SfLayout;
@@ -167,7 +174,6 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 	typingShortcodes: boolean;
 	/** Codex names are offered in the shortcode popup too. */
 	typingShortcodeNames: boolean;
-	typingSpecialCharactersButton: boolean;
 	/** Words that begin with an apostrophe (`tis` for `’tis`). */
 	typingElisions: string[];
 	/** Names the autocorrect never puts in place of an all-lower-case word. */
@@ -176,7 +182,7 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 	typingWordList: string[];
 	/** Shortcodes: the letters after `~`, and the full text. */
 	typingShortcodeList: Record<string, string>;
-	/** The characters in the palette, in order. */
+	/** The characters in Edit ▸ Special Characters and the right-click menu, in order. */
 	typingSpecialCharacters: string[];
 }
 
@@ -197,7 +203,7 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	appearanceChapterWeight: APPEARANCE_DEFAULTS.chapter.weight,
 	appearanceChapterSize: APPEARANCE_DEFAULTS.chapter.size,
 	codexColour: "text",
-	dataColour: "blue",
+	dataColour: "aqua",
 	selectionColour: "blue",
 	boldColour: "orange",
 	italicColour: "orange",
@@ -209,7 +215,9 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	dataLabelColour: "muted",
 	dataValueColour: "text",
 	railColour: "bg2",
-	chapterBarColour: "data",
+	chapterBarColour: "steel",
+	typewriterScrolling: false,
+	typewriterLine: "middle",
 	hideSeriesPane: false,
 	autoFocus: true,
 	layout: "novelBrowse",
@@ -226,7 +234,6 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	typingNameAutocorrect: true,
 	typingShortcodes: true,
 	typingShortcodeNames: true,
-	typingSpecialCharactersButton: true,
 	typingElisions: [...DEFAULT_ELISIONS],
 	typingNameOptOuts: [],
 	typingWordList: [],
@@ -264,6 +271,8 @@ const FIELDS: Record<Key, { file: string; plugin: string; valid: (v: unknown) =>
 	dataLabelColour: { file: "data-label-colour", plugin: "-", valid: (v) => typeof v === "string" && (LABEL_COLOURS as readonly string[]).includes(v) },
 	dataValueColour: { file: "data-value-colour", plugin: "-", valid: (v) => typeof v === "string" && (LABEL_COLOURS as readonly string[]).includes(v) },
 	chapterBarColour: { file: "chapter-bar-colour", plugin: "-", valid: (v) => typeof v === "string" && (CHAPTER_BAR_COLOURS as readonly string[]).includes(v) },
+	typewriterScrolling: { file: "typewriter-scrolling", plugin: "-", valid: (v) => typeof v === "boolean" },
+	typewriterLine: { file: "typewriter-line", plugin: "-", valid: (v) => typeof v === "string" && (TYPEWRITER_LINES as readonly string[]).includes(v) },
 	railColour: { file: "rail-colour", plugin: "-", valid: (v) => typeof v === "string" && (RAIL_COLOURS as readonly string[]).includes(v) },
 	smallHeadingColour: { file: "small-heading-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
 	boldItalicColour: { file: "bold-italic-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
@@ -288,7 +297,6 @@ const FIELDS: Record<Key, { file: string; plugin: string; valid: (v: unknown) =>
 	typingNameAutocorrect: { file: "typing-name-autocorrect", plugin: "-", valid: (v) => typeof v === "boolean" },
 	typingShortcodes: { file: "typing-shortcodes", plugin: "-", valid: (v) => typeof v === "boolean" },
 	typingShortcodeNames: { file: "typing-shortcode-names", plugin: "-", valid: (v) => typeof v === "boolean" },
-	typingSpecialCharactersButton: { file: "typing-special-characters-button", plugin: "-", valid: (v) => typeof v === "boolean" },
 	typingElisions: { file: "typing-elisions", plugin: "-", valid: isElisionList },
 	typingNameOptOuts: { file: "typing-name-opt-outs", plugin: "-", valid: isNameList },
 	typingWordList: { file: "typing-word-list", plugin: "-", valid: isNameList },

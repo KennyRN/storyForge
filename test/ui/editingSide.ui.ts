@@ -1,0 +1,146 @@
+import { expect, test, type Page } from "@playwright/test";
+import { DOC_END, openPreview, shot } from "./helpers";
+
+const CH1 = "_story-library/aaa/ch-a1.md";
+const PROSE = [
+	"# The Harbour",
+	"",
+	"The lantern swung on its hook, and the lantern light ran quietly along the wet boards. Jane saw the the boat before she heard it, and just stood there, very still.",
+	"",
+	`“You came,” said Sam. He could see ${Array.from({ length: 12 }, () => "past her to where").join(" and ")}.`,
+	"",
+	...Array.from({ length: 30 }, (_, i) => `Filling paragraph ${i + 1} keeps the page long enough to scroll.\n`),
+	"At the last she suddenly laughed.",
+].join("\n");
+
+async function openEditing(page: Page): Promise<void> {
+	await openPreview(page);
+	const file = await page.evaluate((p) => window.__preview.read(p), CH1);
+	const front = /^---\n[\s\S]*?\n---\n/.exec(file ?? "")?.[0] ?? "";
+	await page.evaluate((a) => window.__preview.touch(a[0], a[1]), [CH1, front + PROSE]);
+	await page.locator("[data-recent='0']").click();
+	await page.waitForFunction(() => !!window.__app?.editors);
+	await expect(page.locator(".sf-slot--centre .cm-content")).toContainText("The lantern swung");
+	await go(page, "Editing");
+}
+async function go(page: Page, name: string): Promise<void> {
+	await page.getByRole("button", { name: "Navigate" }).click();
+	await page.getByRole("menuitem", { name, exact: true }).click();
+}
+const tools = (page: Page) => page.getByRole("region", { name: "Editing tools" });
+const tool = (page: Page, name: string) => tools(page).getByRole("button", { name: new RegExp(`^${name}`) });
+const row = (page: Page, name: string) => page.locator(".sf-codex-tree [data-key]").filter({ hasText: name }).first();
+const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!;
+const selected = (page: Page) => page.evaluate(() => getSelection()!.toString());
+
+test.describe("the editing side", () => {
+	test("is storytelling's layout with the tools in the context panel, and nothing moves between the two", async ({ page }) => {
+		await openEditing(page);
+		await expect(page.getByRole("navigation", { name: "Editing" })).toBeVisible();
+		await expect(page.getByRole("tree", { name: "Codex" })).toBeVisible();
+		await expect(page.locator(".sf-slot--centre")).not.toHaveAttribute("inert");
+		await expect(tools(page).locator(".sf-editing-name")).toHaveText(["Repeated words", "Doubled words", "Filler words", "Filter words", "Adverbs", "Long sentences"]);
+		await shot(page, "editing-side");
+		const [left, centre, card] = [await box(page, ".sf-left"), await box(page, ".sf-slot--centre"), await box(page, ".sf-editing-card")];
+		expect(card.y).toBeCloseTo(centre.y, 0);
+		expect(card.y + card.height).toBeCloseTo(centre.y + centre.height, 0);
+		await go(page, "Storytelling");
+		await expect(tools(page)).toBeHidden();
+		expect(await box(page, ".sf-left")).toEqual(left);
+		expect(await box(page, ".sf-slot--centre")).toEqual(centre);
+	});
+
+	test("a Codex entry splits the panel: tools above, the entry below, in what the tools leave", async ({ page }) => {
+		await openEditing(page);
+		await row(page, "Jane").click();
+		await expect(page.locator(".sf-lore-host .cm-content")).toBeVisible();
+		const gap = async () => { const [t, e] = [await box(page, ".sf-editing-card"), await box(page, ".sf-lore-host .sf-editor-pane")]; return { gap: e.y - (t.y + t.height), entry: e.height, foot: e.y + e.height }; };
+		const closed = await gap();
+		expect(closed.gap).toBeCloseTo(28, 0);
+		await shot(page, "editing-side-entry");
+		await tool(page, "Repeated words").click();
+		const opened = await gap();
+		expect(opened.gap).toBeCloseTo(28, 0);
+		expect(opened.entry).toBeLessThan(closed.entry);
+		expect(opened.entry).toBeGreaterThan(200);
+		expect(opened.foot).toBeCloseTo(closed.foot, 0);
+		await shot(page, "editing-side-split");
+		await row(page, "Jane").click(); // the same entry again closes it, and the tools have the panel back
+		await expect(page.locator(".sf-lore-host .cm-content")).toHaveCount(0);
+		const [card, centre] = [await box(page, ".sf-editing-card"), await box(page, ".sf-slot--centre")];
+		expect(card.y + card.height).toBeCloseTo(centre.y + centre.height, 0);
+	});
+
+	test("a tool marks its finds in the chapter; choosing one selects it there; one tool is open at a time", async ({ page }) => {
+		await openEditing(page);
+		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
+		await tool(page, "Doubled words").click();
+		await expect(page.locator(".sf-edit-mark")).toHaveText(["the the"]);
+		await tool(page, "Filler words").click();
+		await expect(tool(page, "Doubled words")).toHaveAttribute("aria-expanded", "false");
+		await expect(tools(page).locator(".sf-editing-find strong")).toHaveText(["just", "very", "suddenly"]);
+		await tools(page).locator(".sf-editing-find").last().click();
+		expect(await selected(page)).toBe("suddenly");
+		await expect(page.locator(".sf-edit-mark", { hasText: "suddenly" })).toBeInViewport();
+		await go(page, "Storytelling");
+		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
+	});
+
+	test("the counts follow the typing, and a find chosen straight after typing is still the right one", async ({ page }) => {
+		await openEditing(page);
+		await tool(page, "Filler words").click();
+		await page.evaluate(() => window.__app.editors!.focus("centre"));
+		await page.keyboard.press(DOC_END);
+		await page.keyboard.type(" It was really over.");
+		await expect(tool(page, "Filler words")).toContainText("4");
+		await page.keyboard.press("ControlOrMeta+Home");
+		await page.keyboard.type("Moved along. ");
+		await tools(page).locator(".sf-editing-find").first().click({ delay: 0 });
+		expect(await selected(page)).toBe("just");
+	});
+
+	test("the tools change nothing: opening, stepping through and leaving writes no byte", async ({ page }) => {
+		await openEditing(page);
+		const before = await page.evaluate((p) => window.__preview.read(p), CH1);
+		for (const name of ["Repeated words", "Doubled words", "Filler words", "Filter words", "Adverbs", "Long sentences"]) {
+			await tool(page, name).click();
+			await tools(page).locator(".sf-editing-find").first().click();
+		}
+		await go(page, "Storytelling");
+		await page.waitForTimeout(2500); // past the save delay
+		expect(await page.evaluate((p) => window.__preview.read(p), CH1)).toBe(before);
+		expect(await page.evaluate(() => window.__app.running!.sessions?.live() ?? null)).toBeNull();
+	});
+
+	test("changing between storytelling and editing ends the writing session, by way of the library too; the text and undo carry across", async ({ page }) => {
+		await openEditing(page);
+		const live = () => page.evaluate(() => window.__app.running!.sessions?.live() !== null);
+		await page.evaluate(() => window.__app.editors!.focus("centre"));
+		await page.keyboard.press(DOC_END);
+		await page.keyboard.type(" Honed.");
+		expect(await live()).toBe(true);
+		await go(page, "Novel");
+		expect(await live()).toBe(true);
+		await go(page, "Editing");
+		expect(await live()).toBe(true); // back to the side it was made on
+		await go(page, "Novel");
+		await go(page, "Storytelling");
+		expect(await live()).toBe(false);
+		await page.evaluate(() => window.__app.editors!.focus("centre"));
+		await expect(page.locator(".sf-slot--centre .cm-content")).toContainText("Honed.");
+		await page.keyboard.press("ControlOrMeta+z");
+		await expect(page.locator(".sf-slot--centre .cm-content")).not.toContainText("Honed.");
+	});
+
+	test("the project opens in storytelling after being left in editing, and Flip Side goes to the library", async ({ page }) => {
+		await openEditing(page);
+		await page.waitForTimeout(600);
+		await page.reload();
+		await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
+		await page.locator("[data-recent='0']").click();
+		await expect(page.getByRole("navigation", { name: "Storytelling" })).toBeVisible();
+		await go(page, "Editing");
+		await page.evaluate(() => window.__preview.emit("menu", "flip-face"));
+		await expect(page.getByRole("navigation", { name: "Library" })).toBeVisible();
+	});
+});
