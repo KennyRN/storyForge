@@ -10,6 +10,7 @@ import { DocumentFolder } from "../documentFolder";
 import { FolderBackend, FolderError, type Invoke } from "../folderBackend";
 import { EditorPanels, SLOTS, type Slot } from "./editorPanels";
 import { chevron } from "./chevron";
+import { icon } from "./icons";
 import { defaultWidths, divider, fitWidths, NOTEBOOK_MIN, shareHeights, type Widths } from "./layout";
 import { Notebook, type NotebookInfo, pinnedRows } from "./notebook";
 import { openPinnedDialog, type PinnedNotebook } from "./pinned";
@@ -41,19 +42,29 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	let books: Notebook[] = [];
 	let heights: number[] = [];
 	let pinned: readonly PinnedNotebook[] = [];
-	/** The notebook last used: the File menu's Open Folder replaces it. */
+	/** The notebook last used, in the left panel or an editor: Open Folder replaces it. */
 	let current: Notebook | null = null;
+	const inUse = (): Notebook | null => current ?? books[0] ?? null;
 	let widths: Widths | null = null;
 
 	// ------------------------------------------------------------------------------- the parts
 	const bookHost = el("div", { class: "df-notebooks" });
-	const menuButton = chevron(() => [
-		{
-			label: "Open Another Notebook",
-			submenu: [...pinnedRows(pinned).map((p, i) => ({ label: p.text, disabled: pinned[i].notebook !== null, onSelect: () => void choose("pick_pinned", null, { index: i }) })), ...(pinned.length ? [{ gap: true }] : []), { label: "Open Folder…", onSelect: () => void choose("pick_folder", null) }],
-		},
-		{ label: "Pinned Notebooks…", onSelect: showPinned },
-	]);
+	const menuButton = chevron(() => {
+		// With several open, these two act on the one last used, so they name it.
+		const book = inUse();
+		const [pin, several] = [book && pinOf(book), books.length > 1];
+		const which = book && several ? label(book) : "This Notebook";
+		return [
+			{ label: "Open Folder…", iconElement: icon("folder-open", 24), title: book && several ? `Opens in place of ${label(book)}` : undefined, onSelect: () => void choose("pick_folder", book) },
+			{
+				label: "Open Another Notebook",
+				submenu: [...pinnedRows(pinned).map((p, i) => ({ label: p.text, disabled: pinned[i].notebook !== null, onSelect: () => void choose("pick_pinned", null, { index: i }) })), ...(pinned.length ? [{ gap: true }] : []), { label: "Open Folder…", iconElement: icon("folder-open", 24), onSelect: () => void choose("pick_folder", null) }],
+			},
+			{ gap: true },
+			{ label: `${pin ? "Unpin" : "Pin"} ${which}`, iconElement: icon(pin ? "unpin" : "pin", 24), disabled: !book, onSelect: () => void (pin ? changePinned("unpin_notebook", { index: pinned.indexOf(pin) }) : changePinned("pin_notebook", { notebook: book!.id })) },
+			{ label: "Pinned Notebooks…", onSelect: showPinned },
+		];
+	});
 	const treePanel = el("nav", { class: "df-tree-panel", attrs: { "aria-label": "Notebooks" } }, menuButton, bookHost);
 	const hosts: Record<Slot, HTMLElement> = { main: el("section", { class: "df-panel df-panel--main" }), secondary: el("section", { class: "df-panel df-panel--secondary" }) };
 
@@ -79,6 +90,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 
 	const editors = new EditorPanels(hosts, {
 		notices,
+		onUse: (book) => (current = books.find((b) => b === book) ?? current),
 		onChange: () => {
 			for (const b of books) b.tree.draw();
 			keepView();
@@ -216,7 +228,6 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 			canClose: () => books.length > 1,
 			openFolder: (b) => void choose("pick_folder", b),
 			openPinned: (b, index) => void choose("pick_pinned", b, { index }),
-			setPinned: (b, on) => void (on ? changePinned("pin_notebook", { notebook: b.id }) : changePinned("unpin_notebook", { index: pinned.findIndex((p) => p.notebook === b.id) })),
 			close: (b) => void closeBook(b),
 			openDocument: (slot, b, path) => void editors.open(slot, b, path),
 			closeDocument: (slot) => void editors.close(slot),
@@ -319,7 +330,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		await host.invoke("quit_ready");
 	}
 	const onMenu = (id: string): void => {
-		const instead = current ?? books[0] ?? null;
+		const instead = inUse();
 		if (id === "open-folder") void choose("pick_folder", instead);
 		else if (id === "open-another") void choose("pick_folder", null);
 		else if (id.startsWith("recent:")) void choose("pick_recent", instead, { index: Number(id.slice("recent:".length)) });

@@ -1,4 +1,4 @@
-import { createElement, type IconNode, PanelRight, PinOff } from "lucide";
+import { createElement, type IconNode, PanelRight } from "lucide";
 
 /** The Codex list's solid folder: the same shape as `FOLDER_FILLED` in storyForge's src/ui/kit/icons.ts. */
 const FOLDER_FILLED: IconNode = [
@@ -8,8 +8,13 @@ const FOLDER_FILLED: IconNode = [
 /** The chevron of storyForge's left panel: the same shape as `chevronDownIcon` in src/ui/kit/statsIcons.ts. */
 const CHEVRON: IconNode = [["path", { d: "M6 9l6 6l6 -6" }]];
 
+/** The chevron menu's own, supplied by Kenny: Tabler's folder-open, and Coolicons' pin and pin-off. Sources and licences: Icon Licences.md. */
+const FOLDER_OPEN: IconNode = [["path", { d: "M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2" }]];
+const PIN: IconNode = [["path", { d: "M12 3H16C17.10457 3 18 3.89543 18 5C18 6.10457 17.10457 7 16 7C15.44772 7 15 7.44772 15 8V11C15 13 19 13 19 15V16C19 16.55228 18.55228 17 18 17H6C5.44772 17 5 16.55228 5 16V15C5 13 9 13 9 11V8C9 7.44772 8.55228 7 8 7C6.89543 7 6 6.10457 6 5C6 3.89543 6.89543 3 8 3ZM12 17V21" }]];
+const PIN_OFF: IconNode = [["path", { d: "M11 3H12H16C17.10457 3 18 3.89543 18 5C18 6.10457 17.10457 7 16 7C15.72386 7 15.47386 7.11193 15.2929 7.2929M18.7071 16.7071C18.52614 16.88807 18.27614 17 18 17H6C5.44772 17 5 16.55228 5 16V15C5 13 9 13 9 11V8C9 7.44772 8.55228 7 8 7C6.89543 7 6 6.10457 6 5C6 4.70653 6.06321 4.42782 6.17675 4.17675M12 17V21M4 2L22 20" }]];
+
 /** Lucide icons (ISC; see Icon Licences.md). Importing only these keeps the bundle to them. */
-const ICONS = { "folder-filled": FOLDER_FILLED, chevron: CHEVRON, secondary: PanelRight, unpin: PinOff } satisfies Record<string, IconNode>;
+const ICONS = { "folder-filled": FOLDER_FILLED, chevron: CHEVRON, secondary: PanelRight, "folder-open": FOLDER_OPEN, pin: PIN, unpin: PIN_OFF } satisfies Record<string, IconNode>;
 
 /** An icon in the current text colour. Decorative: the control it sits in carries the label. */
 export function icon(name: keyof typeof ICONS, size = 16): SVGElement {

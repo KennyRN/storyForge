@@ -25,7 +25,6 @@ export interface NotebookHooks {
 	canClose(): boolean;
 	openFolder(book: Notebook): void;
 	openPinned(book: Notebook, index: number): void;
-	setPinned(book: Notebook, on: boolean): void;
 	close(book: Notebook): void;
 
 	openDocument(slot: Slot, book: Notebook, path: string): void;
@@ -115,11 +114,9 @@ export class Notebook implements PanelNotebook {
 	private rows(): SelectRow[] {
 		const { hooks } = this;
 		const pinned = hooks.pinned();
-		const here = pinned.some((p) => p.notebook === this.id);
 		return [
 			...pinnedRows(pinned).map((r, i) => ({ ...r, active: pinned[i].notebook === this.id })),
 			{ key: "open", text: "Open Folder…", separatorBefore: pinned.length > 0 },
-			{ key: here ? "unpin" : "pin", text: here ? "Unpin This Notebook" : "Pin This Notebook" },
 			...(hooks.canClose() ? [{ key: "close", text: "Close Notebook" }] : []),
 		];
 	}
@@ -128,10 +125,6 @@ export class Notebook implements PanelNotebook {
 		const { hooks } = this;
 		if (key === "open") hooks.openFolder(this);
 		else if (key === "close") hooks.close(this);
-		else if (key === "pin" || key === "unpin") {
-			this.focusName();
-			hooks.setPinned(this, key === "pin");
-		}
 		else {
 			const index = Number(key.slice("pinned:".length));
 			if (hooks.pinned()[index]?.notebook !== this.id) hooks.openPinned(this, index);

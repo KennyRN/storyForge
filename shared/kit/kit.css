@@ -247,6 +247,22 @@
 	width: 1em;
 	flex: none;
 }
+/* With icons, the rows of storyForge's Navigate menu (faces.css, .sf-navmenu-row): a 24px icon, its middle on the capitals' middle. */
+.sf-menu-item--icon {
+	align-items: center;
+	gap: 0.5em;
+	min-height: 36px;
+	padding: 4px 8px;
+}
+.sf-menu-item--icon .sf-menu-tick {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+}
+.sf-menu-item--icon .sf-menu-label {
+	text-box: trim-both cap alphabetic;
+}
 .sf-menu-key {
 	flex: none;
 	margin-left: 18px;

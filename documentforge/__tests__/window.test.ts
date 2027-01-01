@@ -15,14 +15,17 @@ describe("the file tree's rows", () => {
 	const shown = (...open: string[]): string[] => treeRows(entries, new Set(open)).map((r) => "  ".repeat(r.depth) + r.name);
 
 	it("puts folders first, in name order, and leaves out folders that hold no document", () => {
-		expect(shown()).toEqual(["docs", "A.md", "b.md"]);
+		expect(shown()).toEqual(["docs", "A", "b"]);
+	});
+	it("takes only .md off a document's name, and nothing off a folder's", () => {
+		expect(treeRows([folder("v1.md"), file("v1.md/a.b.md"), file("c.MD"), file("c.markdown")], new Set(["v1.md"])).map((r) => r.name)).toEqual(["v1.md", "a.b", "c", "c.markdown"]);
 	});
 	it("shows what is in an open folder, counting numbers as numbers", () => {
-		expect(shown("docs")).toEqual(["docs", "  deep", "  2 first.md", "  10 last.md", "A.md", "b.md"]);
+		expect(shown("docs")).toEqual(["docs", "  deep", "  2 first", "  10 last", "A", "b"]);
 		expect(shown("docs", "docs/deep", "docs/deep/er")).toContain("      x.markdown");
 	});
 	it("shows nothing of an open folder inside a closed one", () => {
-		expect(shown("docs/deep")).toEqual(["docs", "A.md", "b.md"]);
+		expect(shown("docs/deep")).toEqual(["docs", "A", "b"]);
 	});
 	it("names the folders above a document, outermost first", () => {
 		expect(foldersAbove("a/b/c.md")).toEqual(["a", "a/b"]);

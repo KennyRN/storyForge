@@ -23,7 +23,8 @@ const called = (page: Page, cmd: string): Promise<number> => page.evaluate((c) =
 /** As `called`, but only those the window has had its answer to. */
 const answered = (page: Page, cmd: string): Promise<number> => page.evaluate((c) => (window as unknown as { preview: PreviewApi }).preview.calls.filter((x) => x.cmd === c && x.answered).length, cmd);
 
-const row = (page: Page, name: string): Locator => page.getByRole("treeitem", { name, exact: true });
+/** A document's row, by its file name. The list shows it without ".md". */
+const row = (page: Page | Locator, file: string): Locator => page.getByRole("treeitem", { name: file.replace(/\.md$/, ""), exact: true });
 const main = (page: Page): Locator => page.getByRole("region", { name: "Main editor" });
 const secondary = (page: Page): Locator => page.getByRole("region", { name: "Secondary editor" });
 const text = (panel: Locator): Locator => panel.locator(".cm-content");
@@ -37,9 +38,9 @@ const openBeside = async (page: Page, name: string): Promise<void> => {
 test("shows the folder's documents, folders first, without folders that hold none", async ({ page }) => {
 	await start(page);
 	await expect(name(page, "Allotment")).toBeVisible();
-	await expect(page.locator(".df-row-name")).toHaveText(["archive", "notes", "plans", "README.md"]);
+	await expect(page.locator(".df-row-name")).toHaveText(["archive", "notes", "plans", "README"]);
 	await row(page, "notes").click();
-	await expect(page.locator(".df-row-name")).toHaveText(["archive", "notes", "pests.md", "sowing.md", "plans", "README.md"]);
+	await expect(page.locator(".df-row-name")).toHaveText(["archive", "notes", "pests", "sowing", "plans", "README"]);
 	await row(page, "notes").click();
 	await expect(row(page, "pests.md")).toHaveCount(0);
 });
@@ -372,7 +373,7 @@ const book = (page: Page, notebook: string): Locator => page.getByRole("region",
 const pick = (page: Page, notebook: string, files: Record<string, string>): Promise<unknown> => act(page, "pick", { name: notebook, files });
 const menu = async (page: Page, ...items: string[]): Promise<void> => {
 	await page.getByRole("button", { name: "Notebooks menu" }).click();
-	for (const i of items) await page.getByRole("menuitem", { name: i, exact: true }).click();
+	for (const i of items) await page.getByRole("menuitem", { name: i, exact: true }).last().click(); // the submenu's, where both have it
 };
 /** Opens a second notebook below the first. */
 const another = async (page: Page, notebook = "Second"): Promise<void> => {
@@ -385,12 +386,12 @@ const listed = (page: Page): Locator => page.getByRole("list", { name: "Notebook
 test("the notebook's name opens the list of pinned notebooks; choosing one puts it in this one's place", async ({ page }) => {
 	await start(page);
 	await name(page, "Allotment").click();
-	await expect(listed(page)).toHaveText(["Open Folder…", "Pin This Notebook"]);
-	await listed(page).getByText("Pin This Notebook").click();
-	await expect(name(page, "Allotment")).toBeFocused();
+	await expect(listed(page)).toHaveText(["Open Folder…"]);
+	await page.keyboard.press("Escape");
+	await menu(page, "Pin This Notebook");
 	await pick(page, "Second", { "b.md": "beta\n" });
 	await name(page, "Allotment").click();
-	await expect(listed(page)).toHaveText(["Allotment", "Open Folder…", "Unpin This Notebook"]);
+	await expect(listed(page)).toHaveText(["Allotment", "Open Folder…"]);
 	await listed(page).getByText("Open Folder…").click();
 	await expect(books(page)).toHaveCount(1);
 	await name(page, "Second").click();
@@ -410,10 +411,10 @@ test("a second notebook opens below the first, and each saves into its own folde
 	await start(page);
 	await another(page);
 	await expect(books(page)).toHaveCount(2);
-	await book(page, "Allotment").getByRole("treeitem", { name: "README.md" }).click();
+	await row(book(page, "Allotment"), "README.md").click();
 	await expect(text(main(page))).toBeFocused();
 	await page.keyboard.type("One. ");
-	const second = book(page, "Second").getByRole("treeitem", { name: "README.md" });
+	const second = row(book(page, "Second"), "README.md");
 	await expect(second).toHaveAttribute("aria-selected", "false"); // the other README is the open one
 	await second.click({ button: "right" });
 	await page.getByRole("menuitem", { name: "Open in secondary editor" }).click();
@@ -432,8 +433,8 @@ test("a second notebook opens below the first, and each saves into its own folde
 test("closing a notebook saves and closes its documents only; the last one can't be closed", async ({ page }) => {
 	await start(page);
 	await another(page);
-	await book(page, "Allotment").getByRole("treeitem", { name: "README.md" }).click();
-	await book(page, "Second").getByRole("treeitem", { name: "b.md" }).click({ button: "right" });
+	await row(book(page, "Allotment"), "README.md").click();
+	await row(book(page, "Second"), "b.md").click({ button: "right" });
 	await page.getByRole("menuitem", { name: "Open in secondary editor" }).click();
 	await expect(text(secondary(page))).toBeFocused();
 	await page.keyboard.type("Kept. ");
@@ -475,8 +476,8 @@ test("dragging between two notebooks shares the panel out, the names stay put, a
 	expect(Math.abs((await height(1)) - (b + 150))).toBeLessThanOrEqual(1);
 	expect((await name(page, "Second").boundingBox())!.height).toBe(named);
 	// The name stays where it is while the documents scroll.
-	await book(page, "Allotment").getByRole("treeitem", { name: "notes" }).click();
-	await book(page, "Allotment").getByRole("treeitem", { name: "plans" }).click();
+	await row(book(page, "Allotment"), "notes").click();
+	await row(book(page, "Allotment"), "plans").click();
 	const tree = book(page, "Allotment").getByRole("tree");
 	const nameAt = (await name(page, "Allotment").boundingBox())!;
 	await page.setViewportSize({ width: 1280, height: 420 });
@@ -495,8 +496,8 @@ test("dragging between two notebooks shares the panel out, the names stay put, a
 
 test("the pinned notebooks' names are the app's own, and show everywhere; each says where it is", async ({ page }) => {
 	await start(page);
-	await name(page, "Allotment").click();
-	await listed(page).getByText("Pin This Notebook").click();
+	await menu(page, "Pin This Notebook");
+	await expect.poll(() => answered(page, "pin_notebook")).toBe(1);
 	await pick(page, "Work", { "w.md": "work\n" });
 	await menu(page, "Pinned Notebooks…");
 	const dialog = page.getByRole("dialog", { name: "Pinned Notebooks" });
@@ -537,11 +538,11 @@ test("the chevron's menu opens and closes, and the last notebook's list opens up
 	await start(page);
 	const button = page.getByRole("button", { name: "Notebooks menu" });
 	await button.click();
-	await expect(page.getByRole("menuitem")).toHaveText([/Open Another Notebook/, /Pinned Notebooks…/]);
+	await expect(page.getByRole("menuitem")).toHaveText([/Open Folder…/, /Open Another Notebook/, /Pin This Notebook/, /Pinned Notebooks…/]);
 	await button.click();
 	await expect(page.getByRole("menuitem")).toHaveCount(0);
 	await button.click();
-	await expect(page.getByRole("menuitem")).toHaveCount(2);
+	await expect(page.getByRole("menuitem")).toHaveCount(4);
 	await page.keyboard.press("Escape");
 	await expect(button).toBeFocused();
 	await another(page);
@@ -553,4 +554,36 @@ test("the chevron's menu opens and closes, and the last notebook's list opens up
 	expect(list.y).toBeGreaterThanOrEqual(0);
 	expect(list.y + list.height <= 800).toBe(true);
 	expect(nameAt.y + nameAt.height).toBeLessThanOrEqual(800);
+});
+
+test("the chevron's menu opens a folder in the notebook's place, and pins and unpins it; with several open it means the one last used", async ({ page }) => {
+	await start(page);
+	const item = (n: string): Locator => page.getByRole("menuitem", { name: n, exact: true });
+	const open = (): Promise<void> => page.getByRole("button", { name: "Notebooks menu" }).click();
+	await open();
+	for (const n of ["Open Folder…", "Pin This Notebook"]) expect((await item(n).locator("svg").boundingBox())!.width).toBe(24);
+	await item("Pin This Notebook").click();
+	await expect.poll(() => answered(page, "pin_notebook")).toBe(1);
+	await open();
+	await item("Unpin This Notebook").click();
+	await expect.poll(() => answered(page, "unpin_notebook")).toBe(1);
+	await open();
+	await expect(item("Pin This Notebook")).toBeVisible();
+	await page.keyboard.press("Escape");
+	await pick(page, "Recipes", { "a.md": "a\n" });
+	await menu(page, "Open Folder…");
+	await expect(name(page, "Recipes")).toBeVisible();
+	await expect(books(page)).toHaveCount(1);
+	await another(page);
+	await open();
+	await expect(item("Pin Second")).toBeVisible();
+	await page.keyboard.press("Escape");
+	// Being in a document is using its notebook.
+	await row(book(page, "Recipes"), "a.md").click();
+	await row(book(page, "Second"), "b.md").focus();
+	await text(main(page)).click();
+	await open();
+	await item("Pin Recipes").click();
+	await name(page, "Second").click();
+	await expect(listed(page)).toHaveText(["Recipes", "Open Folder…", "Close Notebook"]);
 });

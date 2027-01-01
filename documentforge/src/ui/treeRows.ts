@@ -4,6 +4,7 @@ import type { FolderEntry } from "../folderBackend";
 
 export interface TreeRow {
 	path: string;
+	/** As shown: a document without its ".md". Another ending (".markdown") stays, so two documents never look the same for want of it. */
 	name: string;
 	kind: "file" | "folder";
 	/** 0 at the top. */
@@ -38,7 +39,7 @@ export function treeRows(entries: readonly FolderEntry[], expanded: ReadonlySet<
 	}
 	const rows: TreeRow[] = [];
 	const add = (parent: string, depth: number): void => {
-		const list = (inside.get(parent) ?? []).map((e) => ({ e, name: baseName(e.path) }));
+		const list = (inside.get(parent) ?? []).map((e) => ({ e, name: e.kind === "file" ? baseName(e.path).replace(/\.md$/i, "") : baseName(e.path) }));
 		list.sort((a, b) => (a.e.kind === b.e.kind ? natural.compare(a.name, b.name) : a.e.kind === "folder" ? -1 : 1));
 		for (const { e, name } of list) {
 			const open = e.kind === "folder" && expanded.has(foldKey(e.path));

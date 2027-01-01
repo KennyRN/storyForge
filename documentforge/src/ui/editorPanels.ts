@@ -34,6 +34,8 @@ interface Occupant {
 
 export interface EditorPanelsHooks {
 	notices: NoticeCenter;
+	/** The author is in one of this notebook's documents. */
+	onUse(book: PanelNotebook): void;
 	/** A panel's document changed. */
 	onChange(): void;
 }
@@ -56,7 +58,11 @@ export class EditorPanels {
 		private readonly hooks: EditorPanelsHooks,
 	) {
 		for (const slot of SLOTS) {
-			hosts[slot].addEventListener("focusin", () => (this.active = slot));
+			hosts[slot].addEventListener("focusin", () => {
+				this.active = slot;
+				const o = this.held[slot];
+				if (o) hooks.onUse(o.book);
+			});
 			this.draw(slot);
 		}
 	}

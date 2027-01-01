@@ -12,6 +12,8 @@ export interface MenuItem {
 	checked?: boolean;
 	/** A line of information that can't be chosen or focused. */
 	quiet?: boolean;
+	/** Drawn at 24px before the label, as in storyForge's Navigate menu. Where one row has an icon, the others leave its room. */
+	iconElement?: SVGElement;
 	/** A submenu, opened with Right or a click and closed with Left or Escape. */
 	submenu?: MenuItem[];
 	/** Why a greyed row is greyed. */
@@ -95,6 +97,7 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 		};
 
 		const anyRich = list.some((x) => x.shortcut !== undefined || x.checked !== undefined || x.submenu !== undefined);
+		const anyIcon = list.some((x) => x.iconElement);
 		list.forEach((item, i) => {
 			if (item.gap) {
 				menu.append(el("div", { class: "sf-menu-gap", attrs: { role: "separator", "aria-hidden": "true" } }));
@@ -106,10 +109,10 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 				rows.push(null);
 				return;
 			}
-			const rich = anyRich || item.shortcut !== undefined || item.checked !== undefined || item.submenu !== undefined;
-			const row = el("button", { class: `sf-menu-item${rich ? " sf-menu-item--rich" : ""}`, ...(rich ? {} : { text: item.label ?? "" }), attrs: { role: item.checked !== undefined ? "menuitemcheckbox" : "menuitem", type: "button", tabindex: "-1", ...(item.checked !== undefined ? { "aria-checked": String(item.checked) } : {}), ...(item.submenu ? { "aria-haspopup": "menu" } : {}), ...(item.title ? { title: item.title } : {}) }, on: { click: () => (item.submenu ? openSub(i, false) : choose(item)), mouseenter: () => (item.submenu ? openSub(i, false) : closeSub()) } });
+			const rich = anyRich || anyIcon || item.shortcut !== undefined || item.checked !== undefined || item.submenu !== undefined;
+			const row = el("button", { class: `sf-menu-item${rich ? " sf-menu-item--rich" : ""}${anyIcon ? " sf-menu-item--icon" : ""}`, ...(rich ? {} : { text: item.label ?? "" }), attrs: { role: item.checked !== undefined ? "menuitemcheckbox" : "menuitem", type: "button", tabindex: "-1", ...(item.checked !== undefined ? { "aria-checked": String(item.checked) } : {}), ...(item.submenu ? { "aria-haspopup": "menu" } : {}), ...(item.title ? { title: item.title } : {}) }, on: { click: () => (item.submenu ? openSub(i, false) : choose(item)), mouseenter: () => (item.submenu ? openSub(i, false) : closeSub()) } });
 			if (rich) {
-				row.append(el("span", { class: "sf-menu-tick", text: item.checked ? "✓" : "", attrs: { "aria-hidden": "true" } }), el("span", { class: "sf-menu-label", text: item.label ?? "" }), el("span", { class: "sf-menu-key", text: item.submenu ? "›" : (item.shortcut ?? ""), attrs: { "aria-hidden": "true" } }));
+				row.append(el("span", { class: "sf-menu-tick", text: item.checked ? "✓" : "", attrs: { "aria-hidden": "true" } }, item.iconElement), el("span", { class: "sf-menu-label", text: item.label ?? "" }), el("span", { class: "sf-menu-key", text: item.submenu ? "›" : (item.shortcut ?? ""), attrs: { "aria-hidden": "true" } }));
 			}
 			if (item.disabled) row.setAttribute("aria-disabled", "true");
 			menu.append(row);
