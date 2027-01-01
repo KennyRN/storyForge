@@ -247,21 +247,21 @@
 	width: 1em;
 	flex: none;
 }
-/* With icons, the rows of storyForge's Navigate menu (faces.css, .sf-navmenu-row): a 24px icon, its middle on the capitals' middle. */
+/* An icon in place of words: 24px in a 36px row, as storyForge's Navigate menu draws its icons. */
 .sf-menu-item--icon {
-	align-items: center;
-	gap: 0.5em;
-	min-height: 36px;
-	padding: 4px 8px;
-}
-.sf-menu-item--icon .sf-menu-tick {
-	display: grid;
+	display: inline-grid;
 	place-items: center;
-	width: 24px;
-	height: 24px;
+	width: 40px;
+	height: 36px;
+	padding: 0;
+	vertical-align: top;
 }
-.sf-menu-item--icon .sf-menu-label {
-	text-box: trim-both cap alphabetic;
+/* The words under the icons start where the icons do. */
+.sf-menu--icons .sf-menu-item:not(.sf-menu-item--icon) {
+	padding-left: 8px;
+}
+.sf-menu--icons .sf-menu-tick {
+	display: none;
 }
 .sf-menu-key {
 	flex: none;

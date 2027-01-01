@@ -4,6 +4,11 @@ const SHOW_DELAY_MS = 500;
 let tip: HTMLElement | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** Takes away the tooltip that shows, or is about to: what it was for has gone. */
+export function hideTooltip(): void {
+	hide();
+}
+
 function hide(): void {
 	clearTimeout(timer);
 	tip?.remove();

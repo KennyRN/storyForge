@@ -55,13 +55,13 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		const [pin, several] = [book && pinOf(book), books.length > 1];
 		const which = book && several ? label(book) : "This Notebook";
 		return [
-			{ label: "Open Folder…", iconElement: icon("folder-open", 24), title: book && several ? `Opens in place of ${label(book)}` : undefined, onSelect: () => void choose("pick_folder", book) },
+			{ label: book && several ? `Open a folder in place of ${label(book)}` : "Open Folder…", iconElement: icon("folder-open", 24), onSelect: () => void choose("pick_folder", book) },
+			{ label: `${pin ? "Unpin" : "Pin"} ${which}`, iconElement: icon(pin ? "unpin" : "pin", 24), disabled: !book, onSelect: () => void (pin ? changePinned("unpin_notebook", { index: pinned.indexOf(pin) }) : changePinned("pin_notebook", { notebook: book!.id })) },
+			{ gap: true },
 			{
 				label: "Open Another Notebook",
 				submenu: [...pinnedRows(pinned).map((p, i) => ({ label: p.text, disabled: pinned[i].notebook !== null, onSelect: () => void choose("pick_pinned", null, { index: i }) })), ...(pinned.length ? [{ gap: true }] : []), { label: "Open Folder…", iconElement: icon("folder-open", 24), onSelect: () => void choose("pick_folder", null) }],
 			},
-			{ gap: true },
-			{ label: `${pin ? "Unpin" : "Pin"} ${which}`, iconElement: icon(pin ? "unpin" : "pin", 24), disabled: !book, onSelect: () => void (pin ? changePinned("unpin_notebook", { index: pinned.indexOf(pin) }) : changePinned("pin_notebook", { notebook: book!.id })) },
 			{ label: "Pinned Notebooks…", onSelect: showPinned },
 		];
 	});

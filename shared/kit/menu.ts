@@ -1,4 +1,5 @@
 import { el } from "./dom";
+import { attachTooltip, hideTooltip } from "./tooltip";
 
 export interface MenuItem {
 	label?: string;
@@ -12,7 +13,7 @@ export interface MenuItem {
 	checked?: boolean;
 	/** A line of information that can't be chosen or focused. */
 	quiet?: boolean;
-	/** Drawn at 24px before the label, as in storyForge's Navigate menu. Where one row has an icon, the others leave its room. */
+	/** Drawn in place of the label, which becomes the tooltip and the accessible name. Such items next to each other stand side by side. */
 	iconElement?: SVGElement;
 	/** A submenu, opened with Right or a click and closed with Left or Escape. */
 	submenu?: MenuItem[];
@@ -50,6 +51,7 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 
 	const close = (): void => {
 		for (const m of menus) m.remove();
+		hideTooltip();
 		document.removeEventListener("pointerdown", onOutside, true);
 		window.removeEventListener("blur", close);
 		open = null;
@@ -68,7 +70,7 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 	/** Builds one level. `parentRow` is the row a submenu hangs from. */
 	const build = (list: MenuItem[], parent: { menu: HTMLElement; row: HTMLElement } | null): { menu: HTMLElement; focusRow: (i: number) => void } => {
 		const rows: (HTMLElement | null)[] = [];
-		const menu = el("div", { class: "sf-menu", attrs: { role: "menu", tabindex: "-1", ...(options.label ? { "aria-label": options.label } : {}) } });
+		const menu = el("div", { class: `sf-menu${list.some((x) => x.iconElement) ? " sf-menu--icons" : ""}`, attrs: { role: "menu", tabindex: "-1", ...(options.label ? { "aria-label": options.label } : {}) } });
 		let current = -1;
 		let sub: { menu: HTMLElement } | null = null;
 		const closeSub = (): void => {
@@ -97,7 +99,6 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 		};
 
 		const anyRich = list.some((x) => x.shortcut !== undefined || x.checked !== undefined || x.submenu !== undefined);
-		const anyIcon = list.some((x) => x.iconElement);
 		list.forEach((item, i) => {
 			if (item.gap) {
 				menu.append(el("div", { class: "sf-menu-gap", attrs: { role: "separator", "aria-hidden": "true" } }));
@@ -109,10 +110,18 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 				rows.push(null);
 				return;
 			}
-			const rich = anyRich || anyIcon || item.shortcut !== undefined || item.checked !== undefined || item.submenu !== undefined;
-			const row = el("button", { class: `sf-menu-item${rich ? " sf-menu-item--rich" : ""}${anyIcon ? " sf-menu-item--icon" : ""}`, ...(rich ? {} : { text: item.label ?? "" }), attrs: { role: item.checked !== undefined ? "menuitemcheckbox" : "menuitem", type: "button", tabindex: "-1", ...(item.checked !== undefined ? { "aria-checked": String(item.checked) } : {}), ...(item.submenu ? { "aria-haspopup": "menu" } : {}), ...(item.title ? { title: item.title } : {}) }, on: { click: () => (item.submenu ? openSub(i, false) : choose(item)), mouseenter: () => (item.submenu ? openSub(i, false) : closeSub()) } });
+			if (item.iconElement) {
+				const b = el("button", { class: "sf-menu-item sf-menu-item--icon", attrs: { role: "menuitem", type: "button", tabindex: "-1", "aria-label": item.label ?? "" }, on: { click: () => choose(item), mouseenter: closeSub } }, item.iconElement);
+				if (item.disabled) b.setAttribute("aria-disabled", "true");
+				attachTooltip(b, item.label ?? "");
+				menu.append(b);
+				rows.push(b);
+				return;
+			}
+			const rich = anyRich || item.shortcut !== undefined || item.checked !== undefined || item.submenu !== undefined;
+			const row = el("button", { class: `sf-menu-item${rich ? " sf-menu-item--rich" : ""}`, ...(rich ? {} : { text: item.label ?? "" }), attrs: { role: item.checked !== undefined ? "menuitemcheckbox" : "menuitem", type: "button", tabindex: "-1", ...(item.checked !== undefined ? { "aria-checked": String(item.checked) } : {}), ...(item.submenu ? { "aria-haspopup": "menu" } : {}), ...(item.title ? { title: item.title } : {}) }, on: { click: () => (item.submenu ? openSub(i, false) : choose(item)), mouseenter: () => (item.submenu ? openSub(i, false) : closeSub()) } });
 			if (rich) {
-				row.append(el("span", { class: "sf-menu-tick", text: item.checked ? "✓" : "", attrs: { "aria-hidden": "true" } }, item.iconElement), el("span", { class: "sf-menu-label", text: item.label ?? "" }), el("span", { class: "sf-menu-key", text: item.submenu ? "›" : (item.shortcut ?? ""), attrs: { "aria-hidden": "true" } }));
+				row.append(el("span", { class: "sf-menu-tick", text: item.checked ? "✓" : "", attrs: { "aria-hidden": "true" } }), el("span", { class: "sf-menu-label", text: item.label ?? "" }), el("span", { class: "sf-menu-key", text: item.submenu ? "›" : (item.shortcut ?? ""), attrs: { "aria-hidden": "true" } }));
 			}
 			if (item.disabled) row.setAttribute("aria-disabled", "true");
 			menu.append(row);
@@ -125,6 +134,7 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 			else if (key === "ArrowUp") focusRow(nextEnabledIndex(list, current === -1 ? 0 : current, -1));
 			else if (key === "Home") focusRow(nextEnabledIndex(list, -1, 1));
 			else if (key === "End") focusRow(nextEnabledIndex(list, 0, -1));
+			else if ((key === "ArrowRight" || key === "ArrowLeft") && list[current]?.iconElement && list[current + (key === "ArrowRight" ? 1 : -1)]?.iconElement) focusRow(nextEnabledIndex(list, current, key === "ArrowRight" ? 1 : -1));
 			else if (key === "ArrowRight" && current >= 0 && list[current].submenu) openSub(current, true);
 			else if ((key === "ArrowLeft" || key === "Escape") && parent) {
 				// One level at a time: a submenu closes back to its row.

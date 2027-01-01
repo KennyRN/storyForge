@@ -538,7 +538,7 @@ test("the chevron's menu opens and closes, and the last notebook's list opens up
 	await start(page);
 	const button = page.getByRole("button", { name: "Notebooks menu" });
 	await button.click();
-	await expect(page.getByRole("menuitem")).toHaveText([/Open Folder…/, /Open Another Notebook/, /Pin This Notebook/, /Pinned Notebooks…/]);
+	await expect(page.getByRole("menuitem")).toHaveText(["", "", /Open Another Notebook/, /Pinned Notebooks…/]); // two icons, then two in words
 	await button.click();
 	await expect(page.getByRole("menuitem")).toHaveCount(0);
 	await button.click();
@@ -561,9 +561,17 @@ test("the chevron's menu opens a folder in the notebook's place, and pins and un
 	const item = (n: string): Locator => page.getByRole("menuitem", { name: n, exact: true });
 	const open = (): Promise<void> => page.getByRole("button", { name: "Notebooks menu" }).click();
 	await open();
-	for (const n of ["Open Folder…", "Pin This Notebook"]) expect((await item(n).locator("svg").boundingBox())!.width).toBe(24);
+	const [folder, pin] = [(await item("Open Folder…").boundingBox())!, (await item("Pin This Notebook").boundingBox())!];
+	expect(pin.y).toBe(folder.y); // side by side
+	expect((await item("Open Folder…").locator("svg").boundingBox())!.width).toBe(24);
+	await item("Pin This Notebook").hover();
+	await expect(page.getByRole("tooltip")).toHaveText("Pin This Notebook");
+	await item("Open Folder…").focus();
+	await page.keyboard.press("ArrowRight");
+	await expect(item("Pin This Notebook")).toBeFocused();
 	await item("Pin This Notebook").click();
 	await expect.poll(() => answered(page, "pin_notebook")).toBe(1);
+	await expect(page.getByRole("tooltip").filter({ hasText: "Pin" })).toHaveCount(0); // it goes with the menu
 	await open();
 	await item("Unpin This Notebook").click();
 	await expect.poll(() => answered(page, "unpin_notebook")).toBe(1);
