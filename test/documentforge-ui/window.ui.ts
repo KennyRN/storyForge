@@ -375,10 +375,10 @@ const menu = async (page: Page, ...items: string[]): Promise<void> => {
 	await page.getByRole("button", { name: "Notebooks menu" }).click();
 	for (const i of items) await page.getByRole("menuitem", { name: i, exact: true }).last().click(); // the submenu's, where both have it
 };
-const dialog = (page: Page): Locator => page.getByRole("dialog", { name: "Pinned Notebooks" });
-const pinOpen = async (page: Page, notebook: string): Promise<void> => {
-	await menu(page, "Pinned Notebooks");
-	await dialog(page).getByRole("button", { name: `Pin ${notebook}`, exact: true }).click();
+const dialog = (page: Page): Locator => page.getByRole("dialog", { name: "Favourite Notebooks" });
+const favouriteOpen = async (page: Page, notebook: string): Promise<void> => {
+	await menu(page, "Favourite Notebooks");
+	await dialog(page).getByRole("button", { name: `Add ${notebook} to Favourites`, exact: true }).click();
 	await expect(dialog(page).getByRole("textbox", { name: `Name of ${notebook}` })).toBeVisible();
 	await dialog(page).getByRole("button", { name: "Done" }).click();
 };
@@ -392,18 +392,18 @@ const another = async (page: Page, notebook = "Second"): Promise<void> => {
 const listed = (page: Page): Locator => page.getByRole("list", { name: "Notebooks" }).locator(".sf-select-row");
 const action = (page: Page, n: string): Locator => page.getByRole("list", { name: "Notebooks" }).getByRole("button", { name: n, exact: true });
 
-test("the notebook's name opens the list of pinned notebooks; choosing one puts it in this one's place", async ({ page }) => {
+test("the notebook's name opens the list of favourites; choosing one puts it in this one's place", async ({ page }) => {
 	await start(page);
 	await name(page, "Allotment").click();
 	await expect(page.getByRole("list", { name: "Notebooks" })).toHaveText(""); // icons, and no words
 	await expect(listed(page)).toHaveCount(0);
-	// The pin turns into the one that takes the pin out, and back, with the list still open.
-	await action(page, "Pin Allotment").click();
-	await expect(action(page, "Unpin Allotment")).toBeFocused();
+	// The heart fills, and empties again, with the list still open.
+	await action(page, "Add Allotment to Favourites").click();
+	await expect(action(page, "Remove Allotment from Favourites")).toBeFocused();
 	await expect(listed(page)).toHaveText(["Allotment"]);
-	await action(page, "Unpin Allotment").click();
+	await action(page, "Remove Allotment from Favourites").click();
 	await expect(listed(page)).toHaveCount(0);
-	await action(page, "Pin Allotment").click();
+	await action(page, "Add Allotment to Favourites").click();
 	await expect(listed(page)).toHaveText(["Allotment"]);
 	await page.keyboard.press("Escape");
 	await pick(page, "Second", { "b.md": "beta\n" });
@@ -495,7 +495,7 @@ test("dragging between two notebooks shares the panel out, the names stay put, a
 	// The name stays where it is while the documents scroll.
 	await row(book(page, "Allotment"), "notes").click();
 	await row(book(page, "Allotment"), "plans").click();
-	const tree = book(page, "Allotment").getByRole("tree");
+	const tree = book(page, "Allotment").locator(".df-list");
 	const nameAt = (await name(page, "Allotment").boundingBox())!;
 	await page.setViewportSize({ width: 1280, height: 420 });
 	await tree.evaluate((e) => (e.scrollTop = 1000));
@@ -511,33 +511,160 @@ test("dragging between two notebooks shares the panel out, the names stay put, a
 	expect(Math.abs((await height(0)) - left)).toBeLessThanOrEqual(1);
 });
 
-test("the pinned notebooks' names are the app's own, and show everywhere; each says where it is", async ({ page }) => {
+test("the favourites' names are the app's own, and show everywhere; each says where it is", async ({ page }) => {
 	await start(page);
-	await pinOpen(page, "Allotment");
+	await favouriteOpen(page, "Allotment");
 	await pick(page, "Work", { "w.md": "work\n" });
-	await menu(page, "Pinned Notebooks");
-	await dialog(page).getByRole("button", { name: "Pin a Folder…" }).click();
-	await expect(dialog(page).locator(".df-pinned-place")).toHaveText([/^~\/\d+\/Allotment$/, /^~\/\d+\/Work$/]);
+	await menu(page, "Favourite Notebooks");
+	await dialog(page).getByRole("button", { name: "Add a Folder…" }).click();
+	await expect(dialog(page).locator(".df-favourites-place")).toHaveText([/^~\/\d+\/Allotment$/, /^~\/\d+\/Work$/]);
 	await dialog(page).getByRole("textbox", { name: "Name of Allotment" }).fill("The plot");
 	await dialog(page).getByRole("button", { name: "Done" }).click(); // leaving the box keeps the name
 	await expect(name(page, "The plot")).toBeVisible();
 	await expect(dialog(page)).toHaveCount(0);
-	// A pinned one opens as another notebook; one that is open can't be chosen again.
+	// A favourite opens as another notebook; one that is open can't be chosen again.
 	await page.getByRole("button", { name: "Notebooks menu" }).click();
 	await page.getByRole("menuitem", { name: "Open Another Notebook" }).click();
 	await expect(page.getByRole("menuitem", { name: "The plot" })).toHaveAttribute("aria-disabled", "true");
 	await page.getByRole("menuitem", { name: "Work" }).click();
 	await expect(books(page)).toHaveCount(2);
-	await menu(page, "Pinned Notebooks");
-	// Cleared, the folder's own name is back. Unpinned, the notebook stays open.
+	await menu(page, "Favourite Notebooks");
+	// Cleared, the folder's own name is back. Taken off, the notebook stays open.
 	await dialog(page).getByRole("textbox", { name: "Name of Allotment" }).fill("");
 	await page.keyboard.press("Enter");
 	await expect(dialog(page).getByRole("textbox", { name: "Name of Allotment" })).toHaveValue("Allotment");
-	await dialog(page).getByRole("button", { name: "Unpin Work" }).click();
-	await expect(dialog(page).getByRole("button", { name: /^Unpin / })).toHaveCount(1);
-	await expect(dialog(page).getByRole("button", { name: "Pin Work" })).toBeVisible(); // still open, and to be pinned again
+	await dialog(page).getByRole("button", { name: "Remove Work from Favourites" }).click();
+	await expect(dialog(page).getByRole("button", { name: /^Remove / })).toHaveCount(1);
+	await expect(dialog(page).getByRole("button", { name: "Add Work to Favourites" })).toBeVisible(); // still open, and to be added again
 	await page.keyboard.press("Escape");
 	await expect(books(page)).toHaveCount(2);
+});
+
+test("a pinned notebook stays: another opens below it, not in its place, and it can't be closed; an unpinned one gives way", async ({ page }) => {
+	await start(page);
+	await another(page);
+	await name(page, "Allotment").click();
+	await action(page, "Pin Allotment (Keep It Here)").click();
+	await expect(action(page, "Unpin Allotment")).toBeFocused();
+	await expect(action(page, "Close Allotment")).toHaveCount(0);
+	await pick(page, "Third", { "c.md": "gamma\n" });
+	await action(page, "Open Folder…").click();
+	await expect(name(page, "Third")).toBeVisible();
+	await expect(books(page)).toHaveCount(3);
+	await pick(page, "Fourth", { "d.md": "delta\n" });
+	await name(page, "Third").click();
+	await action(page, "Open Folder…").click();
+	await expect(name(page, "Fourth")).toBeVisible();
+	await expect(name(page, "Third")).toHaveCount(0);
+	await expect(books(page)).toHaveCount(3);
+	// The next start has all of them, and still the one pin.
+	await emit(page, "close-requested");
+	await expect.poll(() => called(page, "quit_ready")).toBe(1);
+	await page.reload();
+	await page.waitForSelector("html[data-ready]");
+	await expect(books(page)).toHaveCount(3);
+	await expect(page.locator(".df-notebook.is-pinned")).toHaveCount(1);
+	await name(page, "Allotment").click();
+	await action(page, "Unpin Allotment").click();
+	await expect(action(page, "Close Allotment")).toBeVisible();
+});
+
+test("a notebook collapses to its name, the others have the room, and its document stays open", async ({ page }) => {
+	await start(page);
+	await another(page);
+	await row(book(page, "Allotment"), "README.md").click();
+	const before = (await book(page, "Second").boundingBox())!.height;
+	const fold = page.getByRole("button", { name: "Hide the documents in Allotment" });
+	await fold.click();
+	const unfold = page.getByRole("button", { name: "Show the documents in Allotment" });
+	await expect(unfold).toBeFocused();
+	await expect(name(page, "Allotment")).toBeVisible();
+	await expect(row(book(page, "Allotment"), "README.md")).toBeHidden();
+	expect((await book(page, "Second").boundingBox())!.height).toBeGreaterThan(before + 200);
+	await expect(page.getByRole("separator", { name: /^Height of/ })).toHaveCount(0); // nothing to share
+	await expect(text(main(page))).toContainText("Allotment handbook");
+	await emit(page, "close-requested");
+	await expect.poll(() => called(page, "quit_ready")).toBe(1);
+	await page.reload();
+	await page.waitForSelector("html[data-ready]");
+	await unfold.click();
+	await expect(row(book(page, "Allotment"), "README.md")).toBeVisible();
+	expect(Math.abs((await book(page, "Second").boundingBox())!.height - before)).toBeLessThanOrEqual(1);
+});
+
+const home = (page: Page): Locator => page.locator(".df-home");
+const paths = (of: Locator): Promise<(string | undefined)[]> => of.locator(".df-row").evaluateAll((rows) => rows.map((r) => (r as HTMLElement).dataset.path));
+/** Drags a row onto another: to just above its middle, or just below. */
+const dragRow = async (page: Page, from: Locator, to: Locator, where: "above" | "below" = "above"): Promise<void> => {
+	const a = (await from.boundingBox())!;
+	await page.mouse.move(a.x + 20, a.y + a.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(a.x + 26, a.y + a.height / 2 + 6, { steps: 2 }); // the zone shows, and what is below it moves
+	const b = (await to.boundingBox())!;
+	await page.mouse.move(b.x + 30, b.y + b.height * (where === "above" ? 0.25 : 0.75), { steps: 4 });
+	await page.mouse.up();
+};
+
+test("the home zone: what is dragged there stays at the top in the author's order, the rest is from A to Z, and no file moves", async ({ page }) => {
+	await start(page, { files: { "a.md": "a\n", "b.md": "b\n", "c.md": "c\n", "box/x.md": "x\n", "box/y.md": "y\n", "box/z.md": "z\n" } });
+	const list = page.locator(".df-list");
+	await expect(home(page)).toBeHidden();
+	await dragRow(page, row(page, "c.md"), home(page));
+	expect(await paths(home(page))).toEqual(["c.md"]);
+	expect(await paths(list)).toEqual(["box", "a.md", "b.md"]);
+	await expect(main(page)).toContainText("Choose a document"); // a drag is not a click
+	await dragRow(page, row(page, "a.md"), row(page, "c.md"), "above");
+	expect(await paths(home(page))).toEqual(["a.md", "c.md"]);
+	await dragRow(page, row(page, "a.md"), row(page, "c.md"), "below");
+	expect(await paths(home(page))).toEqual(["c.md", "a.md"]);
+	// A folder brings what is in it, and that is put in order by hand too.
+	await dragRow(page, row(page, "box"), row(page, "a.md"), "below");
+	await row(page, "box").click();
+	expect(await paths(home(page))).toEqual(["c.md", "a.md", "box", "box/x.md", "box/y.md", "box/z.md"]);
+	await dragRow(page, row(page, "z.md"), row(page, "x.md"), "above");
+	expect(await paths(home(page))).toEqual(["c.md", "a.md", "box", "box/z.md", "box/x.md", "box/y.md"]);
+	// Something new goes last in the folder; below the zone, in its place from A to Z.
+	await act(page, "write", { path: "box/n.md", text: "n\n" });
+	await act(page, "write", { path: "aa.md", text: "aa\n" });
+	await changed(page, "box/n.md");
+	await expect.poll(() => paths(home(page))).toEqual(["c.md", "a.md", "box", "box/z.md", "box/x.md", "box/y.md", "box/n.md"]);
+	expect(await paths(list)).toEqual(["aa.md", "b.md"]);
+	// Escape leaves it all as it was. Dragged back down, a document is in its place again.
+	const at = (await row(page, "c.md").boundingBox())!;
+	await page.mouse.move(at.x + 20, at.y + 5);
+	await page.mouse.down();
+	await page.mouse.move(at.x + 20, at.y + 300, { steps: 3 });
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	expect((await paths(home(page)))[0]).toBe("c.md");
+	await dragRow(page, row(page, "a.md"), row(page, "b.md"));
+	expect(await paths(list)).toEqual(["a.md", "aa.md", "b.md"]);
+	// By the menu, and after the next start.
+	await row(page, "b.md").click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Move to Home" }).click();
+	await row(page, "c.md").click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Move Out of Home" }).click();
+	const left = ["box", "box/z.md", "box/x.md", "box/y.md", "box/n.md", "b.md"];
+	expect(await paths(home(page))).toEqual(left);
+	await emit(page, "close-requested");
+	await expect.poll(() => called(page, "quit_ready")).toBe(1);
+	await page.reload();
+	await page.waitForSelector("html[data-ready]");
+	expect(await paths(home(page))).toEqual(left);
+	expect(await act(page, "read", { path: "box/z.md" })).toBe("z\n");
+});
+
+test("with everything at home the zone scrolls, and there is still somewhere to drag things back to", async ({ page }) => {
+	const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`box/${i}.md`, "x\n"]));
+	await start(page, { files: many });
+	await dragRow(page, row(page, "box"), home(page));
+	await row(page, "box").click();
+	expect(await home(page).evaluate((e) => e.scrollHeight > e.clientHeight + 50)).toBe(true);
+	const list = page.locator(".df-list");
+	expect((await list.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+	await dragRow(page, row(page, "box"), list);
+	await expect(home(page)).toBeHidden();
+	expect((await paths(list)).slice(0, 2)).toEqual(["box", "box/0.md"]);
 });
 
 test("a notebook that has gone by the next start is named, and the others open", async ({ page }) => {
@@ -572,17 +699,17 @@ test("the chevron's menu opens and closes, and the last notebook's list opens up
 	expect(nameAt.y + nameAt.height).toBeLessThanOrEqual(800);
 });
 
-test("the chevron's menu is three icons: open a folder in the notebook's place, open another notebook, the pinned notebooks", async ({ page }) => {
+test("the chevron's menu is three icons: open a folder in the notebook's place, open another notebook, the favourites", async ({ page }) => {
 	await start(page);
 	const item = (n: string): Locator => page.getByRole("menuitem", { name: n, exact: true });
 	const open = (): Promise<void> => page.getByRole("button", { name: "Notebooks menu" }).click();
 	await open();
-	const boxes = await Promise.all(["Open Folder…", "Open Another Notebook", "Pinned Notebooks"].map(async (n) => (await item(n).boundingBox())!));
+	const boxes = await Promise.all(["Open Folder…", "Open Another Notebook", "Favourite Notebooks"].map(async (n) => (await item(n).boundingBox())!));
 	expect(new Set(boxes.map((b) => b.y)).size).toBe(1); // side by side, and touching
 	expect([boxes[1].x - boxes[0].x, boxes[2].x - boxes[1].x]).toEqual([40, 40]);
 	expect((await page.getByRole("menu").boundingBox())!.width).toBe(132); // no wider than they are
-	await item("Pinned Notebooks").hover();
-	await expect(page.getByRole("tooltip")).toHaveText("Pinned Notebooks");
+	await item("Favourite Notebooks").hover();
+	await expect(page.getByRole("tooltip")).toHaveText("Favourite Notebooks");
 	await item("Open Folder…").focus();
 	await page.keyboard.press("ArrowRight");
 	await expect(item("Open Another Notebook")).toBeFocused();
@@ -592,8 +719,8 @@ test("the chevron's menu is three icons: open a folder in the notebook's place, 
 	await menu(page, "Open Folder…");
 	await expect(name(page, "Recipes")).toBeVisible();
 	await expect(books(page)).toHaveCount(1);
-	// With a notebook pinned, opening another offers it, and the folder icon for any other folder.
-	await pinOpen(page, "Recipes");
+	// With a favourite, opening another offers it, and the folder icon for any other folder.
+	await favouriteOpen(page, "Recipes");
 	await pick(page, "Second", { "b.md": "b\n" });
 	await menu(page, "Open Another Notebook", "Open Folder…");
 	await expect(books(page)).toHaveCount(2);
@@ -608,9 +735,9 @@ test("the chevron's menu is three icons: open a folder in the notebook's place, 
 	await expect(item("Open a folder in place of Recipes")).toBeVisible();
 	await page.keyboard.press("Escape");
 	// The dialog pins the open ones that aren't, and unpins.
-	await menu(page, "Pinned Notebooks");
-	await dialog(page).getByRole("button", { name: "Unpin Recipes" }).click();
-	await expect(dialog(page).getByRole("button", { name: "Pin Recipes" })).toBeVisible();
+	await menu(page, "Favourite Notebooks");
+	await dialog(page).getByRole("button", { name: "Remove Recipes from Favourites" }).click();
+	await expect(dialog(page).getByRole("button", { name: "Add Recipes to Favourites" })).toBeVisible();
 	await expect(dialog(page).getByRole("button", { name: "Pin Second" })).toBeVisible();
 });
 
@@ -626,7 +753,7 @@ const style = (at: Locator, what: string): Promise<string> => at.evaluate((e, w)
 
 test("the icons are hover icons: grey, then amber, with no block behind them; a row is blue", async ({ page }) => {
 	await start(page);
-	await pinOpen(page, "Allotment");
+	await favouriteOpen(page, "Allotment");
 	const [grey, amber, blue] = [await rgb(page, "--purpose-text-muted"), await rgb(page, "--purpose-accent"), await rgb(page, "--purpose-row-chosen")];
 	expect([amber, blue]).toEqual(["rgb(216, 187, 120)", "rgb(41, 73, 111)"]);
 	const check = async (icon: Locator): Promise<void> => {
@@ -640,11 +767,11 @@ test("the icons are hover icons: grey, then amber, with no block behind them; a 
 	await check(page.getByRole("menuitem", { name: "Open Folder…" }));
 	await page.keyboard.press("Escape");
 	await name(page, "Allotment").click();
-	await check(action(page, "Unpin Allotment"));
+	await check(action(page, "Remove Allotment from Favourites"));
 	expect(await style(listed(page).first(), "background-color")).toBe(blue);
 	await page.keyboard.press("Escape");
-	await menu(page, "Pinned Notebooks");
-	await check(dialog(page).getByRole("button", { name: "Unpin Allotment" }));
+	await menu(page, "Favourite Notebooks");
+	await check(dialog(page).getByRole("button", { name: "Remove Allotment from Favourites" }));
 });
 
 test("the editors have storyForge's right-click menu, without its chapters and Codex, and no spelling marks", async ({ page }) => {
@@ -732,4 +859,79 @@ test("a right-click in the list makes a new folder and a new page where it was m
 	await page.waitForTimeout(600); // KEEP_VIEW_AFTER_MS
 	await page.reload();
 	await expect(row(page, "Tools")).toBeVisible();
+});
+
+test("links open: a document beside this one, a heading here, a web page in the browser", async ({ page }) => {
+	await start(page, { files: { "a.md": "Start\n\n[the plan](plans/My%20plan.md)\n\n[down](#far-below) and [gone](gone.md)\n\nhttps://example.com/x\n\n[named][site]\n\n[site]: https://example.com/y\n\n" + "line\n\n".repeat(80) + "## Far below\n", "plans/My plan.md": "The plan.\n" } });
+	await row(page, "a.md").click();
+	const at = (t: string): Locator => text(main(page)).getByText(t, { exact: true });
+	await expect(at("gone")).toHaveClass(/sf-link-muted/);
+	await at("the plan").click({ modifiers: ["ControlOrMeta"] });
+	await expect(text(secondary(page))).toHaveText("The plan.");
+	await at("https://example.com/x").click({ modifiers: ["ControlOrMeta"] });
+	await expect.poll(() => called(page, "open_web_link")).toBe(1);
+	await at("named").click({ modifiers: ["ControlOrMeta"] });
+	await expect.poll(() => called(page, "open_web_link")).toBe(2);
+	await at("gone").click({ modifiers: ["ControlOrMeta"] });
+	await at("down").click({ modifiers: ["ControlOrMeta"] });
+	await expect(text(main(page)).getByText("Far below", { exact: true })).toBeInViewport();
+	expect(await called(page, "open_web_link")).toBe(2);
+});
+
+const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+test("a table is a grid until it is clicked, a box ticks with a click, and a picture shows", async ({ page }) => {
+	const table = "| Crop | Sown |\n| :--- | ---: |\n| **Peas** | 40 |\n| Kale |  |";
+	const before = `Top\n\n${table}\n\n- [ ] dig\n- [x] rest\n\n![a bed](pics/bed.png)\n\n![lost](pics/lost.png) ![web](https://a.b/c.png)\n\nEnd\n`;
+	await start(page, { files: { "a.md": before } });
+	await act(page, "write", { path: "pics/bed.png", base64: PIXEL });
+	await row(page, "a.md").click();
+	const grid = main(page).locator(".sf-table");
+	await expect(grid.locator("th")).toHaveText(["Crop", "Sown"]);
+	await expect(grid.locator("td")).toHaveText(["Peas", "40", "Kale", ""]);
+	await expect(grid.locator("td .sf-strong")).toHaveText("Peas");
+	expect(await style(grid.locator("td").nth(1), "text-align")).toBe("right");
+	const picture = main(page).getByRole("img", { name: "a bed" });
+	await expect.poll(() => picture.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(1);
+	await expect(main(page).locator(".sf-image--missing")).toHaveText(["lost (there is no such picture)", "web (pictures on the web aren't loaded)"]);
+	// A click ticks, leaves the caret where it was, and is one undo.
+	const boxes = main(page).getByRole("checkbox");
+	await boxes.first().click();
+	await expect(boxes.first()).toBeChecked();
+	await expect.poll(() => act(page, "read", { path: "a.md" })).toBe(before.replace("[ ]", "[x]"));
+	await boxes.nth(1).click();
+	await expect(boxes.nth(1)).not.toBeChecked();
+	// In the table, its text shows; out of it again, the grid.
+	await grid.locator("td").nth(1).click();
+	await expect(grid).toHaveCount(0);
+	await page.keyboard.type("1");
+	await expect(text(main(page)).locator(".cm-line", { hasText: "Peas" })).toHaveText("| **Peas** | 140 |");
+	await page.keyboard.press("ControlOrMeta+Home");
+	await expect(grid.locator("td").nth(1)).toHaveText("140");
+	// The arrow keys go into it, not past it.
+	await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("ArrowDown");
+	await expect(grid).toHaveCount(0);
+	await page.keyboard.press("ArrowUp");
+	await expect(grid).toHaveCount(1);
+});
+
+test("Help, Formatting Guide shows every mark at work, and can't be changed", async ({ page }) => {
+	await start(page);
+	await emit(page, "menu", "formatting-guide");
+	await emit(page, "menu", "formatting-guide");
+	const guide = page.getByRole("dialog", { name: "Formatting Guide" });
+	await expect(guide).toHaveCount(1);
+	await expect(guide.getByText("Formatting Guide", { exact: true })).toBeVisible();
+	const seen = new Set<string>();
+	const wanted = ["sf-heading-3", "sf-strong", "sf-em", "sf-strike", "sf-sub", "sf-sup", "sf-ins", "sf-kbd", "sf-glyph-bullet", "sf-glyph-task-open", "sf-glyph-task-done", "sf-link", "sf-quote-2", "sf-alert-note", "sf-alert-tip", "sf-alert-important", "sf-alert-warning", "sf-alert-caution", "sf-code", "sf-codeblock", "sf-table", "sf-hr", "sf-footnote-ref", "sf-footnote-def", "sf-comment"];
+	const scroller = guide.locator(".cm-scroller");
+	for (let y = 0; y < 30 && seen.size < wanted.length; y++) {
+		for (const w of await scroller.evaluate((s, list) => list.filter((c) => s.querySelector(`.${c}`)), wanted)) seen.add(w);
+		await scroller.evaluate((s) => s.scrollBy(0, 350));
+		await page.waitForTimeout(60);
+	}
+	expect(wanted.filter((w) => !seen.has(w))).toEqual([]);
+	await page.keyboard.press("Escape");
+	await expect(guide).toHaveCount(0);
 });

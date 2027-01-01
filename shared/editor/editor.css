@@ -114,6 +114,23 @@
 .sf-codeblock {
 	font-size: 0.9em;
 }
+.sf-sub,
+.sf-sup {
+	font-size: 0.75em;
+	line-height: 0;
+}
+.sf-sub { vertical-align: sub; }
+.sf-sup { vertical-align: super; }
+.sf-ins { text-decoration: underline; }
+.sf-kbd {
+	font-family: var(--font-code);
+	font-variation-settings: "MONO" 1;
+	font-size: 0.85em;
+	padding: 0.1em 0.4em;
+	background: var(--purpose-code-bg);
+	border: 1px solid var(--purpose-border);
+	border-radius: 4px;
+}
 .sf-link {
 	color: var(--purpose-link);
 	text-decoration: underline;
@@ -141,6 +158,37 @@
 .sf-table-head {
 	font-weight: 600;
 }
+/* A table drawn as a grid, while the caret is out of it. */
+.sf-table {
+	overflow-x: auto;
+	padding: 2px 0;
+}
+.sf-table table {
+	border-collapse: collapse;
+	line-height: 1.5;
+}
+.sf-table th,
+.sf-table td {
+	padding: 4px 12px;
+	border: 1px solid var(--purpose-border);
+	text-align: left;
+	vertical-align: top;
+}
+.sf-table th {
+	font-weight: inherit; /* its text is bold by .sf-table-head */
+	background: var(--purpose-code-bg);
+}
+.sf-image img {
+	display: inline-block;
+	max-width: 100%;
+	max-height: 70vh;
+	border-radius: 4px;
+	vertical-align: bottom;
+}
+.sf-image--missing {
+	color: var(--purpose-text-muted);
+	font-style: italic;
+}
 .sf-hr {
 	text-align: center;
 }
@@ -162,6 +210,18 @@
 	vertical-align: -0.1em;
 	box-sizing: border-box;
 }
+.sf-editor .cm-editor .cm-content[contenteditable="true"] .sf-glyph[role="checkbox"] {
+	cursor: pointer;
+}
+.sf-glyph[role="checkbox"] {
+	position: relative;
+}
+/* Room to click: 24px and more about a small box. */
+.sf-glyph[role="checkbox"]::after {
+	content: "";
+	position: absolute;
+	inset: -7px;
+}
 .sf-glyph-task-done {
 	background: var(--purpose-text-muted);
 }
@@ -171,6 +231,16 @@
 	background: var(--purpose-quote-bg);
 	padding-left: 14px;
 	color: var(--purpose-text-muted);
+}
+/* A quotation inside one has a bar of its own. */
+.sf-editor .cm-line.sf-quote-2,
+.sf-editor .cm-line.sf-quote-3 {
+	padding-left: 31px;
+	background: linear-gradient(var(--purpose-quote-edge), var(--purpose-quote-edge)) 14px 0 / 3px 100% no-repeat;
+}
+.sf-editor .cm-line.sf-quote-3 {
+	padding-left: 48px;
+	background: linear-gradient(var(--purpose-quote-edge), var(--purpose-quote-edge)) 14px 0 / 3px 100% no-repeat, linear-gradient(var(--purpose-quote-edge), var(--purpose-quote-edge)) 31px 0 / 3px 100% no-repeat;
 }
 /* The five alerts (Brief 20): the notice look, a tint, a 3 px edge in the alert's colour and the text in fg; the first line is the icon and name. */
 .sf-editor .cm-line.sf-alert {

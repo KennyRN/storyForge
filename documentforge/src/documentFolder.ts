@@ -60,6 +60,11 @@ export class DocumentFolder {
 		return this.listed;
 	}
 
+	/** A picture one of the documents shows. */
+	readImage(path: string): Promise<Uint8Array> {
+		return this.backend.readImage(path);
+	}
+
 	/** The folder holds more than is listed. */
 	get truncated(): boolean {
 		return this.cutShort;

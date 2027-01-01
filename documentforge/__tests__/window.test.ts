@@ -1,3 +1,4 @@
+import { homeRows, ordersNow, putAtHome, takeFromHome } from "../src/ui/homeZone";
 import { readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -93,5 +94,34 @@ describe("documentForge's theme", () => {
 		const ui = path.join(root, "documentforge/src/ui");
 		const bad = readdirSync(ui).filter((f) => /\.(ts|css)$/.test(f) && /--ef-|\brgba?\(|#[0-9a-fA-F]{6}\b/.test(readFileSync(path.join(ui, f), "utf8")));
 		expect(bad).toEqual([]);
+	});
+});
+
+describe("the home zone", () => {
+	const [file, folder] = (["file", "folder"] as const).map((kind) => (path: string) => ({ kind, path }) as Parameters<typeof homeRows>[0][number]);
+	const entries = [file("a.md"), folder("notes"), file("notes/a.md"), folder("notes/deep"), file("notes/deep/b.md"), file("z.md")];
+	const drawn = (home: string[], open: string[] = [], orders = new Map<string, string[]>()): string[][] => {
+		const r = homeRows(entries, home, new Set(open), new Set(), orders);
+		return [r.home, r.rest].map((rows) => rows.map((x) => "  ".repeat(x.depth) + x.path + (x.within ? ` (${x.within})` : "")));
+	};
+	it("shows what is at home only there, and keeps the place of what has gone", () => {
+		expect(drawn(["z.md", "gone.md", "a.md"])).toEqual([["z.md", "a.md"], ["notes"]]);
+		expect(drawn(["notes/a.md", "a.md"], ["notes"])).toEqual([["notes/a.md (notes)", "a.md"], ["notes", "  notes/deep", "z.md"]]);
+		expect(drawn(["notes", "notes/deep/b.md"], ["notes", "notes/deep"])).toEqual([["notes", "  notes/deep", "  notes/a.md", "notes/deep/b.md"], ["a.md", "z.md"]]);
+	});
+	it("puts things before others, and last", () => {
+		expect(putAtHome(["a", "b", "c"], "c", "a")).toEqual(["c", "a", "b"]);
+		expect(putAtHome(["a", "b"], "A", null)).toEqual(["b", "A"]);
+		expect(putAtHome(["a", "b"], "a", "a")).toEqual(["a", "b"]);
+		expect(takeFromHome(["a", "b"], "A")).toEqual(["b"]);
+	});
+	it("starts a folder there from A to Z, puts what is new last, and forgets a folder that leaves", () => {
+		const first = ordersNow(entries, ["notes"], new Map())!;
+		expect(Object.fromEntries(first)).toEqual({ notes: ["notes/deep", "notes/a.md"], "notes/deep": ["notes/deep/b.md"] });
+		expect(ordersNow(entries, ["notes"], first)).toBeNull();
+		first.set("notes", ["notes/a.md", "notes/deep"]);
+		expect(ordersNow([...entries, file("notes/0.md")], ["notes"], first)!.get("notes")).toEqual(["notes/a.md", "notes/deep", "notes/0.md"]);
+		expect(drawn(["notes"], ["notes"], first)[0]).toEqual(["notes", "  notes/a.md", "  notes/deep"]);
+		expect(ordersNow(entries, [], first)!.size).toBe(0);
 	});
 });

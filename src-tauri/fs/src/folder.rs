@@ -1,6 +1,7 @@
 //! An ordinary folder of markdown files, for documentForge. It uses storyForge's own disk operations (`ops.rs`: atomic
 //! compare-then-write, exclusive create, containment) under documentForge's rules (`folder_guard.rs`), and offers six of them:
 //! list, read, save, and create a recovery file, a document or a folder. Opening writes nothing.
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::fs;
@@ -33,6 +34,9 @@ pub struct Listing {
     /// There was more than `LIST_LIMIT`: the rest is not listed.
     pub truncated: bool,
 }
+
+/// The largest picture read for a document.
+const IMAGE_MAX_BYTES: u64 = 25 * 1024 * 1024;
 
 pub struct Folder {
     inner: Project,
@@ -114,6 +118,22 @@ impl Folder {
         String::from_utf8(self.inner.read_bytes(rel)?).map_err(|_| FsError::forbidden("the file isn't UTF-8 text", rel))
     }
 
+    /// A picture that a document shows, by its name and its first bytes. Hidden files and the folders left alone are refused.
+    pub fn read_image(&self, rel: &str) -> FsResult<Vec<u8>> {
+        let shown = resolve_path(rel).ok_or_else(|| FsError::new("EACCES", format!("not a safe path: \"{rel}\""), Some(rel)))?;
+        let ext = shown.rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
+        if !["png", "jpg", "jpeg", "gif", "webp"].contains(&ext.as_str()) || is_ignored(&shown) {
+            return Err(FsError::forbidden("only PNG, JPEG, GIF and WebP pictures are shown", rel));
+        }
+        let meta = fs::metadata(self.inner.reveal_target(&shown)?).map_err(|e| FsError::from_io(&e, rel))?;
+        if !meta.is_file() || meta.len() > IMAGE_MAX_BYTES {
+            return Err(FsError::forbidden("the picture is larger than 25 MB", rel));
+        }
+        let bytes = self.inner.read_bytes(&shown)?;
+        let known = bytes.starts_with(b"\x89PNG") || bytes.starts_with(b"\xff\xd8\xff") || bytes.starts_with(b"GIF8") || (bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"));
+        known.then_some(bytes).ok_or_else(|| FsError::forbidden("the file isn't a picture", rel))
+    }
+
     /// Where a file or folder really is, to show it in Finder or Explorer. It must exist inside the folder.
     pub fn reveal_target(&self, rel: &str) -> FsResult<PathBuf> {
         self.inner.reveal_target(rel)
@@ -163,6 +183,7 @@ pub fn dispatch_folder(folder: &Folder, cmd: &str, args: &Value) -> FsResult<Val
     match cmd {
         "list_documents" => Ok(json!(folder.list()?)),
         "read_document" => Ok(json!(folder.read_document(arg("path")?)?)),
+        "read_image" => Ok(json!(STANDARD.encode(folder.read_image(arg("path")?)?))),
         "save_document" => Ok(json!(folder.save_document(arg("path")?, arg("expected")?, arg("text")?)?)),
         "create_recovery" => {
             folder.create_recovery(arg("path")?, arg("text")?)?;

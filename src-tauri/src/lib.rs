@@ -574,11 +574,15 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         true,
         &[&PredefinedMenuItem::minimize(app, None)?, &PredefinedMenuItem::maximize(app, None)?, &PredefinedMenuItem::close_window(app, None)?],
     )?;
+    let guide = item(app, "formatting-guide", "Formatting Guide", None)?;
     #[cfg(target_os = "macos")]
-    return Menu::with_items(app, &[&app_menu, &file, &edit, &view, &story, &window]);
+    {
+        let help = Submenu::with_items(app, "Help", true, &[&guide])?;
+        return Menu::with_items(app, &[&app_menu, &file, &edit, &view, &story, &window, &help]);
+    }
     #[cfg(not(target_os = "macos"))]
     {
-        let help = Submenu::with_items(app, "Help", true, &[&PredefinedMenuItem::about(app, None, None)?])?;
+        let help = Submenu::with_items(app, "Help", true, &[&guide, &PredefinedMenuItem::separator(app)?, &PredefinedMenuItem::about(app, None, None)?])?;
         Menu::with_items(app, &[&file, &edit, &view, &story, &window, &help])
     }
 }

@@ -134,10 +134,10 @@ export function mountSpecimenEditor(parent: HTMLElement, body: string, options: 
 }
 
 /** A read-only view of text that has no session (an archived note, a project made by a newer storyForge). */
-export function mountReadOnlyEditor(parent: HTMLElement, body: string, options: { onUpdate?: TextUpdate } = {}): MountedEditor {
+export function mountReadOnlyEditor(parent: HTMLElement, body: string, options: { onUpdate?: TextUpdate; extras?: readonly Extension[] } = {}): MountedEditor {
 	const view = new EditorView({
 		parent,
-		state: EditorState.create({ doc: body, extensions: [...common, spelling(false), EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.updateListener.of((u) => u.docChanged && options.onUpdate?.(u.changes, u.startState.doc.length))] }),
+		state: EditorState.create({ doc: body, extensions: [...common, ...(options.extras ?? []), spelling(false), EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.updateListener.of((u) => u.docChanged && options.onUpdate?.(u.changes, u.startState.doc.length))] }),
 	});
 	return { view, destroy: () => view.destroy() };
 }

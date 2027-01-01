@@ -27,10 +27,10 @@ export function documentForgePreview(): Plugin {
 	let recent: string[] = [];
 	let picks: (string | null)[] = [];
 	let chosen: string | null = null;
-	/** As the shell's (src-tauri/fs/src/notebooks.rs, pinned.rs). */
+	/** As the shell's (src-tauri/fs/src/notebooks.rs, favourites.rs). */
 	let open: { id: number; root: string; bridge: RustBridge }[] = [];
 	let last: string[] | null = null;
-	let pinned: { root: string; name: string | null }[] = [];
+	let favourites: { root: string; name: string | null }[] = [];
 	let counter = 0;
 	let lastId = 0;
 
@@ -60,10 +60,10 @@ export function documentForgePreview(): Plugin {
 	const closeAll = (): void => {
 		for (const o of open.splice(0)) o.bridge.close();
 	};
-	const showPinned = () => pinned.map((p) => ({ name: p.name ?? path.basename(p.root), folder: path.basename(p.root), place: p.root.replace(base, "~"), notebook: open.find((o) => o.root === p.root)?.id ?? null }));
-	const pin = (root: string) => {
-		if (!pinned.some((p) => p.root === root)) pinned.push({ root, name: null });
-		return showPinned();
+	const showFavourites = () => favourites.map((p) => ({ name: p.name ?? path.basename(p.root), folder: path.basename(p.root), place: p.root.replace(base, "~"), notebook: open.find((o) => o.root === p.root)?.id ?? null }));
+	const addFavourite = (root: string) => {
+		if (!favourites.some((p) => p.root === root)) favourites.push({ root, name: null });
+		return showFavourites();
 	};
 
 	async function shell(cmd: string, args: Record<string, unknown>): Promise<unknown> {
@@ -72,8 +72,8 @@ export function documentForgePreview(): Plugin {
 				return choose(picks.shift(), args.replace);
 			case "pick_recent":
 				return choose(recent[args.index as number], args.replace);
-			case "pick_pinned":
-				return choose(pinned[args.index as number]?.root, args.replace);
+			case "pick_favourite":
+				return choose(favourites[args.index as number]?.root, args.replace);
 			case "use_folder": {
 				if (chosen === null) throw { code: "UNKNOWN", message: "no folder was chosen" };
 				const root = chosen;
@@ -94,27 +94,28 @@ export function documentForgePreview(): Plugin {
 				open = open.filter((o) => o.id !== args.notebook);
 				last = open.map((o) => o.root);
 				return null;
-			case "pinned_list":
-				return showPinned();
-			case "pin_notebook":
-				return pin(open.find((o) => o.id === args.notebook)!.root);
-			case "pin_folder": {
+			case "favourite_list":
+				return showFavourites();
+			case "favourite_notebook":
+				return addFavourite(open.find((o) => o.id === args.notebook)!.root);
+			case "favourite_folder": {
 				const root = picks.shift();
-				return root ? pin(root) : null;
+				return root ? addFavourite(root) : null;
 			}
-			case "unpin_notebook":
-				pinned.splice(args.index as number, 1);
-				return showPinned();
-			case "rename_pinned": {
-				const p = pinned[args.index as number];
+			case "unfavourite_notebook":
+				favourites.splice(args.index as number, 1);
+				return showFavourites();
+			case "rename_favourite": {
+				const p = favourites[args.index as number];
 				const name = String(args.name).trim();
 				p.name = name && name !== path.basename(p.root) ? name : null;
-				return showPinned();
+				return showFavourites();
 			}
 			case "view_get":
 				return views.get(String(args.key)) ?? null;
 			case "view_set":
 				return void views.set(String(args.key), String(args.text));
+			case "open_web_link":
 			case "reveal_document":
 			case "quit_ready":
 				return null;
@@ -132,7 +133,7 @@ export function documentForgePreview(): Plugin {
 			case "reset": {
 				closeAll();
 				last = null;
-				pinned = [];
+				favourites = [];
 				views.clear();
 				picks = [];
 				recent = body.start === true ? [] : [makeFolder(String(body.name ?? "Allotment"), (body.files as Record<string, string>) ?? SAMPLE_FOLDER)];
@@ -146,7 +147,7 @@ export function documentForgePreview(): Plugin {
 				return open.find((o) => o.root === root())?.id;
 			case "write":
 				mkdirSync(path.dirname(at(body.path)), { recursive: true });
-				return writeFileSync(at(body.path), String(body.text));
+				return writeFileSync(at(body.path), body.base64 ? Buffer.from(String(body.base64), "base64") : String(body.text));
 			case "remove":
 				return rmSync(at(body.path), { recursive: true });
 			case "move":

@@ -1,5 +1,5 @@
 /**
- * The disk, as documentForge sees it: six narrow commands over the folder that is open (`src-tauri/fs/src/folder.rs`). `invoke` is
+ * The disk, as documentForge sees it: a few narrow commands over the folder that is open (`src-tauri/fs/src/folder.rs`). `invoke` is
  * Tauri's in the app and a bridge to the same Rust code in the tests.
  */
 import { checkFolderGuard, type FolderOp } from "./folderGuard";
@@ -70,6 +70,10 @@ export class FolderBackend {
 	}
 	read(path: string): Promise<string> {
 		return this.call("read_document", { path });
+	}
+	/** A picture's bytes. Reads only. */
+	async readImage(path: string): Promise<Uint8Array> {
+		return Uint8Array.from(atob(await this.call<string>("read_image", { path })), (c) => c.charCodeAt(0));
 	}
 	/** Compare-then-write: writes only if the file still holds exactly `expected`. */
 	async save(path: string, expected: string, text: string): Promise<"written" | "conflict"> {

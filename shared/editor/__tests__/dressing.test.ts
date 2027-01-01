@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EditorSelection, EditorState } from "@codemirror/state";
-import { parseMarkdown } from "../markdownTree";
+import { imagePath } from "../images";
+import { tablePlan } from "../tables";
+import { headingAt, parseMarkdown } from "../markdownTree";
 import { toggleEmphasis } from "../dressing";
 import { dressingPlan, type PlanItem } from "../dressingPlan";
 
@@ -150,5 +152,61 @@ describe("toggleEmphasis", () => {
 		const next = state.update(toggleEmphasis(state, "*")).state;
 		expect(next.doc.toString()).toBe("a**b");
 		expect(next.selection.main.head).toBe(2);
+	});
+});
+
+describe("the dressing plan: the rest of what GitHub draws", () => {
+	it("one tilde strikes through as two do, and a tilde meaning about is left alone", () => {
+		expect(marks("a ~b c~ d ~~e~~", "sf-strike")).toEqual(["b c", "e"]);
+		expect(hidden("~b~")).toEqual(["~", "~"]);
+		for (const t of ["~5 to ~10 miles", "a ~ b ~ c", "~~~a~~~ b", "~a~~"]) expect([t, marks(t, "sf-strike")]).toEqual([t, []]);
+	});
+	it("a link named elsewhere is a link, and a label with nothing behind it is not", () => {
+		const t = "[a][Site] [site][] [SITE] [none] [a][none]\n\n[site]: https://a.b 'T'\n[site]: https://c.d";
+		const seen: string[] = [];
+		dressingPlan(parseMarkdown(t), t, () => false, undefined, (target) => (seen.push(target), { kind: "live" }));
+		expect(marks(t, "sf-link")).toEqual(["a", "site", "SITE"]);
+		expect(seen).toEqual(["https://a.b", "https://a.b", "https://a.b"]);
+	});
+	it("the tags for raised, lowered, underlined and key text, in pairs only", () => {
+		const t = "H<sub>2</sub>O 10<sup>th</sup> <ins>u</ins> <kbd>**K**</kbd> <b>x</b> <sub>open <i></b>";
+		for (const [cls, text] of [["sf-sub", "2"], ["sf-sup", "th"], ["sf-ins", "u"], ["sf-kbd", "**K**"]]) expect(marks(t, cls)).toEqual([text]);
+		expect(hidden(t)).not.toContain("<i>");
+		expect(hidden("a<sub>b</sub>", 2)).toEqual([]);
+		expect(marks("<sub>a<sub>b</sub>c</sub>", "sf-sub")).toEqual(["a<sub>b</sub>c", "b"]);
+	});
+	it("hides an escaping backslash, and one that breaks a line; draws an entity and a <br>", () => {
+		expect(hidden("\\*not\\*")).toEqual(["\\", "\\"]);
+		expect(hidden("C:\\dir")).toEqual([]);
+		expect(hidden("one\\\ntwo")).toEqual(["\\"]);
+		expect(plan("a &copy; b").filter((i) => i.t === "entity")).toHaveLength(1);
+		expect(plan("a<br>b").filter((i) => i.t === "break")).toHaveLength(1);
+		expect(hidden("a<br>\nb")).toEqual(["<br>"]);
+	});
+	it("a picture is drawn only where there are pictures", () => {
+		const t = "![a *b*](p%20q.png 'T') ![c][x]\n\n[x]: y.png";
+		const all = dressingPlan(parseMarkdown(t), t, () => false, undefined, undefined, true).filter((i) => i.t === "image") as { target: string; alt: string }[];
+		expect(all.map((i) => [i.target, i.alt])).toEqual([["p%20q.png", "a *b*"], ["y.png", "c"]]);
+		expect(plan(t).some((i) => i.t === "image")).toBe(false);
+	});
+	it("a quotation inside another has its own look", () => {
+		expect(plan("> a\n> > b").filter((i) => i.t === "line" && i.cls === "sf-quote-2")).toHaveLength(1);
+	});
+	it("finds a heading by GitHub's name for it", () => {
+		const t = "# My *Plan*: 2nd `go`!\n\n## Same\n\nSame\n----\n\n## Café au-lait";
+		const at = (n: string): number | null => headingAt(parseMarkdown(t), (a, b) => t.slice(a, b), n);
+		expect([at("#my-plan-2nd-go"), at("#same"), at("#same-1"), at("#caf%C3%A9-au-lait"), at("#same-2")]).toEqual([0, t.indexOf("## Same"), t.indexOf("Same\n-"), t.indexOf("## Caf"), null]);
+	});
+	it("a table's columns, alignment and empty cells", () => {
+		const t = "| a | b | c |\n|:--|:-:|--:|\n| 1 |  | x \\| y |\n2 | 3 | 4 | 5";
+		const node = parseMarkdown(t).topNode.firstChild!;
+		const p = tablePlan(node, t, () => []);
+		expect(p.align).toEqual(["left", "center", "right"]);
+		expect(p.rows.map((r) => r.map((c) => c && t.slice(c.from, c.to)))).toEqual([["a", "b", "c"], ["1", null, "x \\| y"], ["2", "3", "4"]]);
+	});
+	it("says which pictures are never read", () => {
+		expect(imagePath("a/b/c.md", "../pics/My%20cat.PNG")).toBe("a/pics/My cat.PNG");
+		expect(imagePath("c.md", "/x.webp?raw=1")).toBe("x.webp");
+		for (const bad of ["https://a.b/c.png", "//a.b/c.png", "data:image/png;base64,x", "../x.png", "x.svg", "x"]) expect(() => imagePath("c.md", bad), bad).toThrow();
 	});
 });

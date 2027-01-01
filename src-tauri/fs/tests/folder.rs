@@ -244,3 +244,37 @@ fn an_open_folder_hears_of_what_it_lists_and_nothing_else() {
     let batch = batcher.poll(now + Duration::from_secs(1)).expect("a batch");
     assert_eq!(batch.paths, vec!["_sf-backup/x.md".to_string()]);
 }
+
+#[test]
+fn a_picture_is_read_by_its_name_and_its_first_bytes_from_inside_the_folder_only() {
+    let t = tempfile::tempdir().unwrap();
+    let root = t.path().join("notes");
+    std::fs::create_dir_all(root.join("pics")).unwrap();
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    let png = b"\x89PNG\r\n\x1a\nrest";
+    for p in ["notes/pics/a.PNG", "notes/.git/a.png", "out.png", "notes/plain.txt"] {
+        std::fs::write(t.path().join(p), png).unwrap();
+    }
+    std::fs::write(root.join("fake.png"), b"not a picture").unwrap();
+    let f = Folder::open(&root).unwrap();
+    assert_eq!(f.read_image("pics/a.PNG").unwrap(), png);
+    for p in [".git/a.png", "../out.png", "plain.txt", "fake.png", "gone.png", "pics"] {
+        assert!(f.read_image(p).is_err(), "{p}");
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(t.path().join("out.png"), root.join("link.png")).unwrap();
+        assert!(f.read_image("link.png").is_err());
+    }
+}
+
+#[test]
+fn only_web_and_email_addresses_are_opened() {
+    use storyforge_fs::platform::is_web_address;
+    for ok in ["https://example.com/a?b=c#d", "HTTP://a.b", "mailto:me@a.b"] {
+        assert!(is_web_address(ok), "{ok}");
+    }
+    for bad in ["", "https://", "file:///etc/passwd", "javascript:x", "-a", "/Applications", "https://a b", "https://a\"&calc", "ssh://a.b"] {
+        assert!(!is_web_address(bad), "{bad}");
+    }
+}

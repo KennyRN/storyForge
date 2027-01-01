@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-favourite-folder"
+description = "Enables the favourite_folder command without any pre-configured scope."
+commands.allow = ["favourite_folder"]
+
+[[permission]]
+identifier = "deny-favourite-folder"
+description = "Denies the favourite_folder command without any pre-configured scope."
+commands.deny = ["favourite_folder"]

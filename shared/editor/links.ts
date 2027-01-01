@@ -2,6 +2,10 @@ import { syntaxTree } from "@codemirror/language";
 import { primaryModifier } from "./platform";
 import { Facet, Prec, StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, keymap, showTooltip, tooltips, type Tooltip, type ViewUpdate } from "@codemirror/view";
+import { bareTarget } from "./dressingPlan";
+import type { EditorImages } from "./images";
+import { placeInTable } from "./tables";
+import { headingAt, linkTarget } from "./markdownTree";
 import { touchesProtected } from "./typing/protectedText";
 import { protectedAt } from "./protection";
 
@@ -32,16 +36,29 @@ export interface EditorLinks {
 	suggest(query: string): readonly LinkSuggestion[];
 	/** How a link with this target (as written in the text) is drawn. Left out, every link is drawn plainly as a link. */
 	look?(target: string): LinkLook;
+	/** Where pictures come from. Left out, a picture stays as its text. */
+	images?: EditorImages;
 	/** Opens a link's target, as written in the text, or does nothing if it can't be opened. */
 	open(target: string): void;
 }
 
 export const linksFacet = Facet.define<EditorLinks, EditorLinks | null>({ combine: (v) => v[0] ?? null });
 
+const heading = (state: EditorState, target: string): number | null => headingAt(syntaxTree(state), (a, b) => state.sliceDoc(a, b), target);
+
+/** Goes to the heading, or asks the app to open the target. */
+function follow(view: EditorView, links: EditorLinks, target: string): void {
+	if (!links.look || !target.startsWith("#") || target.length < 2) return links.open(target);
+	const at = heading(view.state, target);
+	if (at !== null) view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "start", yMargin: 24 }) });
+}
+
 /** How a link is drawn in this editor, or undefined when the app has no say (it is then just drawn as a link). */
 export const classifierOf = (state: EditorState): ((target: string) => LinkLook) | undefined => {
 	const links = state.facet(linksFacet);
-	return links?.look ? (target) => links.look!(target) : undefined;
+	if (!links?.look) return undefined;
+	// A heading of the same document is the editor's own business; everything else is the app's.
+	return (target) => (target.startsWith("#") && target.length > 1 ? (heading(state, target) === null ? { kind: "muted", title: "no such heading" } : { kind: "live" }) : links.look!(target));
 };
 
 interface Popup {
@@ -62,9 +79,13 @@ const QUERY = /\[\[([^\[\]\n]{0,60})$/;
 export function linkAt(state: EditorState, pos: number): { target: string; from: number; to: number } | null {
 	for (let n: import("@lezer/common").SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1); n; n = n.parent) {
 		if (n.name === "Link") {
-			const url = n.getChild("URL");
-			if (!url) return null;
-			return { target: state.sliceDoc(url.from, url.to), from: n.from, to: n.to };
+			const target = linkTarget(n, syntaxTree(state), (a, b) => state.sliceDoc(a, b));
+			return target === null ? null : { target, from: n.from, to: n.to };
+		}
+		// An address written out is a link only where the app can open it.
+		if ((n.name === "URL" && n.parent?.name !== "Link" && n.parent?.name !== "Image" && n.parent?.name !== "Autolink" && n.parent?.name !== "LinkReference") || n.name === "Autolink") {
+			const target = bareTarget(state.sliceDoc(n.from, n.to));
+			return classifierOf(state)?.(target).kind === "live" ? { target, from: n.from, to: n.to } : null;
 		}
 		if (n.name === "Image") return null;
 	}
@@ -191,12 +212,13 @@ export function editorLinks(links: EditorLinks, hooks: EditorLinkHooks | null): 
 	const click = EditorView.domEventHandlers({
 		mousedown(event, view) {
 			if (!primaryModifier(event)) return false;
-			const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+			const cell = placeInTable(view, event.target);
+			const pos = cell === null ? view.posAtCoords({ x: event.clientX, y: event.clientY }) : cell + 1;
 			if (pos === null) return false;
 			const link = linkAt(view.state, pos);
 			if (!link) return false;
 			event.preventDefault();
-			links.open(link.target);
+			follow(view, links, link.target);
 			return true;
 		},
 	});
@@ -206,7 +228,7 @@ export function editorLinks(links: EditorLinks, hooks: EditorLinkHooks | null): 
 		const sel = view.state.selection.main;
 		const link = linkAt(view.state, sel.head);
 		if (!link) return false;
-		links.open(link.target);
+		follow(view, links, link.target);
 		return true;
 	};
 

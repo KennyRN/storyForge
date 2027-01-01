@@ -1,6 +1,6 @@
 import { button } from "../../../shared/kit/button";
 import { el } from "../../../shared/kit/dom";
-import { hideTooltip } from "../../../shared/kit/tooltip";
+import { attachTooltip, hideTooltip } from "../../../shared/kit/tooltip";
 import { mountSelectList, type SelectRow, type SelectState } from "../../../shared/kit/selectList";
 import type { DocumentFolder } from "../documentFolder";
 import type { FolderBackend } from "../folderBackend";
@@ -8,7 +8,7 @@ import type { PanelNotebook, Slot } from "./editorPanels";
 import { FileTree } from "./fileTree";
 import { icon } from "./icons";
 import type { NewKind } from "./newEntry";
-import type { PinnedNotebook } from "./pinned";
+import type { FavouriteNotebook } from "./favourites";
 
 /** What the shell says of a notebook it has opened. */
 export interface NotebookInfo {
@@ -23,15 +23,17 @@ export interface NotebookInfo {
 }
 
 export interface NotebookHooks {
-	/** The name the app shows for it: the author's, if it is pinned and they gave one. */
+	/** The name the app shows for it: the author's, if it is a favourite and they gave it one. */
 	label(book: Notebook): string;
-	pinned(): readonly PinnedNotebook[];
-	/** More than one is open, so this one may close. */
-	canClose(): boolean;
+	favourites(): readonly FavouriteNotebook[];
+	/** More than one is open and this one isn't pinned, so it may close. */
+	canClose(book: Notebook): boolean;
 	openFolder(book: Notebook): void;
-	openPinned(book: Notebook, index: number): void;
-	/** Pins this one, or unpins it. */
-	togglePin(book: Notebook): Promise<void>;
+	openFavourite(book: Notebook, index: number): void;
+	/** Makes this one a favourite, or stops it being one. */
+	toggleFavourite(book: Notebook): Promise<void>;
+	/** It was pinned or unpinned, collapsed or opened out. */
+	onArranged(): void;
 	close(book: Notebook): void;
 
 	openDocument(slot: Slot, book: Notebook, path: string): void;
@@ -42,22 +44,26 @@ export interface NotebookHooks {
 	onExpand(): void;
 }
 
-/** The pinned notebooks as rows. Where two have the same name, each says where it is. */
-export function pinnedRows(pinned: readonly PinnedNotebook[]): { key: string; text: string }[] {
-	return pinned.map((p, i) => ({ key: `pinned:${i}`, text: pinned.some((q) => q !== p && q.name === p.name) ? `${p.name} (${p.place})` : p.name }));
+/** The favourites as rows. Where two have the same name, each says where it is. */
+export function favouriteRows(favourites: readonly FavouriteNotebook[]): { key: string; text: string }[] {
+	return favourites.map((p, i) => ({ key: `favourite:${i}`, text: favourites.some((q) => q !== p && q.name === p.name) ? `${p.name} (${p.place})` : p.name }));
 }
 
 /**
- * An open notebook in the left panel: its name in a box of its own, which opens the list of pinned notebooks as storyForge's chapter
- * selector opens its chapters, and below it the notebook's documents. The name stays put; the documents scroll.
+ * An open notebook in the left panel: its name in a box of its own, which opens the list of favourites as storyForge's chapter
+ * selector opens its chapters, and below it the notebook's documents. The name stays put; the documents scroll, or are hidden when it is
+ * collapsed. Pinned, it stays in the panel: nothing opens in its place, and it can't be closed.
  */
 export class Notebook implements PanelNotebook {
 	readonly id: number;
 	readonly element: HTMLElement;
 	readonly tree: FileTree;
 	private readonly note = el("p", { class: "df-tree-note sf-muted" });
-	private readonly treeHost = el("div", { class: "df-tree sf-scroll" });
+	private readonly treeHost = el("div", { class: "df-tree" });
 	private readonly nameHost = el("div", { class: "df-notebook-name" });
+	private readonly fold: HTMLButtonElement;
+	private isPinned = false;
+	private isCollapsed = false;
 	private readonly state: SelectState = { expanded: false };
 	private readonly select: { render(): void; dispose(): void };
 
@@ -69,14 +75,17 @@ export class Notebook implements PanelNotebook {
 		private readonly hooks: NotebookHooks,
 	) {
 		this.id = info.notebook;
-		this.element = el("section", { class: "df-notebook" }, this.nameHost, this.note, this.treeHost);
+		this.fold = el("button", { class: "sf-button sf-button--icon df-notebook-fold", attrs: { type: "button", "aria-label": "Documents" }, on: { click: () => this.foldClicked() } }, icon("chevron"));
+		attachTooltip(this.fold, () => (this.isCollapsed ? "Show Documents" : "Hide Documents"));
+		const head = el("div", { class: "df-notebook-head" }, this.fold, this.nameHost, el("span", { class: "df-notebook-pinned" }, icon("pin", 14)));
+		this.element = el("section", { class: "df-notebook" }, head, this.note, this.treeHost);
 		this.tree = new FileTree(this.treeHost, {
 			open: (slot, path) => hooks.openDocument(slot, this, path),
 			close: (slot) => hooks.closeDocument(slot),
 			reveal: (path) => this.reveal(path),
 			create: (kind, path) => hooks.create(this, kind, path),
 			where: (path) => hooks.where(this, path),
-			onExpand: () => hooks.onExpand(),
+			onArranged: () => hooks.onExpand(),
 		});
 		this.select = mountSelectList(
 			this.nameHost,
@@ -86,6 +95,26 @@ export class Notebook implements PanelNotebook {
 		);
 		this.drawName();
 		this.drawDocuments();
+	}
+
+	get pinned(): boolean {
+		return this.isPinned;
+	}
+	get collapsed(): boolean {
+		return this.isCollapsed;
+	}
+	/** As it was when the app last closed. */
+	restore(pinned: boolean, collapsed: boolean): void {
+		this.isPinned = pinned;
+		this.isCollapsed = collapsed;
+		this.drawName();
+	}
+	/** How far down its list is: taking the element out of the page and putting it back loses it. */
+	get scrolled(): number {
+		return this.tree.scrollTop;
+	}
+	set scrolled(top: number) {
+		this.tree.scrollTop = top;
 	}
 
 	read(path: string): Promise<string> {
@@ -100,6 +129,7 @@ export class Notebook implements PanelNotebook {
 		const label = this.hooks.label(this);
 		this.element.setAttribute("aria-label", label);
 		this.treeHost.setAttribute("aria-label", `Documents in ${label}`);
+		this.drawFold();
 		const focused = this.nameHost.contains(document.activeElement);
 		this.select.render();
 		if (focused && !this.nameHost.contains(document.activeElement)) this.focusName();
@@ -120,12 +150,27 @@ export class Notebook implements PanelNotebook {
 		this.nameHost.querySelector<HTMLElement>("button")?.focus();
 	}
 
-	private rows(): SelectRow[] {
-		const pinned = this.hooks.pinned();
-		return pinnedRows(pinned).map((r, i) => ({ ...r, active: pinned[i].notebook === this.id }));
+	private drawFold(): void {
+		this.element.classList.toggle("is-pinned", this.isPinned);
+		this.element.classList.toggle("is-collapsed", this.isCollapsed);
+		const says = `${this.isCollapsed ? "Show" : "Hide"} the documents in ${this.hooks.label(this)}`;
+		this.fold.setAttribute("aria-label", says);
+		this.fold.setAttribute("aria-expanded", String(!this.isCollapsed));
+	}
+	private foldClicked(): void {
+		hideTooltip();
+		this.isCollapsed = !this.isCollapsed;
+		this.drawFold();
+		this.hooks.onArranged();
+		this.fold.focus(); // the panel was drawn again round it
 	}
 
-	/** What can be done with this notebook, as icons under the names. The pin is the one that takes the pin out while it is pinned. */
+	private rows(): SelectRow[] {
+		const favourites = this.hooks.favourites();
+		return favouriteRows(favourites).map((r, i) => ({ ...r, active: favourites[i].notebook === this.id }));
+	}
+
+	/** What can be done with this notebook, as icons under the names. The pin and the heart are the ones that undo it once it is done. */
 	private actions(): HTMLElement {
 		const { hooks } = this;
 		const name = hooks.label(this);
@@ -140,25 +185,35 @@ export class Notebook implements PanelNotebook {
 			this.select.render();
 			act();
 		};
-		const isPinned = hooks.pinned().some((p) => p.notebook === this.id);
-		const pin = action(isPinned ? "unpin" : "pin", `${isPinned ? "Unpin" : "Pin"} ${name}`, () => {
+		// The list stays open after these two, so that the icon is seen to change.
+		const again = (of: string): void => this.nameHost.querySelector<HTMLElement>(of)?.focus();
+		const pin = action(this.isPinned ? "unpin" : "pin", this.isPinned ? `Unpin ${name}` : `Pin ${name} (Keep It Here)`, () => {
 			hideTooltip();
-			// The list stays open, so that the icon is seen to change.
-			void hooks.togglePin(this).then(() => this.nameHost.querySelector<HTMLElement>(".df-pin")?.focus());
+			this.isPinned = !this.isPinned;
+			this.drawName();
+			hooks.onArranged();
+			again(".df-pin");
 		});
 		pin.classList.add("df-pin");
+		const isFavourite = hooks.favourites().some((p) => p.notebook === this.id);
+		const heart = action(isFavourite ? "unfavourite" : "favourite", isFavourite ? `Remove ${name} from Favourites` : `Add ${name} to Favourites`, () => {
+			hideTooltip();
+			void hooks.toggleFavourite(this).then(() => again(".df-heart"));
+		});
+		heart.classList.add("df-heart");
 		return el(
 			"div",
 			{ class: "df-notebook-actions" },
 			action("folder-open", "Open Folder…", closing(() => hooks.openFolder(this))),
 			pin,
-			hooks.canClose() ? action("close", `Close ${name}`, closing(() => hooks.close(this))) : null,
+			heart,
+			hooks.canClose(this) ? action("close", `Close ${name}`, closing(() => hooks.close(this))) : null,
 		);
 	}
 
 	private chosen(key: string): void {
-		const index = Number(key.slice("pinned:".length));
-		if (this.hooks.pinned()[index]?.notebook !== this.id) this.hooks.openPinned(this, index);
+		const index = Number(key.slice("favourite:".length));
+		if (this.hooks.favourites()[index]?.notebook !== this.id) this.hooks.openFavourite(this, index);
 	}
 
 	/** The list hangs from the name, fixed to the window so that the panel never cuts it off; with too little room below, it opens upwards. */

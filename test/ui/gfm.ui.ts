@@ -102,6 +102,10 @@ test.describe("the GFM dressing is display only, in every editor", () => {
 		// The alert icons are Tabler's native 24 px; a table's pipes and alignment row take the colour of a hidden marker shown on the caret's line (muted).
 		expect(await content.locator(".sf-alert-icon").first().evaluate((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height])).toEqual([24, 24]);
 		const MUTED = "rgb(149, 151, 154)";
+		// A table is a grid until the caret is in it (Kenny, 1 January 2027); then its text shows.
+		await expect(content.locator(".sf-table :is(th, td)")).toHaveText(["a", "b", "1", "2"]);
+		await content.locator(".sf-table td").first().click();
+		await expect(content.locator(".sf-table")).toHaveCount(0);
 		const table = content.locator(".cm-line", { hasText: "|-|-|" });
 		expect(await table.locator(".sf-marker").first().evaluate((e) => getComputedStyle(e).color)).toBe(MUTED);
 		await table.click();
@@ -519,5 +523,44 @@ test.describe("the chapter length bar (decision 160)", () => {
 			await expect.poll(colour).toBe(FILL.blue); // an excluded or unknown value draws the default (the steel blue)
 		}
 		expect(await onDisk(page, SETTINGS)).toContain("chapter-bar-colour: grey"); // and is never rewritten
+	});
+});
+
+test.describe("the formatting guide, and what it says works (1 January 2027)", () => {
+	test("Help, Formatting Guide opens with or without a project", async ({ page }) => {
+		const guide = page.getByRole("dialog", { name: "Formatting Guide" });
+		const ask = (): Promise<void> => page.evaluate(() => window.__preview.emit("menu", "formatting-guide"));
+		await openPreview(page);
+		await ask();
+		await expect(guide.locator(".cm-line.sf-heading-1")).toBeVisible();
+		await guide.getByRole("button", { name: "Done" }).click();
+		await expect(guide).toHaveCount(0);
+		await openProject(page);
+		await ask();
+		await expect(guide.locator(".sf-strong").first()).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(guide).toHaveCount(0);
+	});
+
+	test("in a chapter a box ticks with a click, a table is a grid and a picture in the project shows; a web page still doesn't open", async ({ page }) => {
+		await openPreview(page);
+		const text = "Start\n\n- [ ] dig\n\n|a|b|\n|-|-|\n|1|2|\n\n![a picture](dot.gif)\n\n![lost](../../elsewhere/none.png)\n\n[page](https://a.b) H<sub>2</sub>O\n";
+		// A one-dot GIF, which has no byte that isn't text too.
+		const gif = "GIF89a\x01\0\x01\0\0\0\0,\0\0\0\0\x01\0\x01\0\0\x02\x02D\x01\0;";
+		await page.evaluate(async ({ path, text }) => void (await window.__preview.touch(path, text)), { path: CHAPTER.replace(/[^/]+$/, "dot.gif"), text: gif });
+		await page.evaluate(async ({ path, text }) => void (await window.__preview.touch(path, text)), { path: CHAPTER, text });
+		await page.locator("[data-recent='0']").click();
+		await page.waitForFunction(() => !!window.__app?.editors);
+		const content = page.locator(".sf-slot--centre .cm-content");
+		await expect(content.locator(".sf-table td")).toHaveText(["1", "2"]);
+		await expect(content.getByRole("img", { name: "a picture" })).toBeVisible();
+		await expect(content.locator(".sf-image--missing")).toHaveText("lost (there is no such picture)");
+		await expect(content.locator(".sf-sub")).toHaveText("2");
+		await expect(content.getByText("page", { exact: true })).toHaveClass(/sf-link-muted/);
+		await content.getByRole("checkbox").click();
+		await expect.poll(() => onDisk(page, CHAPTER), { timeout: 10000 }).toBe(text.replace("[ ]", "[x]"));
+		await content.click({ position: { x: 5, y: 5 } });
+		await page.keyboard.press(`${MOD}+z`);
+		await expect.poll(() => onDisk(page, CHAPTER), { timeout: 10000 }).toBe(text);
 	});
 });

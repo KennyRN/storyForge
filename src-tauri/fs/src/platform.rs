@@ -139,6 +139,26 @@ pub fn reveal(_path: &Path) -> io::Result<bool> {
     Ok(false)
 }
 
+/// Whether the window may ask for this address to be opened: a web page or an email address, and nothing that could name a file, a
+/// program or another app.
+pub fn is_web_address(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    let rest = ["https://", "http://", "mailto:"].iter().find_map(|p| lower.strip_prefix(p));
+    rest.is_some_and(|r| !r.is_empty()) && !url.chars().any(|c| c.is_control() || c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\' | '`'))
+}
+
+/// Opens a web page or an email address in the author's own browser or mail app. Anything else is refused.
+pub fn open_web_address(url: &str) -> io::Result<()> {
+    if !is_web_address(url) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "only web and email addresses are opened"));
+    }
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("/usr/bin/open").arg(url).spawn()?;
+    #[cfg(windows)]
+    std::process::Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", url]).spawn()?;
+    Ok(())
+}
+
 // ---- Quitting -----------------------------------------------------------------------------------------------
 //
 // The Dock's Quit, Log Out, Shut Down and the quit Apple event all reach the app as `[NSApp terminate:]`. tao's

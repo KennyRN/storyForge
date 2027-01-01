@@ -4,8 +4,12 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, typ
 import { alertIcon, type AlertKind } from "./alertIcons";
 import { ALERT_NAMES, dressingPlan, type PlanItem } from "./dressingPlan";
 import { toggleEmphasis } from "./dressing";
-import { classifierOf } from "./links";
+import { entityText } from "./entity";
+import { ImageWidget, type EditorImages } from "./images";
+import { classifierOf, linksFacet } from "./links";
 import { markdownLanguage } from "./markdownLanguage";
+import { tables } from "./tables";
+import { tasks } from "./tasks";
 
 /**
  * The prose dressing (decisions 25, 149 and 157; Brief 20): GitHub Flavored Markdown, read from the parse tree
@@ -44,8 +48,9 @@ class GlyphWidget extends WidgetType {
 		span.className = `sf-glyph sf-glyph-${this.kind}`;
 		if (this.kind === "bullet") span.textContent = "•";
 		else {
-			span.setAttribute("role", "img");
-			span.setAttribute("aria-label", this.kind === "task-done" ? "Done" : "Not done");
+			span.setAttribute("role", "checkbox");
+			span.setAttribute("aria-checked", String(this.kind === "task-done"));
+			span.setAttribute("aria-label", "Done");
 		}
 		return span;
 	}
@@ -54,6 +59,35 @@ class GlyphWidget extends WidgetType {
 	}
 }
 const GLYPHS = { bullet: Decoration.replace({ widget: new GlyphWidget("bullet") }), "task-open": Decoration.replace({ widget: new GlyphWidget("task-open") }), "task-done": Decoration.replace({ widget: new GlyphWidget("task-done") }) };
+
+/** A new line at a `<br>` in the middle of one. */
+class BreakWidget extends WidgetType {
+	eq(): boolean {
+		return true;
+	}
+	toDOM(): HTMLElement {
+		return document.createElement("br");
+	}
+}
+const BREAK = Decoration.replace({ widget: new BreakWidget() });
+
+/** The character an entity names. A name that means nothing stays as it was typed. */
+class EntityWidget extends WidgetType {
+	constructor(private readonly code: string) {
+		super();
+	}
+	eq(other: EntityWidget): boolean {
+		return other.code === this.code;
+	}
+	toDOM(): HTMLElement {
+		const span = document.createElement("span");
+		span.textContent = entityText(this.code);
+		return span;
+	}
+	ignoreEvent(): boolean {
+		return false;
+	}
+}
 
 /** An alert's first line, `[!NOTE]`, drawn as its icon and name. */
 class AlertLabelWidget extends WidgetType {
@@ -74,7 +108,7 @@ class AlertLabelWidget extends WidgetType {
 	}
 }
 
-function toDecoration(item: PlanItem): Range<Decoration> | null {
+function toDecoration(item: PlanItem, images?: EditorImages): Range<Decoration> | null {
 	switch (item.t) {
 		case "line":
 			return line(item.cls).range(item.at);
@@ -85,6 +119,12 @@ function toDecoration(item: PlanItem): Range<Decoration> | null {
 			return item.to > item.from ? HIDE.range(item.from, item.to) : null;
 		case "widget":
 			return GLYPHS[item.kind].range(item.from, item.to);
+		case "image":
+			return images ? Decoration.replace({ widget: new ImageWidget(images, item.target, item.alt) }).range(item.from, item.to) : null;
+		case "break":
+			return BREAK.range(item.from, item.to);
+		case "entity":
+			return Decoration.replace({ widget: new EntityWidget(item.code) }).range(item.from, item.to);
 		case "alert":
 			return Decoration.replace({ widget: new AlertLabelWidget(item.alert) }).range(item.from, item.to);
 	}
@@ -114,12 +154,13 @@ class DressingPlugin {
 		const text = doc.toString();
 		const tree = syntaxTree(state);
 		const classify = classifierOf(state);
+		const images = state.facet(linksFacet)?.images;
 		for (const visible of view.visibleRanges) {
 			// A construct that starts above the viewport still has to be drawn, so the plan covers whole lines.
 			const from = doc.lineAt(visible.from).from;
 			const to = doc.lineAt(visible.to).to;
-			for (const item of dressingPlan(tree, text, isActive, { from, to }, classify)) {
-				const d = toDecoration(item);
+			for (const item of dressingPlan(tree, text, isActive, { from, to }, classify, !!images)) {
+				const d = toDecoration(item, images);
 				if (d) decos.push(d);
 			}
 		}
@@ -142,5 +183,5 @@ export const emphasisKeymap = [
 ];
 
 export function prose(): Extension {
-	return [markdownLanguage.extension, ViewPlugin.fromClass(DressingPlugin, { decorations: (v) => v.decorations })];
+	return [markdownLanguage.extension, ViewPlugin.fromClass(DressingPlugin, { decorations: (v) => v.decorations }), tables, tasks];
 }

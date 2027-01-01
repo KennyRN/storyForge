@@ -1,5 +1,5 @@
 //! documentForge's desktop shell. As in storyForge, Rust owns the disk: the window reaches the open folders ("notebooks") only through
-//! these commands, each naming one by its id, and a folder is chosen by the native picker, the pinned list or the recent list, never by
+//! these commands, each naming one by its id, and a folder is chosen by the native picker, the favourites or the recent list, never by
 //! a path the window sends. The disk code,
 //! the watcher's batching and the quit rules are storyForge's own (`storyforge-fs`).
 use std::path::Path;
@@ -13,7 +13,7 @@ use storyforge_fs::error::{FsError, FsResult};
 use storyforge_fs::folder::{dispatch_folder, is_watched, Folder};
 use storyforge_fs::machine::MachineStore;
 use storyforge_fs::notebooks::Notebooks;
-use storyforge_fs::pinned::{self, Pinned};
+use storyforge_fs::favourites::{self, Favourite};
 use storyforge_fs::platform;
 use storyforge_fs::quit_state::{Finish, QuitState};
 use storyforge_fs::recent;
@@ -30,7 +30,7 @@ struct AppState {
     quit: QuitState,
 }
 
-/// The machine settings that are documentForge's own: the pinned notebooks, and the ones that were open last.
+/// The machine settings that are documentForge's own: the favourites (stored under the name they had first), and the ones that were open last.
 const OWN_SETTINGS: &[&str] = &["pinned", "open"];
 
 /// A running watcher: dropping it ends it.
@@ -58,8 +58,8 @@ impl AppState {
         recent::parse(self.setting("recent").as_deref())
     }
 
-    fn pinned(&self) -> Vec<Pinned> {
-        pinned::parse(self.setting("pinned").as_deref())
+    fn favourites(&self) -> Vec<Favourite> {
+        favourites::parse(self.setting("pinned").as_deref())
     }
 
     /// Keeps the folder as the one chosen, if it may open in place of `replace`, or beside the others.
@@ -71,8 +71,8 @@ impl AppState {
         Ok(info)
     }
 
-    /// The pinned list for the window: `place` is for display, and `notebook` is the id of the one that is open there.
-    fn show_pinned(&self, list: &[Pinned]) -> Value {
+    /// The favourites for the window: `place` is for display, and `notebook` is the id of the one that is open there.
+    fn show_favourites(&self, list: &[Favourite]) -> Value {
         let books = self.notebooks.lock().unwrap();
         json!(list
             .iter()
@@ -85,10 +85,10 @@ impl AppState {
             .collect::<Vec<_>>())
     }
 
-    fn set_pinned(&self, list: Option<Vec<Pinned>>) -> FsResult<Value> {
-        let list = list.ok_or_else(|| FsError::new("UNKNOWN", "there is no such pinned notebook", None))?;
-        self.machine.set("pinned", &pinned::to_text(&list))?;
-        Ok(self.show_pinned(&list))
+    fn set_favourites(&self, list: Option<Vec<Favourite>>) -> FsResult<Value> {
+        let list = list.ok_or_else(|| FsError::new("UNKNOWN", "there is no such favourite", None))?;
+        self.machine.set("pinned", &favourites::to_text(&list))?;
+        Ok(self.show_favourites(&list))
     }
 }
 
@@ -116,10 +116,10 @@ async fn pick_recent(state: State<'_, AppState>, index: usize, replace: Option<u
     state.recent().get(index).map(|root| state.choose(Path::new(root), replace)).transpose()
 }
 
-/// Chooses the `index`th pinned notebook. `None`: there is no such entry.
+/// Chooses the `index`th favourite. `None`: there is no such entry.
 #[tauri::command]
-async fn pick_pinned(state: State<'_, AppState>, index: usize, replace: Option<u32>) -> Result<Option<Value>, FsError> {
-    state.pinned().get(index).map(|p| state.choose(Path::new(&p.root), replace)).transpose()
+async fn pick_favourite(state: State<'_, AppState>, index: usize, replace: Option<u32>) -> Result<Option<Value>, FsError> {
+    state.favourites().get(index).map(|p| state.choose(Path::new(&p.root), replace)).transpose()
 }
 
 /// Opens the folder just chosen, in place of `replace` (the window has saved and closed everything in it) or below the others.
@@ -185,35 +185,35 @@ fn close_folder(app: tauri::AppHandle, state: State<'_, AppState>, notebook: u32
 }
 
 #[tauri::command]
-fn pinned_list(state: State<'_, AppState>) -> Value {
-    state.show_pinned(&state.pinned())
+fn favourite_list(state: State<'_, AppState>) -> Value {
+    state.show_favourites(&state.favourites())
 }
 
-/// Pins an open notebook.
+/// Makes an open notebook a favourite.
 #[tauri::command]
-fn pin_notebook(state: State<'_, AppState>, notebook: u32) -> Result<Value, FsError> {
+fn favourite_notebook(state: State<'_, AppState>, notebook: u32) -> Result<Value, FsError> {
     let folder = state.folder(notebook)?;
-    state.set_pinned(Some(pinned::pin(state.pinned(), &folder.root().to_string_lossy())))
+    state.set_favourites(Some(favourites::add(state.favourites(), &folder.root().to_string_lossy())))
 }
 
-/// Pins a folder from the native picker, without opening it. `None`: cancelled.
+/// Makes a folder from the native picker a favourite, without opening it. `None`: cancelled.
 #[tauri::command]
-async fn pin_folder(state: State<'_, AppState>) -> Result<Option<Value>, FsError> {
-    let Some(handle) = rfd::AsyncFileDialog::new().set_title("Pin a folder of markdown files").pick_folder().await else { return Ok(None) };
+async fn favourite_folder(state: State<'_, AppState>) -> Result<Option<Value>, FsError> {
+    let Some(handle) = rfd::AsyncFileDialog::new().set_title("Add a folder of markdown files to your favourites").pick_folder().await else { return Ok(None) };
     let folder = Folder::open(handle.path())?;
-    state.set_pinned(Some(pinned::pin(state.pinned(), &folder.root().to_string_lossy()))).map(Some)
+    state.set_favourites(Some(favourites::add(state.favourites(), &folder.root().to_string_lossy()))).map(Some)
 }
 
-/// Takes the `index`th notebook off the pinned list. The folder is not touched.
+/// Takes the `index`th notebook off the favourites. The folder is not touched.
 #[tauri::command]
-fn unpin_notebook(state: State<'_, AppState>, index: usize) -> Result<Value, FsError> {
-    state.set_pinned(pinned::unpin(state.pinned(), index))
+fn unfavourite_notebook(state: State<'_, AppState>, index: usize) -> Result<Value, FsError> {
+    state.set_favourites(favourites::remove(state.favourites(), index))
 }
 
-/// The name documentForge shows for the `index`th pinned notebook. The folder is not renamed.
+/// The name documentForge shows for the `index`th favourite. The folder is not renamed.
 #[tauri::command]
-fn rename_pinned(state: State<'_, AppState>, index: usize, name: String) -> Result<Value, FsError> {
-    state.set_pinned(pinned::rename(state.pinned(), index, &name))
+fn rename_favourite(state: State<'_, AppState>, index: usize, name: String) -> Result<Value, FsError> {
+    state.set_favourites(favourites::rename(state.favourites(), index, &name))
 }
 
 /// Watches a notebook's folder. Changes arrive in the window as `watch-batch` events: the notebook's id, folder-relative paths, and a
@@ -271,7 +271,7 @@ macro_rules! folder_commands {
         )*
     };
 }
-folder_commands!(list_documents, read_document, save_document, create_recovery, new_document, new_folder);
+folder_commands!(list_documents, read_document, read_image, save_document, create_recovery, new_document, new_folder);
 
 /// Shows a file of a notebook in Finder or Explorer. Nothing is opened, launched or written.
 #[tauri::command]
@@ -280,8 +280,14 @@ fn reveal_document(state: State<'_, AppState>, notebook: u32, path: String) -> R
     platform::reveal(&abs).map(|_| ()).map_err(|e| FsError::from_io(&e, &path))
 }
 
+/// A web page or an email address the author asked for with a click on its link, in their own browser or mail app.
+#[tauri::command]
+fn open_web_link(url: String) -> Result<(), FsError> {
+    platform::open_web_address(&url).map_err(|e| FsError::from_io(&e, &url))
+}
+
 /// How the window, or a notebook in it, was arranged. `key` is a SHA-256 (of a notebook's path, say); the store refuses any other name, so the
-/// window can't reach the recent or pinned list or anything else through this.
+/// window can't reach the recent list, the favourites or anything else through this.
 #[tauri::command]
 fn view_get(state: State<'_, AppState>, key: String) -> Result<Option<String>, FsError> {
     state.machine.get(&format!("project-ui/{key}"))
@@ -434,6 +440,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
     let window = Submenu::with_items(app, "Window", true, &[&PredefinedMenuItem::minimize(app, None)?, &PredefinedMenuItem::maximize(app, None)?])?;
+    let guide = item("formatting-guide", "Formatting Guide", None)?;
     if mac {
         let own = Submenu::with_items(
             app,
@@ -452,10 +459,11 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             ],
         )?;
         window.append(&PredefinedMenuItem::close_window(app, None)?)?;
-        Menu::with_items(app, &[&own, &file, &edit, &window])
+        let help = Submenu::with_items(app, "Help", true, &[&guide])?;
+        Menu::with_items(app, &[&own, &file, &edit, &window, &help])
     } else {
         file.append_items(&[&line()?, &quit])?;
-        let help = Submenu::with_items(app, "Help", true, &[&PredefinedMenuItem::about(app, None, None)?])?;
+        let help = Submenu::with_items(app, "Help", true, &[&guide, &line()?, &PredefinedMenuItem::about(app, None, None)?])?;
         Menu::with_items(app, &[&file, &edit, &window, &help])
     }
 }
@@ -491,8 +499,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            pick_folder, pick_recent, pick_pinned, use_folder, reopen_folders, close_folder, pinned_list, pin_notebook, pin_folder, unpin_notebook, rename_pinned,
-            list_documents, read_document, save_document, create_recovery, new_document, new_folder, reveal_document, view_get, view_set, quit_ready
+            pick_folder, pick_recent, pick_favourite, use_folder, reopen_folders, close_folder, favourite_list, favourite_notebook, favourite_folder, unfavourite_notebook, rename_favourite,
+            list_documents, read_document, read_image, save_document, create_recovery, new_document, new_folder, reveal_document, open_web_link, view_get, view_set, quit_ready
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

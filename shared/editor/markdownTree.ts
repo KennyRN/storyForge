@@ -45,13 +45,35 @@ const Footnote: MarkdownConfig = {
 	],
 };
 
+const SPACE = /\s|^$/;
+const PUNCTUATION = /[\p{P}\p{S}]/u;
+
+/** `~x~`, which GitHub strikes through as it does `~~x~~`; the parser's GFM set reads only the second. The same rules for what may open and close. */
+const SingleStrike: MarkdownConfig = {
+	parseInline: [
+		{
+			name: "SingleStrikethrough",
+			after: "Strikethrough",
+			parse(cx, next, pos) {
+				if (next !== 126 /* ~ */ || cx.char(pos + 1) === 126 || (pos > cx.offset && cx.char(pos - 1) === 126)) return -1;
+				const before = cx.slice(pos - 1, pos);
+				const after = cx.slice(pos + 1, pos + 2);
+				const open = !SPACE.test(after) && (!PUNCTUATION.test(after) || SPACE.test(before) || PUNCTUATION.test(before));
+				const close = !SPACE.test(before) && (!PUNCTUATION.test(before) || SPACE.test(after) || PUNCTUATION.test(after));
+				return cx.addDelimiter(SINGLE, pos, pos + 1, open, close);
+			},
+		},
+	],
+};
+const SINGLE = { resolve: "Strikethrough", mark: "StrikethroughMark" };
+
 /**
  * Indented code is switched off (decision 22: fiction is often indented, and an indented paragraph after a blank
  * line must stay prose). GitHub would draw such a paragraph as code; the app deliberately does not.
  */
 const NoIndentedCode: MarkdownConfig = { remove: ["IndentedCode"] };
 
-export const markdownParser = parser.configure([GFM, Footnote, NoIndentedCode]);
+export const markdownParser = parser.configure([GFM, SingleStrike, Footnote, NoIndentedCode]);
 
 export function parseMarkdown(text: string): Tree {
 	return markdownParser.parse(text);
@@ -68,6 +90,72 @@ export function commentSpans(tree: Tree): Span[] {
 		},
 	});
 	return out;
+}
+
+const normalLabel = (label: string): string => label.replace(/^\[|\]$/g, "").trim().replace(/\s+/g, " ").toLowerCase();
+const definitions = new WeakMap<Tree, Map<string, string>>();
+
+/** Where a link goes, as written: its own target, or that of the `[label]: target` line it names. Null for brackets that are no link. */
+export function linkTarget(link: SyntaxNode, tree: Tree, slice: (from: number, to: number) => string): string | null {
+	const own = link.getChild("URL");
+	if (own) return slice(own.from, own.to);
+	const marks = link.getChildren("LinkMark");
+	if (marks.length < 2) return null;
+	let known = definitions.get(tree);
+	if (!known) {
+		known = new Map();
+		tree.iterate({
+			enter(n) {
+				if (n.name !== "LinkReference") return undefined;
+				const label = n.node.getChild("LinkLabel");
+				const url = n.node.getChild("URL");
+				const key = label && normalLabel(slice(label.from, label.to));
+				if (key && url && !known!.has(key)) known!.set(key, slice(url.from, url.to)); // the first of two wins
+				return false;
+			},
+		});
+		definitions.set(tree, known);
+	}
+	const label = link.getChild("LinkLabel");
+	const named = label ? normalLabel(slice(label.from, label.to)) : "";
+	return known.get(named || normalLabel(slice(marks[0].to, marks[1].from))) ?? null;
+}
+
+const NOT_SAID = new Set(["HeaderMark", "EmphasisMark", "CodeMark", "LinkMark", "URL", "LinkTitle", "LinkLabel", "StrikethroughMark", "HTMLTag", "Comment", "FootnoteReference"]);
+
+/** Where the heading that `#name` points at starts, by GitHub's rule: lower case, spaces as hyphens, no punctuation, and `-1`, `-2` for repeats. */
+export function headingAt(tree: Tree, slice: (from: number, to: number) => string, name: string): number | null {
+	const seen = new Map<string, number>();
+	let wanted = name.replace(/^#/, "");
+	try {
+		wanted = decodeURIComponent(wanted);
+	} catch {
+		/* as written */
+	}
+	wanted = wanted.toLowerCase();
+	let found: number | null = null;
+	tree.iterate({
+		enter(n) {
+			if (found !== null) return false;
+			if (!/^(ATX|Setext)Heading/.test(n.name)) return undefined;
+			let text = "";
+			let at = n.from;
+			n.node.toTree().iterate({
+				enter(c) {
+					if (!NOT_SAID.has(c.name)) return undefined;
+					text += slice(at, n.from + c.from);
+					at = n.from + c.to;
+					return false;
+				},
+			});
+			const slug = (text + slice(at, n.to)).trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replace(/ /g, "-");
+			const times = seen.get(slug) ?? 0;
+			seen.set(slug, times + 1);
+			if ((times ? `${slug}-${times}` : slug) === wanted) found = n.from;
+			return false;
+		},
+	});
+	return found;
 }
 
 export type AlertKind = "note" | "tip" | "important" | "warning" | "caution";

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-unfavourite-notebook"
+description = "Enables the unfavourite_notebook command without any pre-configured scope."
+commands.allow = ["unfavourite_notebook"]
+
+[[permission]]
+identifier = "deny-unfavourite-notebook"
+description = "Denies the unfavourite_notebook command without any pre-configured scope."
+commands.deny = ["unfavourite_notebook"]

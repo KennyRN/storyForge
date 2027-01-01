@@ -25,7 +25,7 @@ describe("documentForge's shell", () => {
 		const conf = JSON.parse(read("tauri.conf.json"));
 		expect(conf.identifier).toBe("io.github.kennyrn.documentforge"); // its own data folder and its own single copy, apart from storyForge's
 		expect(conf.app.withGlobalTauri).toBe(false);
-		expect(conf.app.security.csp).toBe("default-src 'self'; connect-src ipc: http://ipc.localhost; font-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'");
+		expect(conf.app.security.csp).toBe("default-src 'self'; connect-src ipc: http://ipc.localhost; font-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'");
 		expect([...read("Cargo.toml").matchAll(/^tauri-plugin-([a-z-]+)/gm)].map((m) => m[1])).toEqual(["single-instance"]);
 	});
 });

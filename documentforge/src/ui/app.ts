@@ -1,3 +1,4 @@
+import { openFormattingGuide } from "../../../shared/guide/guide";
 import "./theme/index.css";
 import { isWindows } from "../../../shared/editor/platform";
 import { button } from "../../../shared/kit/button";
@@ -10,10 +11,10 @@ import { DocumentFolder } from "../documentFolder";
 import { FolderBackend, FolderError, type Invoke } from "../folderBackend";
 import { EditorPanels, SLOTS, type Slot } from "./editorPanels";
 import { chevron } from "./chevron";
+import { type FavouriteNotebook, openFavouritesDialog } from "./favourites";
 import { icon } from "./icons";
 import { defaultWidths, divider, fitWidths, NOTEBOOK_MIN, shareHeights, type Widths } from "./layout";
-import { Notebook, type NotebookInfo, pinnedRows } from "./notebook";
-import { openPinnedDialog, type PinnedNotebook } from "./pinned";
+import { favouriteRows, Notebook, type NotebookInfo } from "./notebook";
 import { loadView, parseViewState, parseWindowView, saveView, viewKey, WINDOW_VIEW } from "./viewState";
 
 /** What the window can reach: the shell's commands and events. */
@@ -41,8 +42,8 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	/** The open notebooks, top to bottom, and the height of each as last set; what is drawn is in proportion. */
 	let books: Notebook[] = [];
 	let heights: number[] = [];
-	let pinned: readonly PinnedNotebook[] = [];
-	/** The notebook last used, in the left panel or an editor: Open Folder replaces it. */
+	let favourites: readonly FavouriteNotebook[] = [];
+	/** The notebook last used, in the left panel or an editor: Open Folder replaces it, unless it is pinned. */
 	let current: Notebook | null = null;
 	const inUse = (): Notebook | null => current ?? books[0] ?? null;
 	let widths: Widths | null = null;
@@ -55,11 +56,11 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		const another = "Open Another Notebook";
 		return [
 			// With several open, it takes the place of the one last used, so it names it.
-			{ ...openFolder(book), label: book && books.length > 1 ? `Open a folder in place of ${label(book)}` : "Open Folder…" },
-			pinned.length
-				? { label: another, iconElement: icon("folder-plus", 24), submenu: [...pinnedRows(pinned).map((p, i) => ({ label: p.text, disabled: pinned[i].notebook !== null, onSelect: () => void choose("pick_pinned", null, { index: i }) })), { gap: true }, { ...openFolder(null), label: "Open Folder…" }] }
+			{ ...openFolder(book), label: book && !book.pinned && books.length > 1 ? `Open a folder in place of ${label(book)}` : "Open Folder…" },
+			favourites.length
+				? { label: another, iconElement: icon("folder-plus", 24), submenu: [...favouriteRows(favourites).map((p, i) => ({ label: p.text, disabled: favourites[i].notebook !== null, onSelect: () => void choose("pick_favourite", null, { index: i }) })), { gap: true }, { ...openFolder(null), label: "Open Folder…" }] }
 				: { label: another, iconElement: icon("folder-plus", 24), onSelect: () => void choose("pick_folder", null) },
-			{ label: "Pinned Notebooks", iconElement: icon("pin", 24), onSelect: showPinned },
+			{ label: "Favourite Notebooks", iconElement: icon("favourite", 24), onSelect: showFavourites },
 		];
 	});
 	const treePanel = el("nav", { class: "df-tree-panel", attrs: { "aria-label": "Notebooks" } }, menuButton, bookHost);
@@ -88,6 +89,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	const editors = new EditorPanels(hosts, {
 		notices,
 		onUse: (book) => (current = books.find((b) => b === book) ?? current),
+		openWeb: (url) => void host.invoke("open_web_link", { url }).catch((e) => notices.notify({ kind: "error", text: `Could not open ${url}: ${saying(e)}` })),
 		onChange: () => {
 			for (const b of books) b.tree.draw();
 			keepView();
@@ -96,26 +98,37 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 
 	/** Puts the notebooks in the left panel, with a divider between each and the next. */
 	function drawBooks(): void {
-		const drawnHeights = (): number[] => books.map((b) => b.element.offsetHeight);
-		const share = (): void => books.forEach((b, i) => (b.element.style.flexGrow = String(heights[i])));
-		const between = (i: number): HTMLElement =>
-			divider(
-				`Height of ${label(books[i])}`,
+		const share = (): void => books.forEach((b, i) => (b.element.style.flexGrow = b.collapsed ? "" : String(heights[i])));
+		/** What lies below the `i`th: dragged, it moves the line between the nearest two that show their documents, one above it and one below. */
+		const between = (i: number): HTMLElement => {
+			const showing = books.filter((b) => !b.collapsed);
+			const below = showing.findIndex((b) => books.indexOf(b) > i);
+			if (below < 1) return el("div", { class: "df-divider df-divider--across is-still", attrs: { "aria-hidden": "true" } });
+			const upper = showing[below - 1];
+			return divider(
+				upper === books[i] ? `Height of ${label(upper)}` : `Height of ${label(upper)}, from below ${label(books[i])}`,
 				1,
-				() => books[i].element.offsetHeight,
+				() => upper.element.offsetHeight,
 				(px) => {
-					heights = shareHeights(drawnHeights(), i, px);
+					const now = showing.map((b) => b.element.offsetHeight);
+					const set = shareHeights(now, below - 1, px);
+					// The collapsed ones keep their share for when they are opened out.
+					const scale = now.reduce((a, b) => a + b, 0) / showing.reduce((a, b) => a + heights[books.indexOf(b)], 0);
+					heights = books.map((b, n) => (b.collapsed ? heights[n] * scale : set[showing.indexOf(b)]));
 					share();
 					keepView();
 				},
 				true,
 			);
+		};
+		const scrolled = books.map((b) => b.scrolled);
 		fill(bookHost, ...books.flatMap((b, i) => (i < books.length - 1 ? [b.element, between(i)] : [b.element])));
 		share();
 		for (const b of books) b.drawName(); // whether it may close depends on how many there are
 		const shown = books.length ? panels : start;
 		if (!shown.isConnected) fill(root, band, shown, noticeHost);
 		layOut();
+		books.forEach((b, i) => (b.scrolled = scrolled[i]));
 	}
 
 	// ------------------------------------------------------------- how the window is arranged
@@ -127,7 +140,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		viewTimer = undefined;
 		await Promise.all([
 			saveView(host.invoke, windowKey, { ...(widths ? { widths } : {}), heights, ...(editors.typewriter ? { typewriter: true } : {}) }),
-			...books.map((b) => saveView(host.invoke, b.viewKey, { main: editors.pathIn("main", b), secondary: editors.pathIn("secondary", b), expanded: b.tree.expandedFolders(), kept: b.tree.keptFolders() })),
+			...books.map((b) => saveView(host.invoke, b.viewKey, { main: editors.pathIn("main", b), secondary: editors.pathIn("secondary", b), expanded: b.tree.expandedFolders(), kept: b.tree.keptFolders(), home: b.tree.homePaths(), orders: b.tree.homeOrders(), pinned: b.pinned, collapsed: b.collapsed })),
 		]);
 	};
 	const keepView = (): void => {
@@ -147,8 +160,8 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	};
 
 	// --------------------------------------------------------------------------- the notebooks
-	const pinOf = (b: Notebook): PinnedNotebook | undefined => pinned.find((p) => p.notebook === b.id);
-	const label = (b: Notebook): string => pinOf(b)?.name ?? b.info.name;
+	const favouriteOf = (b: Notebook): FavouriteNotebook | undefined => favourites.find((p) => p.notebook === b.id);
+	const label = (b: Notebook): string => favouriteOf(b)?.name ?? b.info.name;
 
 	let choosing = false;
 	/** One change of notebooks at a time, and none once the app is closing. */
@@ -164,9 +177,10 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		}
 	}
 
-	/** Opens a folder in place of a notebook, or below the others. */
-	const choose = (cmd: "pick_folder" | "pick_recent" | "pick_pinned", instead: Notebook | null, args: Record<string, unknown> = {}): Promise<void> =>
+	/** Opens a folder in place of a notebook, or below the others. A pinned one keeps its place, so it opens below. */
+	const choose = (cmd: "pick_folder" | "pick_recent" | "pick_favourite", inPlaceOf: Notebook | null, args: Record<string, unknown> = {}): Promise<void> =>
 		change(async () => {
+			const instead = inPlaceOf?.pinned ? null : inPlaceOf;
 			const replace = instead?.id ?? null;
 			const chosen = await host.invoke(cmd, { ...args, replace });
 			if (!chosen) return;
@@ -188,7 +202,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	async function forget(id: number, instead: Notebook | null): Promise<void> {
 		await host.invoke("close_folder", { notebook: id });
 		if (instead) remove(instead);
-		await refreshPinned();
+		await refreshFavourites();
 	}
 
 	function remove(book: Notebook): void {
@@ -201,17 +215,19 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		drawBooks();
 	}
 
+	const canClose = (book: Notebook): boolean => books.length > 1 && !book.pinned;
 	const closeBook = (book: Notebook): Promise<void> =>
 		change(async () => {
-			if (books.length < 2 || !(await putAway(() => editors.closeNotebook(book)))) return;
+			if (!canClose(book) || !(await putAway(() => editors.closeNotebook(book)))) return;
 			await host.invoke("close_folder", { notebook: book.id }); // it has no way to fail but the shell being gone
 			remove(book);
-			await refreshPinned();
+			await refreshFavourites();
 			await saveViewNow();
 		}, "The notebook could not be closed");
 
-	/** Draws a notebook the shell has opened. `documents`: its documents open again too, in the panels that are empty. */
-	async function enter(info: NotebookInfo, instead: Notebook | null, documents: boolean): Promise<Notebook> {
+	/** Draws a notebook the shell has opened. `documents`: its documents open again too, in the panels that are
+	 * empty. `asLeft`: it is pinned or collapsed again if it was. */
+	async function enter(info: NotebookInfo, instead: Notebook | null, documents: boolean, asLeft = false): Promise<Notebook> {
 		const invoke: Invoke = (cmd, args) => host.invoke(cmd, { notebook: info.notebook, ...args });
 		const backend = new FolderBackend(invoke, {
 			onLateWriteRecovery: (path, kept) => notices.notify({ kind: "warning", key: `${info.notebook}:late:${path}`, sticky: true, text: `Another program changed ${baseName(path)} just as it was saved. What it wrote is kept at ${kept}.`, actions: [{ label: "Reveal", onClick: () => book.reveal(kept), dismiss: false }] }),
@@ -221,11 +237,15 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		const view = await loadView(host.invoke, key, parseViewState);
 		const book = new Notebook(info, folder, backend, key, {
 			label,
-			pinned: () => pinned,
-			canClose: () => books.length > 1,
+			favourites: () => favourites,
+			canClose,
+			onArranged: () => {
+				drawBooks();
+				keepView();
+			},
 			openFolder: (b) => void choose("pick_folder", b),
-			togglePin: (b) => togglePin(b),
-			openPinned: (b, index) => void choose("pick_pinned", b, { index }),
+			toggleFavourite: (b) => toggleFavourite(b),
+			openFavourite: (b, index) => void choose("pick_favourite", b, { index }),
 			close: (b) => void closeBook(b),
 			openDocument: (slot, b, path) => void editors.open(slot, b, path),
 			closeDocument: (slot) => void editors.close(slot),
@@ -256,9 +276,11 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 				heights.push(heights.length ? heights.reduce((a, b) => a + b, 0) / heights.length : NOTEBOOK_MIN);
 				books.push(book);
 			}
+			if (asLeft) book.restore(view.pinned === true, view.collapsed === true);
 			book.tree.setKept(view.kept ?? []);
+			book.tree.setHome(view.home ?? [], view.orders ?? {});
 			book.tree.setExpanded(view.expanded ?? []);
-			await refreshPinned();
+			await refreshFavourites();
 			drawBooks();
 			for (const slot of documents ? SLOTS : []) {
 				const path = view[slot];
@@ -273,32 +295,32 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		return book;
 	}
 
-	// --------------------------------------------------------------------- the pinned notebooks
-	function setPinnedList(list: unknown): void {
+	// --------------------------------------------------------------------- the favourites
+	function setFavourites(list: unknown): void {
 		if (!Array.isArray(list)) return;
-		pinned = list as PinnedNotebook[];
+		favourites = list as FavouriteNotebook[];
 		for (const b of books) b.drawName();
 	}
-	const refreshPinned = async (): Promise<void> => setPinnedList(await host.invoke("pinned_list"));
+	const refreshFavourites = async (): Promise<void> => setFavourites(await host.invoke("favourite_list"));
 	/** Every change answers with the new list; a cancelled picker with nothing. */
-	async function changePinned(cmd: "pin_notebook" | "pin_folder" | "unpin_notebook" | "rename_pinned", args: Record<string, unknown> = {}): Promise<void> {
+	async function changeFavourites(cmd: "favourite_notebook" | "favourite_folder" | "unfavourite_notebook" | "rename_favourite", args: Record<string, unknown> = {}): Promise<void> {
 		try {
-			setPinnedList(await host.invoke(cmd, args));
+			setFavourites(await host.invoke(cmd, args));
 		} catch (e) {
-			notices.notify({ kind: "error", key: "pinned", text: `The pinned notebooks could not be changed: ${saying(e)}` });
+			notices.notify({ kind: "error", key: "favourites", text: `The favourites could not be changed: ${saying(e)}` });
 		}
 	}
-	function togglePin(book: Notebook): Promise<void> {
-		const pin = pinOf(book);
-		return pin ? changePinned("unpin_notebook", { index: pinned.indexOf(pin) }) : changePinned("pin_notebook", { notebook: book.id });
+	function toggleFavourite(book: Notebook): Promise<void> {
+		const entry = favouriteOf(book);
+		return entry ? changeFavourites("unfavourite_notebook", { index: favourites.indexOf(entry) }) : changeFavourites("favourite_notebook", { notebook: book.id });
 	}
-	function showPinned(): void {
-		openPinnedDialog({
-			list: () => pinned,
-			unpinned: () => books.filter((b) => !pinOf(b)).map((b) => ({ name: b.info.name, place: b.info.place, pin: () => togglePin(b) })),
-			rename: (index, name) => changePinned("rename_pinned", { index, name }),
-			unpin: (index) => changePinned("unpin_notebook", { index }),
-			add: () => changePinned("pin_folder"),
+	function showFavourites(): void {
+		openFavouritesDialog({
+			list: () => favourites,
+			others: () => books.filter((b) => !favouriteOf(b)).map((b) => ({ name: b.info.name, place: b.info.place, add: () => toggleFavourite(b) })),
+			rename: (index, name) => changeFavourites("rename_favourite", { index, name }),
+			remove: (index) => changeFavourites("unfavourite_notebook", { index }),
+			add: () => changeFavourites("favourite_folder"),
 		});
 	}
 
@@ -354,6 +376,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		if (id === "open-folder") void choose("pick_folder", instead);
 		else if (id === "open-another") void choose("pick_folder", null);
 		else if (id.startsWith("recent:")) void choose("pick_recent", instead, { index: Number(id.slice("recent:".length)) });
+		else if (id === "formatting-guide") openFormattingGuide();
 		else if (id === "undo") editors.undo();
 		else if (id === "redo") editors.redo();
 		else if (id === "find" || id === "replace") editors.find(id === "replace");
@@ -373,7 +396,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		const { opened, failed } = (await host.invoke("reopen_folders")) as { opened: NotebookInfo[]; failed: string[] };
 		for (const info of opened) {
 			try {
-				await enter(info, null, true);
+				await enter(info, null, true, true);
 			} catch {
 				await forget(info.notebook, null);
 				failed.push(info.name);

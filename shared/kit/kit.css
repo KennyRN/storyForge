@@ -115,6 +115,13 @@
 	padding: var(--space-2) var(--space-4);
 	min-height: 0;
 }
+/* The formatting guide: the editor, tall enough to read in. */
+.sf-dialog:has(.sf-guide) {
+	width: min(760px, calc(100vw - 32px));
+}
+.sf-dialog-body .sf-guide {
+	height: calc(100vh - 180px);
+}
 .sf-dialog-buttons {
 	display: flex;
 	justify-content: flex-end;

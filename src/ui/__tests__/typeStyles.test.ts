@@ -44,6 +44,10 @@ const EXCEPTIONS: Record<string, string[]> = {
 	".sf-table-head": ["font-weight"],
 	".sf-alert-label": ["font-weight"],
 	".sf-footnote-def": ["font-size"],
+	// The formatting guide (1 January 2027): raised, lowered and key text are a fraction of the text they stand in.
+	".sf-sub": ["font-size"],
+	".sf-sup": ["font-size"],
+	".sf-kbd": ["font-size"],
 };
 const allowedValue = /^(var\(--(?:ts|ap)-[a-z-]+\)|var\(--font-(?:interface|writing|code)\)|inherit|normal)$/;
 

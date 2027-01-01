@@ -16,6 +16,13 @@ export interface ViewState {
 	expanded?: string[];
 	/** Folders made in documentForge, which show while they are empty. */
 	kept?: string[];
+	/** What was dragged to the top of its list, in order. */
+	home?: string[];
+	/** And the order of what is in each folder there, by the folder. */
+	orders?: Record<string, string[]>;
+	/** Kept in the left panel, and only its name showing. Both are of use at the next start alone: a notebook opened by hand is neither. */
+	pinned?: boolean;
+	collapsed?: boolean;
 }
 
 const isWidth = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -41,12 +48,18 @@ export function parseWindowView(text: unknown): WindowView {
 }
 export function parseViewState(text: unknown): ViewState {
 	const v = stored(text);
-	const list = (key: "expanded" | "kept"): Partial<ViewState> => (Array.isArray(v[key]) ? { [key]: v[key].filter((x): x is string => typeof x === "string") } : {});
+	const isList = (x: unknown): x is string[] => Array.isArray(x) && x.every((p) => typeof p === "string");
+	const orders = typeof v.orders === "object" && v.orders !== null ? Object.entries(v.orders).filter((o): o is [string, string[]] => isList(o[1])) : [];
+	const list = (key: "expanded" | "kept" | "home"): Partial<ViewState> => (Array.isArray(v[key]) ? { [key]: v[key].filter((x): x is string => typeof x === "string") } : {});
 	return {
 		...(typeof v.main === "string" ? { main: v.main } : {}),
 		...(typeof v.secondary === "string" ? { secondary: v.secondary } : {}),
 		...list("expanded"),
 		...list("kept"),
+		...list("home"),
+		...(orders.length ? { orders: Object.fromEntries(orders) } : {}),
+		...(v.pinned === true ? { pinned: true } : {}),
+		...(v.collapsed === true ? { collapsed: true } : {}),
 	};
 }
 

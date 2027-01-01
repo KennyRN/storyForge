@@ -8,7 +8,7 @@ pub mod folder_guard;
 pub mod format;
 pub mod machine;
 pub mod menu_characters;
-pub mod pinned;
+pub mod favourites;
 pub mod platform;
 pub mod quit_state;
 pub mod recent;

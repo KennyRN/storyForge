@@ -1,3 +1,4 @@
+import { IMAGE_MAX_BYTES } from "../../shared/editor/images";
 /**
  * The one object the interface reads from and acts through (docs/interface.md §1.1). It wraps the app
  * controller (open, create, watcher, backups, closing) and the notices, and tells regions which topic
@@ -445,6 +446,12 @@ export class AppModel {
 			entries: () => (this.running ? collectCodexLinkEntries(project()) : []),
 			world: () => linkWorldOf(project()),
 			open: (path) => void this.followCodexLink(path),
+			readImage: async (path) => {
+				const e = project().entry(path);
+				if (!e || e.kind !== "file") throw new Error("there is no such picture");
+				if (e.size > IMAGE_MAX_BYTES) throw new Error("the picture is larger than 25 MB");
+				return project().readBinary(e.path);
+			},
 		});
 	}
 

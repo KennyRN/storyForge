@@ -1,6 +1,6 @@
 import type { Tree } from "@lezer/common";
 import type { LinkLook } from "./links";
-import { alerts, type AlertKind } from "./markdownTree";
+import { alerts, linkTarget, type AlertKind } from "./markdownTree";
 
 /**
  * What the dressing draws, as a plain list (Brief 20, decisions 149 and 157), worked out from the parse tree
@@ -16,11 +16,26 @@ export type PlanItem =
 	| { t: "mark"; from: number; to: number; cls: string; attrs?: Record<string, string> }
 	| { t: "hide"; from: number; to: number }
 	| { t: "widget"; from: number; to: number; kind: "bullet" | "task-open" | "task-done" }
+	/** A line broken at a `<br>`. */
+	| { t: "break"; from: number; to: number }
+	/** `&copy;` drawn as the character it names. */
+	| { t: "entity"; from: number; to: number; code: string }
+	/** A picture, drawn in place of its `![…](…)`. */
+	| { t: "image"; from: number; to: number; target: string; alt: string }
 	| { t: "alert"; from: number; to: number; alert: AlertKind };
 
 export const ALERT_NAMES: Record<AlertKind, string> = { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" };
 
-export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) => boolean, range?: { from: number; to: number }, classify?: (target: string) => LinkLook): PlanItem[] {
+/** The target of an address written out in the text: `<https://a.b>`, `www.a.b` or `me@a.b`. */
+export function bareTarget(written: string): string {
+	const t = written.replace(/^<|>$/g, "");
+	return /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : /^www\./i.test(t) ? `http://${t}` : t.includes("@") ? `mailto:${t}` : t;
+}
+
+/** The HTML tags GitHub draws and writers use, as pairs in a line. */
+const TAGS: Record<string, string> = { sub: "sf-sub", sup: "sf-sup", ins: "sf-ins", kbd: "sf-kbd", b: "sf-strong", strong: "sf-strong", i: "sf-em", em: "sf-em", s: "sf-strike", del: "sf-strike" };
+
+export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) => boolean, range?: { from: number; to: number }, classify?: (target: string) => LinkLook, images = false): PlanItem[] {
 	const out: PlanItem[] = [];
 	const lineStart = (pos: number): number => text.lastIndexOf("\n", pos - 1) + 1;
 	const lineEnd = (pos: number): number => {
@@ -124,6 +139,9 @@ export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) =
 			} else if (name === "Blockquote") {
 				const alert = alertAt.get(from);
 				lines(from, to, "sf-quote");
+				let depth = 1;
+				for (let p = node.node.parent; p; p = p.parent) if (p.name === "Blockquote") depth++;
+				if (depth > 1) lines(from, to, `sf-quote-${Math.min(depth, 3)}`);
 				if (alert) {
 					lines(from, to, `sf-alert sf-alert-${alert}`);
 					out.push({ t: "line", at: lineStart(from), cls: "sf-alert-first" });
@@ -170,18 +188,14 @@ export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) =
 				return false;
 			} else if (name === "Link" && node.node.parent?.name !== "Image") {
 				const marks: { from: number; to: number }[] = [];
-				let url: { from: number; to: number } | null = null;
-				for (let c = node.node.firstChild; c; c = c.nextSibling) {
-					if (c.name === "LinkMark") marks.push(c);
-					if (c.name === "URL") url = c;
-				}
-				const hasUrl = url !== null;
-				// Only a link with a target is dressed; `[text]` alone (a reference, an alert's marker) stays plain.
-				if (hasUrl && marks.length >= 3) {
+				for (let c = node.node.firstChild; c; c = c.nextSibling) if (c.name === "LinkMark") marks.push(c);
+				const target = linkTarget(node.node, tree, (a, b) => text.slice(a, b));
+				// Only a link with a target, its own or one named elsewhere, is dressed; any other `[text]` (an alert's marker, say) stays plain.
+				if (target !== null && marks.length >= 2) {
 					const [open, close] = marks;
 					if (close.from > open.to) {
 						// The app says what a link looks like: live (⌘-click opens it), or muted with a tooltip that says why.
-						const look = classify && url ? classify(text.slice(url.from, url.to)) : null;
+						const look = classify ? classify(target) : null;
 						if (!look) out.push({ t: "mark", from: open.to, to: close.from, cls: "sf-link" });
 						else out.push({ t: "mark", from: open.to, to: close.from, cls: `sf-link sf-link-${look.kind}`, attrs: { ...look.attrs, ...(look.title ? { title: look.title } : {}) } });
 					}
@@ -190,12 +204,44 @@ export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) =
 					if (isActive(close.from)) muted(close.from, to);
 					else out.push({ t: "hide", from: close.from, to });
 				}
-			} else if (name === "URL" && node.node.parent?.name !== "Link" && node.node.parent?.name !== "Image") {
-				out.push({ t: "mark", from, to, cls: "sf-weblink" });
-			} else if (name === "Autolink") {
-				out.push({ t: "mark", from, to, cls: "sf-weblink" });
+			} else if (name === "LinkReference") {
+				out.push({ t: "mark", from, to, cls: "sf-marker" }); // where a link named elsewhere goes
+				return false;
+			} else if ((name === "URL" && node.node.parent?.name !== "Link" && node.node.parent?.name !== "Image") || name === "Autolink") {
+				const look = classify?.(bareTarget(text.slice(from, to)));
+				out.push(look?.kind === "live" ? { t: "mark", from, to, cls: "sf-link sf-link-live", attrs: { ...look.attrs, ...(look.title ? { title: look.title } : {}) } } : { t: "mark", from, to, cls: "sf-weblink" });
+				return false;
+			} else if (name === "Escape") {
+				marker(from, from + 1);
+			} else if (name === "HardBreak") {
+				if (text[from] === "\\") marker(from, from + 1);
+			} else if (name === "Entity") {
+				if (!isActive(from)) out.push({ t: "entity", from, to, code: text.slice(from, to) });
+			} else if (name === "HTMLTag") {
+				const tag = /^<([a-z]+)\s*\/?>$/i.exec(text.slice(from, to))?.[1].toLowerCase();
+				if (tag === "br") {
+					if (isActive(from) || to >= lineEnd(from)) marker(from, to); // at a line's end the line breaks anyway
+					else out.push({ t: "break", from, to });
+				} else if (tag && Object.prototype.hasOwnProperty.call(TAGS, tag)) {
+					let depth = 1;
+					for (let c = node.node.nextSibling; c; c = c.nextSibling) {
+						if (c.name !== "HTMLTag") continue;
+						const other = text.slice(c.from, c.to).toLowerCase();
+						if (other === `<${tag}>`) depth++;
+						else if (other.replace(/\s/g, "") === `</${tag}>` && --depth === 0) {
+							if (c.from > to) out.push({ t: "mark", from: to, to: c.from, cls: TAGS[tag] });
+							marker(from, to);
+							marker(c.from, c.to);
+							break;
+						}
+					}
+				}
 			} else if (name === "Image") {
-				return false; // shown as plain source in 1.12.0 (images move to their own brief)
+				// Drawn where the app can read pictures; its text shows on the caret's line, and everywhere else.
+				const marks = node.node.getChildren("LinkMark");
+				const target = images && !isActive(from) && !text.slice(from, to).includes("\n") ? linkTarget(node.node, tree, (a, b) => text.slice(a, b)) : null;
+				if (target !== null && marks.length >= 2) out.push({ t: "image", from, to, target, alt: text.slice(marks[0].to, marks[1].from).replace(/\\(?=[\p{P}\p{S}])/gu, "") });
+				return false;
 			}
 		},
 	});

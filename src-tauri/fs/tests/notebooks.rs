@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use storyforge_fs::folder::Folder;
 use storyforge_fs::notebooks::Notebooks;
-use storyforge_fs::pinned::{self, Pinned};
+use storyforge_fs::favourites::{self, Favourite};
 
 fn folder(p: &Path) -> Arc<Folder> {
     std::fs::create_dir_all(p).unwrap();
@@ -57,20 +57,20 @@ fn what_a_notebook_holds_goes_with_it() {
 }
 
 #[test]
-fn pinned_notebooks_keep_their_order_and_the_names_given_them() {
-    let list = pinned::pin(pinned::pin(vec![], "/x/notes"), "/y/plans");
-    let list = pinned::rename(list, 0, "  My\u{7} notes ").unwrap();
-    let list = pinned::pin(list, "/x/notes");
-    assert_eq!(list.iter().map(Pinned::shown).collect::<Vec<_>>(), ["My notes", "plans"]);
-    assert_eq!(pinned::parse(Some(&pinned::to_text(&list))), list);
+fn favourite_notebooks_keep_their_order_and_the_names_given_them() {
+    let list = favourites::add(favourites::add(vec![], "/x/notes"), "/y/plans");
+    let list = favourites::rename(list, 0, "  My\u{7} notes ").unwrap();
+    let list = favourites::add(list, "/x/notes");
+    assert_eq!(list.iter().map(Favourite::shown).collect::<Vec<_>>(), ["My notes", "plans"]);
+    assert_eq!(favourites::parse(Some(&favourites::to_text(&list))), list);
     for none in ["", "  ", "notes"] {
-        assert_eq!(pinned::rename(list.clone(), 0, none).unwrap()[0].name, None);
+        assert_eq!(favourites::rename(list.clone(), 0, none).unwrap()[0].name, None);
     }
-    assert_eq!(pinned::rename(list.clone(), 0, &"x".repeat(200)).unwrap()[0].shown().len(), 80);
-    assert!(pinned::rename(list.clone(), 2, "x").is_none());
-    assert!(pinned::unpin(list.clone(), 2).is_none());
-    assert_eq!(pinned::unpin(list, 0).unwrap()[0].root, "/y/plans");
+    assert_eq!(favourites::rename(list.clone(), 0, &"x".repeat(200)).unwrap()[0].shown().len(), 80);
+    assert!(favourites::rename(list.clone(), 2, "x").is_none());
+    assert!(favourites::remove(list.clone(), 2).is_none());
+    assert_eq!(favourites::remove(list, 0).unwrap()[0].root, "/y/plans");
     for bad in [None, Some(""), Some("{"), Some("[1]")] {
-        assert!(pinned::parse(bad).is_empty());
+        assert!(favourites::parse(bad).is_empty());
     }
 }

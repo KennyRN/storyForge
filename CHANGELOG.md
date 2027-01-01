@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New: **Help ▸ Formatting Guide** shows every formatting mark and what it looks like.
+- New: **tables are drawn as grids.** Click in one to change its text.
+- New: **click a task's box to tick it.**
+- New: **pictures in your project show in the text** (`![description](path)`). Pictures on the web aren't loaded.
+- New: raised, lowered, underlined and key text (`<sub>`, `<sup>`, `<ins>`, `<kbd>`), `~single~` strikethrough, and links whose address is kept elsewhere in the text.
+
 ## 1.15.0: every side in the theme mode, Forge Temper, and one look for menus
 
 - New: **three toggles at the top of the theme mode's right panel: Storytelling, Editing and storyForge.** Each shows that side and only its own formatting options. The editing side is new there, with its tools over the sample chapter and a colour for the underline beneath what they find. The notices tab belongs to Storytelling alone.

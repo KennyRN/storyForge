@@ -1,3 +1,4 @@
+import { openFormattingGuide } from "../../shared/guide/guide";
 import { archiveCodexItem } from "../core/codex";
 import { libraryChapterPath } from "../core/paths";
 import { insertWriting, onWritingChange, writingState } from "./editor/lastWriting";
@@ -150,6 +151,9 @@ export function handleMenu(model: AppModel, id: string): boolean {
 			return true;
 		case "close-project":
 			if (requireProject()) void model.controller.teardown();
+			return true;
+		case "formatting-guide":
+			openFormattingGuide();
 			return true;
 		case "settings":
 			if (requireProject()) openSettings(model);

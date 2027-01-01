@@ -1,4 +1,5 @@
 import { classifyLinkTarget, codexLinkMarkdown, LINK_TOOLTIPS, suggestCodexEntries, type CodexLinkEntry, type LinkWorld } from "../../core/codexLinks";
+import { imagesFrom } from "../../../shared/editor/images";
 import type { EditorLinks } from "../../../shared/editor/links";
 
 /**
@@ -13,6 +14,8 @@ export interface CodexLinkSource {
 	world(): LinkWorld;
 	/** Opens a Codex entry: in the context panel on the storytelling side, in the Codex tab on the library side. */
 	open(path: string): void;
+	/** A picture in the project. */
+	readImage(path: string): Promise<Uint8Array>;
 	/** False where no Codex entry may be opened (Tweaks 1 part 2, §2: the novel, series and archive pages): links are dressed as links but inert. */
 	live: boolean;
 }
@@ -26,6 +29,7 @@ export function codexEditorLinks(source: CodexLinkSource): CodexLinks {
 	const classify = (target: string) => classifyLinkTarget(source.fromFile, target, source.world());
 	return {
 		source,
+		images: imagesFrom(source.fromFile, (path) => source.readImage(path)),
 		listLabel: "Codex entries",
 		suggest: (query) =>
 			suggestCodexEntries(source.entries(), query).map((s) => ({

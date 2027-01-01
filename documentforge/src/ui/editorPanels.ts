@@ -1,5 +1,6 @@
 import { contextMenu, type TextMenuHooks } from "../../../shared/editor/contextMenu";
 import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, openFind, openFindReplace, redo, undo } from "../../../shared/editor/editor";
+import { editorLinks } from "../../../shared/editor/links";
 import { DEFAULT_SPECIAL_CHARACTERS } from "../../../shared/editor/typing/defaults";
 import { el, fill } from "../../../shared/kit/dom";
 import { noticeIcon } from "../../../shared/kit/noticeIcons";
@@ -8,6 +9,7 @@ import { baseName, foldKey } from "../../../shared/pathRules";
 import type { DocumentSession } from "../../../shared/saving/documentWriter";
 import { parseProseFile } from "../../../shared/saving/proseFile";
 import { noticeForOutsideChange, noticesForSave } from "../../../shared/saving/saveNotices";
+import { documentLinks } from "./documentLinks";
 import { type DocumentFolder, DocumentRefused } from "../documentFolder";
 
 export type Slot = "main" | "secondary";
@@ -30,6 +32,8 @@ interface Occupant {
 	/** The banner, if any, and the editor. It is moved whole between the panels, so the undo history and the place in the text go with it. */
 	body: HTMLElement;
 	mounted: MountedEditor;
+	/** Lets its pictures go. */
+	release(): void;
 	/** None for a document that can only be read. */
 	session?: DocumentSession<"document">;
 }
@@ -38,6 +42,8 @@ export interface EditorPanelsHooks {
 	notices: NoticeCenter;
 	/** The author is in one of this notebook's documents. */
 	onUse(book: PanelNotebook): void;
+	/** A web page or an email address, from a link. */
+	openWeb(url: string): void;
 	/** A panel's document changed. */
 	onChange(): void;
 }
@@ -135,6 +141,15 @@ export class EditorPanels {
 
 	private async mount(book: PanelNotebook, path: string): Promise<Occupant> {
 		const editor = el("div", { class: "sf-editor" });
+		const links = documentLinks({
+			fromFile: path,
+			documents: () => book.folder.entries(),
+			readImage: (at) => book.folder.readImage(at),
+			// Beside the document the link is in, so neither takes the other's place.
+			openDocument: (at) => void this.open(this.where(book, at) ?? (this.where(book, path) === "secondary" ? "main" : "secondary"), book, at),
+			openWeb: (url) => this.hooks.openWeb(url),
+		});
+		const release = (): void => links.images.release();
 		let session: DocumentSession<"document">;
 		try {
 			session = await book.folder.writer.open(path);
@@ -145,10 +160,10 @@ export class EditorPanels {
 				throw new Error(e.reason);
 			});
 			const banner = el("div", { class: "sf-editor-banner sf-editor-banner--warning", attrs: { role: "note" } }, noticeIcon("warning", 16), el("span", { text: `Read-only: ${e.reason}` }));
-			return { book, path, body: el("div", { class: "sf-editor-pane" }, banner, editor), mounted: mountReadOnlyEditor(editor, parseProseFile(text).body) };
+			return { book, path, body: el("div", { class: "sf-editor-pane" }, banner, editor), mounted: mountReadOnlyEditor(editor, parseProseFile(text).body, { extras: [editorLinks(links, null)] }), release };
 		}
 		this.listen(book, session);
-		const occupant: Occupant = { book, path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { spelling: false, typewriter: null, extras: [contextMenu(this.textMenu(() => occupant))] }), session };
+		const occupant: Occupant = { book, path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { links, spelling: false, typewriter: null, extras: [contextMenu(this.textMenu(() => occupant))] }), release, session };
 		return occupant;
 	}
 
@@ -207,6 +222,7 @@ export class EditorPanels {
 
 	private async release(o: Occupant): Promise<void> {
 		o.mounted.destroy();
+		o.release();
 		await o.session?.close();
 	}
 

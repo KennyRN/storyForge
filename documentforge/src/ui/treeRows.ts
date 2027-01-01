@@ -11,7 +11,12 @@ export interface TreeRow {
 	depth: number;
 	/** For a folder: whether what is in it is shown. */
 	open: boolean;
+	/** For one at home with the same name as another there: the folder it is in. */
+	within?: string;
 }
+
+/** An order the author gave a folder's contents, by the folder's `foldKey`: the paths, top to bottom. */
+export type Orders = ReadonlyMap<string, readonly string[]>;
 
 const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
@@ -22,11 +27,17 @@ export function foldersAbove(path: string): string[] {
 	return out;
 }
 
+const shownName = (e: FolderEntry): string => (e.kind === "file" ? baseName(e.path).replace(/\.md$/i, "") : baseName(e.path));
+
+/** The usual order: folders, then documents, each from A to Z. */
+export const inNameOrder = (list: readonly FolderEntry[]): FolderEntry[] => [...list].sort((a, b) => (a.kind === b.kind ? natural.compare(shownName(a), shownName(b)) : a.kind === "folder" ? -1 : 1));
+
 /**
  * The rows to draw, top to bottom: in each folder its folders first, then its documents, in name order. A folder with no
- * document anywhere inside it is left out, unless it is one of `kept` (`foldKey`s), made here and still empty. `expanded` holds the open folders' `foldKey`s.
+ * document anywhere inside it is left out, unless it is one of `kept` (`foldKey`s), made here and still empty. `expanded` holds the open folders' `foldKey`s. `top` is the folder to begin in. A folder in
+ * `orders` has its contents as listed there, and anything else after them.
  */
-export function treeRows(entries: readonly FolderEntry[], expanded: ReadonlySet<string>, kept: ReadonlySet<string> = new Set()): TreeRow[] {
+export function treeRows(entries: readonly FolderEntry[], expanded: ReadonlySet<string>, kept: ReadonlySet<string> = new Set(), top = "", orders: Orders = new Map()): TreeRow[] {
 	const useful = new Set<string>();
 	for (const e of entries) {
 		const isKept = e.kind === "folder" && kept.has(foldKey(e.path));
@@ -43,14 +54,17 @@ export function treeRows(entries: readonly FolderEntry[], expanded: ReadonlySet<
 	}
 	const rows: TreeRow[] = [];
 	const add = (parent: string, depth: number): void => {
-		const list = (inside.get(parent) ?? []).map((e) => ({ e, name: e.kind === "file" ? baseName(e.path).replace(/\.md$/i, "") : baseName(e.path) }));
-		list.sort((a, b) => (a.e.kind === b.e.kind ? natural.compare(a.name, b.name) : a.e.kind === "folder" ? -1 : 1));
-		for (const { e, name } of list) {
+		const sorted = inNameOrder(inside.get(parent) ?? []);
+		const places = new Map(orders.get(foldKey(parent))?.map((p, i) => [foldKey(p), i]));
+		const place = (e: FolderEntry): number => places.get(foldKey(e.path)) ?? places.size;
+		if (places.size) sorted.sort((a, b) => place(a) - place(b));
+		for (const e of sorted) {
+			const name = shownName(e);
 			const open = e.kind === "folder" && expanded.has(foldKey(e.path));
 			rows.push({ path: e.path, name, kind: e.kind, depth, open });
 			if (open) add(e.path, depth + 1);
 		}
 	};
-	add("", 0);
+	add(top, 0);
 	return rows;
 }
