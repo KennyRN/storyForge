@@ -24,7 +24,7 @@ fn spelling_finds_a_mistake_and_leaves_british_words_and_the_authors_names_alone
 
 #[test]
 fn grammar_finds_wrong_verb_forms() {
-    for (text, wrong) in [("He had went home.", "went"), ("She could of stayed.", "of")] {
+    for (text, wrong) in [("He had went home.", "went"), ("She could of stayed.", "of"), ("This is an mistake.", "an"), ("Its a cold day.", "Its"), ("It was bigger then a house.", "then")] {
         let r = check(text);
         assert!(r.grammar.iter().any(|f| at(text, f.from, f.to).contains(wrong)), "{text}: {:?}", r.grammar);
     }

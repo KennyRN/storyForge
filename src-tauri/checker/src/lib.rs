@@ -5,7 +5,7 @@ mod verbs;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use harper_core::linting::{Lint, LintGroup, LintKind, Linter, Suggestion};
+use harper_core::linting::{Lint, LintGroup, LintKind, Suggestion};
 use harper_core::parsers::{Markdown, MarkdownOptions};
 use harper_core::spell::{FstDictionary, MergedDictionary, MutableDictionary};
 use harper_core::{Dialect, DictWordMetadata, Document};
@@ -62,11 +62,24 @@ pub fn answer(checker: &mut Checker, line: &str) -> Value {
     }
 }
 
+/// Harper's plain mistakes that it files among its matters of taste, as "miscellaneous" or "punctuation" ("an mistake", "bigger then", "its cold").
+const ALSO_GRAMMAR: [&str; 9] = [
+    "AnA",
+    "CorrectNumberSuffix",
+    "DoubleModal",
+    "ElsePossessive",
+    "ItsContraction",
+    "QuantifierNeedsOf",
+    "SinceDuration",
+    "ThenThan",
+    "WinPrize",
+];
+
 /// Which list a Harper find goes in. Matters of taste (style, readability, repetition) are left out: the app has its own tools for those, and
 /// a novelist's choices aren't errors.
-fn is_grammar(kind: LintKind) -> bool {
+fn is_grammar(rule: &str, kind: LintKind) -> bool {
     use LintKind::*;
-    matches!(kind, Agreement | BoundaryError | Eggcorn | Grammar | Malapropism | Nonstandard | Typo | Usage | WordChoice | WordOrder)
+    ALSO_GRAMMAR.contains(&rule) || matches!(kind, Agreement | BoundaryError | Eggcorn | Grammar | Malapropism | Nonstandard | Typo | Usage | WordChoice | WordOrder)
 }
 
 /// The UTF-16 place of every character, and of the end.
@@ -129,12 +142,13 @@ impl Checker {
         let place = |i: usize| places[i.min(source.len())];
 
         let mut report = Report::default();
-        let mut lints = linter.lint(&document);
-        lints.sort_by_key(|l| (l.span.start, l.priority, l.span.end));
-        for lint in &lints {
+        let mut lints: Vec<(String, Lint)> =
+            linter.organized_lints(&document).into_iter().flat_map(|(rule, found)| found.into_iter().map(move |l| (rule.clone(), l))).collect();
+        lints.sort_by_key(|(_, l)| (l.span.start, l.priority, l.span.end));
+        for (rule, lint) in &lints {
             let list = match lint.lint_kind {
                 LintKind::Spelling => &mut report.spelling,
-                kind if is_grammar(kind) => &mut report.grammar,
+                kind if is_grammar(rule, kind) => &mut report.grammar,
                 _ => continue,
             };
             let (from, to) = (place(lint.span.start), place(lint.span.end));

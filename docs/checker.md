@@ -10,7 +10,7 @@ Kenny, 1 January 2027. Harper (harper-core 3.2.0, Apache-2.0) does the editing s
 - **Tenses** (`shared/checking/tenses.ts`, `speech.ts`; the verbs from `checker/src/verbs.rs`). Harper has no such check. The helper lists the verbs that plainly show a tense; the window leaves out speech, italics of three words or more, headings, code and names, and lists those outside the story's tense. That is Past or Present, as the author says in the tool, and until then whichever most of the chapter's verbs are in. **The choice is kept per novel in the machine settings** (`narrationTenses`), because a new key in the project folder needs a ruling.
 - **Passive sentences** (`verbs.rs`): a form of "be" or "get" and a past participle. Words that mostly say how someone is ("tired", "married") are left out unless "by" follows.
 - **Homophones** (`shared/checking/homophones.ts`): a list of sets with a short meaning for each word. It needs no helper.
-- **Left out of Grammar:** Harper's matters of taste (style, readability, repetition, punctuation, capitals).
+- **Left out of Grammar:** Harper's matters of taste (style, readability, repetition, punctuation, capitals). Harper files some plain mistakes, "an mistake", "bigger then" and "its cold" among them, with those: such rules are let in by name (`ALSO_GRAMMAR`). Harper itself misses "This are a mistake".
 
 ## Building it
 
