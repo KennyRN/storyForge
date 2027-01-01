@@ -1,5 +1,5 @@
 import { debounce } from "../../core/debounce";
-import { EDITING_CHECKS, helperFinds, runEditingChecks, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
+import { EDITING_CHECKS, helperFinds, runEditingChecks, STYLE, withDoubled, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
 import type { CheckReport } from "../../../shared/checking/report";
 import type { NarrationTense } from "../../../shared/checking/tenses";
 import { el, fill } from "../kit/dom";
@@ -12,7 +12,8 @@ const WAIT_MS = 300;
 
 /**
  * The editing side's tools, at the top of the context panel (decision 181): one row for each check with its count. Opening one lists its finds and
- * marks them in the chapter; choosing a find goes to it there. One tool is open at a time.
+ * marks them in the chapter; choosing a find goes to it there. One tool is open at a time. The matters of taste are kept together under Style,
+ * which opens to a row for each.
  *
  * **The tools only read.** They follow the chapter's text through `EditorHost.watchText`, as the read-only chapter text does, and never reach the
  * prose writer, a session or the disk (an architecture test). Changing the words is the author's own typing in the chapter.
@@ -21,7 +22,8 @@ const WAIT_MS = 300;
  * words; an answer about words that have changed since is dropped, as the next check is already on its way.
  */
 export function mountEditingTools(host: HTMLElement, model: AppModel): () => void {
-	let open: EditingCheckId | null = null;
+	/** The open tool; "style" is Style with none of its checks open. */
+	let open: EditingCheckId | typeof STYLE.id | null = null;
 	let path: string | null = null;
 	let text: string | null = null;
 	let finds: EditingFinds | null = null;
@@ -33,20 +35,26 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 	let asking = false;
 	let stopWatching: (() => void) | null = null;
 
-	const rows = EDITING_CHECKS.map((check) => {
+	const makeRow = <C extends { id: EditingCheckId | typeof STYLE.id; label: string }>(check: C) => {
 		const id = `sf-editing-${check.id}`;
 		const count = el("span", { class: "sf-editing-count" });
 		const button = el("button", { class: "sf-editing-tool", dataset: { editTool: check.id }, attrs: { type: "button", "aria-expanded": "false", "aria-controls": id }, on: { click: () => toggle(check.id) } }, el("span", { class: "sf-editing-name", text: check.label }), count);
 		const body = el("div", { class: "sf-editing-body", dataset: { editTool: check.id }, attrs: { id, role: "region", "aria-label": check.label } });
 		body.hidden = true;
 		return { check, button, count, body };
-	});
+	};
+	const rows = EDITING_CHECKS.map(makeRow);
+	const style = makeRow(STYLE);
+	fill(style.body, el("p", { class: "sf-editing-hint", text: STYLE.hint }), el("div", { class: "sf-editing-group" }, ...rows.filter((r) => r.check.style).flatMap((r) => [r.button, r.body])));
 	const nothing = el("p", { class: "sf-editing-hint", text: "Open a chapter to edit it." });
-	const card = el("div", { class: "sf-editing-card" }, nothing, ...rows.flatMap((r) => [r.button, r.body]));
+	const card = el("div", { class: "sf-editing-card" }, nothing, ...[...rows.filter((r) => !r.check.style), style].flatMap((r) => [r.button, r.body]));
 	fill(host, card);
 
-	const toggle = (id: EditingCheckId): void => {
-		open = open === id ? null : id;
+	const isStyle = (id: typeof open): boolean => id === STYLE.id || rows.some((r) => r.check.id === id && r.check.style);
+	const toggle = (id: EditingCheckId | typeof STYLE.id): void => {
+		if (id === STYLE.id) open = isStyle(open) ? null : id;
+		else if (open === id) open = isStyle(id) ? STYLE.id : null;
+		else open = id;
 		checkSoon.cancel();
 		check(); // against the text as it is now, not as it was a moment ago
 	};
@@ -54,8 +62,11 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 	/** A tool's finds now, or null when there is no answer for it (yet). */
 	const findsOf = (id: EditingCheckId): EditingFind[] | null => {
 		const all: Partial<Record<EditingCheckId, EditingFind[]>> = finds ? { ...finds, ...helped?.finds } : {};
-		return all[id]?.filter((f) => f.to > f.from) ?? null;
+		// Doubled words need no helper, so Grammar still has them when it can't be started.
+		const found = id === "grammar" && finds ? (helped || failed ? withDoubled(helped?.finds.grammar ?? [], finds.doubled) : null) : all[id];
+		return found?.filter((f) => f.to > f.from) ?? null;
 	};
+	const openFinds = (): EditingFind[] => (open && open !== STYLE.id && findsOf(open)) || [];
 
 	/** Asks the helper about the text as it is now, one question at a time; if the text has moved on by the answer, asks again. */
 	const ask = async (): Promise<void> => {
@@ -126,6 +137,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 				fill(
 					r.body,
 					el("p", { class: "sf-editing-hint", text: r.check.hint }),
+					r.check.id === "grammar" && failed ? el("p", { class: "sf-editing-hint", text: "The checker couldn’t be started, so only doubled words are shown." }) : null,
 					r.check.id === "tenses" && helped ? tenseChoice() : null,
 					...found.slice(0, MOST_LISTED).map(findRow),
 					found.length === 0 ? el("p", { class: "sf-editing-hint", text: answered ? "None in this chapter." : failed ? "The checker couldn’t be started, so there is nothing to show." : "Checking…" }) : null,
@@ -133,8 +145,14 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 				);
 			}
 		}
+		const styleOpen = finds !== null && isStyle(open);
+		style.button.hidden = finds === null;
+		style.count.textContent = String(rows.reduce((sum, r) => sum + (r.check.style ? (findsOf(r.check.id)?.length ?? 0) : 0), 0));
+		style.button.setAttribute("aria-expanded", String(styleOpen));
+		style.button.classList.toggle("is-active", styleOpen);
+		style.body.hidden = !styleOpen;
 		card.scrollTop = scrolled;
-		if (path) model.editors?.markText(path, (open && findsOf(open)) || [], open ?? "");
+		if (path) model.editors?.markText(path, openFinds(), open ?? "");
 	};
 
 	const check = (): void => {
@@ -169,7 +187,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 			reset: check,
 			update: (changes) => {
 				// Until the next check, each find keeps to its own words, so choosing one straight after typing still goes to the right place.
-				for (const f of [...(open && finds && open in finds ? finds[open as keyof EditingFinds] : []), ...Object.values(helped?.finds ?? {}).flat()]) {
+				for (const f of new Set([...openFinds(), ...Object.values(helped?.finds ?? {}).flat()])) {
 					f.from = changes.mapPos(f.from, 1);
 					f.to = Math.max(f.from, changes.mapPos(f.to, -1));
 				}

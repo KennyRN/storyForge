@@ -6,6 +6,7 @@
 - New: **Tenses** finds verbs that slip out of the story's tense, leaving out speech and thoughts in italics. Say whether the novel is told in the past or the present, or let it go by the chapter.
 - New: **Homophones** shows words that sound or look like another, with what each one means.
 - New: **Passive sentences.**
+- New: **Style** holds the matters of taste (passive sentences, repeated words, filler words, filter words, adverbs, long sentences). Doubled words are now in Grammar.
 - Each editing tool has its own colour, on its title, its highlighted row and the words it finds, in the panel and in the chapter.
 - Changed: the computer's own red underlines no longer show on the editing side; only the Spelling tool marks spelling there.
 

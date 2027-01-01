@@ -31,6 +31,12 @@ async function go(page: Page, name: string): Promise<void> {
 }
 const tools = (page: Page) => page.getByRole("region", { name: "Editing tools" });
 const tool = (page: Page, name: string) => tools(page).getByRole("button", { name: new RegExp(`^${name}`) });
+const STYLE = ["Passive sentences", "Repeated words", "Filler words", "Filter words", "Adverbs", "Long sentences"];
+/** Opens a tool, by way of Style for the ones kept there. */
+async function openTool(page: Page, name: string): Promise<void> {
+	if (STYLE.includes(name) && (await tool(page, "Style").getAttribute("aria-expanded")) === "false") await tool(page, "Style").click();
+	await tool(page, name).click();
+}
 const row = (page: Page, name: string) => page.locator(".sf-codex-tree [data-key]").filter({ hasText: name }).first();
 const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!;
 const selected = (page: Page) => page.evaluate(() => getSelection()!.toString());
@@ -41,7 +47,7 @@ test.describe("the editing side", () => {
 		await expect(page.getByRole("navigation", { name: "Editing" })).toBeVisible();
 		await expect(page.getByRole("tree", { name: "Codex" })).toBeVisible();
 		await expect(page.locator(".sf-slot--centre")).not.toHaveAttribute("inert");
-		await expect(tools(page).locator(".sf-editing-name")).toHaveText(["Spelling", "Grammar", "Tenses", "Homophones", "Passive sentences", "Repeated words", "Doubled words", "Filler words", "Filter words", "Adverbs", "Long sentences"]);
+		await expect(tools(page).locator(".sf-editing-name:visible")).toHaveText(["Spelling", "Grammar", "Tenses", "Homophones", "Style"]);
 		await shot(page, "editing-side");
 		const [left, centre, card] = [await box(page, ".sf-left"), await box(page, ".sf-slot--centre"), await box(page, ".sf-editing-card")];
 		expect(card.y).toBeCloseTo(centre.y, 0);
@@ -60,7 +66,7 @@ test.describe("the editing side", () => {
 		const closed = await gap();
 		expect(closed.gap).toBeCloseTo(28, 0);
 		await shot(page, "editing-side-entry");
-		await tool(page, "Repeated words").click();
+		await openTool(page, "Repeated words");
 		const opened = await gap();
 		expect(opened.gap).toBeCloseTo(28, 0);
 		expect(opened.entry).toBeLessThan(closed.entry);
@@ -76,10 +82,10 @@ test.describe("the editing side", () => {
 	test("a tool marks its finds in the chapter; choosing one selects it there; one tool is open at a time", async ({ page }) => {
 		await openEditing(page);
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
-		await tool(page, "Doubled words").click();
-		await expect(page.locator(".sf-edit-mark")).toHaveText(["the the"]);
-		await tool(page, "Filler words").click();
-		await expect(tool(page, "Doubled words")).toHaveAttribute("aria-expanded", "false");
+		await openTool(page, "Adverbs");
+		await expect(page.locator(".sf-edit-mark")).toHaveText(["quietly"]) /* the others are out of sight, so not drawn */;
+		await openTool(page, "Filler words");
+		await expect(tool(page, "Adverbs")).toHaveAttribute("aria-expanded", "false");
 		await expect(tools(page).locator(".sf-editing-find strong")).toHaveText(["just", "very", "suddenly"]);
 		await tools(page).locator(".sf-editing-find").last().click();
 		expect(await selected(page)).toBe("suddenly");
@@ -88,15 +94,24 @@ test.describe("the editing side", () => {
 		const colour = (sel: string, prop: string) => page.locator(sel).first().evaluate((n, p) => getComputedStyle(n).getPropertyValue(p), prop);
 		const own = new Set<string>();
 		for (const name of ["Homophones", "Filler words"]) {
-			await tool(page, name).click();
+			await openTool(page, name);
 			await page.mouse.move(600, 790);
-			const row = await colour(".sf-editing-tool.is-active", "background-color");
+			const row = await colour(".sf-editing-card > .sf-editing-tool.is-active", "background-color");
 			expect(await colour(".sf-editing-find strong", "color")).toBe(row);
 			expect(await colour(".sf-edit-mark", "color")).toBe(row);
 			expect(await colour(".sf-edit-mark", "text-decoration-color")).toBe(row);
 			own.add(row);
 		}
 		expect(own.size).toBe(2);
+		await shot(page, "editing-side-style");
+		// Closing the open check leaves Style open with nothing marked; closing Style puts its checks away.
+		await tool(page, "Filler words").click();
+		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
+		await expect(tool(page, "Adverbs")).toBeVisible();
+		await tool(page, "Style").click();
+		await expect(tool(page, "Adverbs")).toBeHidden();
+		await openTool(page, "Filler words");
+		await expect(page.locator(".sf-edit-mark")).not.toHaveCount(0);
 		await go(page, "Storytelling");
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
 	});
@@ -105,15 +120,18 @@ test.describe("the editing side", () => {
 		await openEditing(page);
 		await expect(tool(page, "Spelling")).toContainText("1", { timeout: 20_000 });
 		const open = async (name: string) => {
-			await tool(page, name).click();
+			await openTool(page, name);
 			return tools(page).locator(".sf-editing-find");
 		};
 		const spelling = await open("Spelling");
 		await expect(spelling.locator("strong")).toHaveText(["definately"]);
 		await expect(spelling.locator(".sf-editing-note")).toContainText("Perhaps: definitely");
 		await shot(page, "editing-side-spelling");
-		await expect((await open("Grammar")).locator("strong").filter({ hasText: "went" })).toHaveCount(1);
-		await expect((await open("Passive")).locator("strong")).toHaveText(["was lit"]);
+		const grammar = await open("Grammar");
+		await expect(grammar.locator("strong").filter({ hasText: "went" })).toHaveCount(1);
+		await expect(grammar.first()).toContainText("Twice in a row. Perhaps: the"); // doubled words are here too
+		await shot(page, "editing-side-grammar");
+		await expect((await open("Passive sentences")).locator("strong")).toHaveText(["was lit"]);
 		await expect((await open("Homophones")).filter({ hasText: "threw: tossed" })).toContainText("threw: tossed · through: in one side and out the other");
 		await shot(page, "editing-side-homophones");
 
@@ -142,12 +160,16 @@ test.describe("the editing side", () => {
 		await page.keyboard.type(" Really.");
 		await expect(tool(page, "Spelling")).toContainText("–");
 		await expect(tools(page)).toContainText("The checker couldn’t be started");
+		await openTool(page, "Filler words");
 		await expect(tool(page, "Filler words")).toContainText("4");
+		await openTool(page, "Grammar");
+		await expect(tools(page)).toContainText("only doubled words are shown");
+		await expect(tools(page).locator(".sf-editing-find strong")).toHaveText(["the the"]);
 	});
 
 	test("the counts follow the typing, and a find chosen straight after typing is still the right one", async ({ page }) => {
 		await openEditing(page);
-		await tool(page, "Filler words").click();
+		await openTool(page, "Filler words");
 		await page.evaluate(() => window.__app.editors!.focus("centre"));
 		await page.keyboard.press(DOC_END);
 		await page.keyboard.type(" It was really over.");
@@ -161,9 +183,9 @@ test.describe("the editing side", () => {
 	test("the tools change nothing: opening, stepping through and leaving writes no byte", async ({ page }) => {
 		await openEditing(page);
 		const before = await page.evaluate((p) => window.__preview.read(p), CH1);
-		await expect(tool(page, "Passive sentences")).toContainText("1", { timeout: 20_000 });
-		for (const name of ["Spelling", "Grammar", "Tenses", "Homophones", "Passive sentences", "Repeated words", "Doubled words", "Filler words", "Filter words", "Adverbs", "Long sentences"]) {
-			await tool(page, name).click();
+		await expect(tool(page, "Spelling")).toContainText("1", { timeout: 20_000 });
+		for (const name of ["Spelling", "Grammar", "Tenses", "Homophones", ...STYLE]) {
+			await openTool(page, name);
 			await tools(page).locator(".sf-editing-find").first().click();
 		}
 		await go(page, "Storytelling");

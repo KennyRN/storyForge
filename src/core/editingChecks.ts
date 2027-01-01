@@ -16,7 +16,7 @@ export type EditingCheckId = HelperCheckId | OwnCheckId;
 /** The checks worked out from what the checking helper (Harper, docs/checker.md) says about the text. */
 export type HelperCheckId = "spelling" | "grammar" | "tenses" | "passives";
 /** The checks worked out here, from the words alone. */
-export type OwnCheckId = "homophones" | "repeats" | "doubled" | "fillers" | "filters" | "adverbs" | "long";
+export type OwnCheckId = "homophones" | "repeats" | "fillers" | "filters" | "adverbs" | "long";
 
 export interface EditingCheck {
 	id: EditingCheckId;
@@ -24,7 +24,11 @@ export interface EditingCheck {
 	hint: string;
 	/** Needs the checking helper's answer. */
 	helper?: true;
+	/** One of the matters of taste kept together under Style (Kenny, 1 January 2027). */
+	style?: true;
 }
+/** The tool that holds the style checks. */
+export const STYLE = { id: "style", label: "Style", hint: "Matters of taste, not mistakes. Open one to mark it in the chapter." } as const;
 
 /** Another use of a word within this many words is a repeat. */
 export const REPEAT_WINDOW = 40;
@@ -33,16 +37,15 @@ export const LONG_SENTENCE = 40;
 
 export const EDITING_CHECKS: readonly EditingCheck[] = [
 	{ id: "spelling", label: "Spelling", hint: "Words that may be misspelt. Codex names and your word list count as correct.", helper: true },
-	{ id: "grammar", label: "Grammar", hint: "Wrong verb forms and mixed-up words.", helper: true },
+	{ id: "grammar", label: "Grammar", hint: "Wrong verb forms, mixed-up words, and the same word twice in a row.", helper: true },
 	{ id: "tenses", label: "Tenses", hint: "Verbs outside the story’s tense. Speech, and thoughts in italics, are left out.", helper: true },
 	{ id: "homophones", label: "Homophones", hint: "Words that sound or look like another, with what each one means. Most will be right." },
-	{ id: "passives", label: "Passive sentences", hint: "Something is done to someone. Often right, sometimes weaker.", helper: true },
-	{ id: "repeats", label: "Repeated words", hint: `The same word again within ${REPEAT_WINDOW} words. Common words and Codex names are left out.` },
-	{ id: "doubled", label: "Doubled words", hint: "The same word twice in a row." },
-	{ id: "fillers", label: "Filler words", hint: "Words a sentence can often do without." },
-	{ id: "filters", label: "Filter words", hint: "Words that put a character between the reader and what happens." },
-	{ id: "adverbs", label: "Adverbs", hint: "Words ending in -ly. A stronger verb may do." },
-	{ id: "long", label: "Long sentences", hint: `Sentences of ${LONG_SENTENCE} words or more.` },
+	{ id: "passives", label: "Passive sentences", hint: "Something is done to someone. Often right, sometimes weaker.", helper: true, style: true },
+	{ id: "repeats", label: "Repeated words", hint: `The same word again within ${REPEAT_WINDOW} words. Common words and Codex names are left out.`, style: true },
+	{ id: "fillers", label: "Filler words", hint: "Words a sentence can often do without.", style: true },
+	{ id: "filters", label: "Filter words", hint: "Words that put a character between the reader and what happens.", style: true },
+	{ id: "adverbs", label: "Adverbs", hint: "Words ending in -ly. A stronger verb may do.", style: true },
+	{ id: "long", label: "Long sentences", hint: `Sentences of ${LONG_SENTENCE} words or more.`, style: true },
 ];
 
 /** A place in the text, `[from, to)`; `words` is a long sentence's length. */
@@ -53,7 +56,8 @@ export interface EditingFind {
 	/** What to know about it: corrections, or what a word means. Shown under the words. */
 	note?: string;
 }
-export type EditingFinds = Record<OwnCheckId, EditingFind[]>;
+/** `doubled` words are found here and listed under Grammar (`withDoubled`). */
+export type EditingFinds = Record<OwnCheckId | "doubled", EditingFind[]>;
 export type HelperFinds = Record<HelperCheckId, EditingFind[]>;
 
 const list = (words: string): ReadonlySet<string> => new Set(words.trim().split(/\s+/));
@@ -132,7 +136,7 @@ export function runEditingChecks(text: string, names: Iterable<string> = [], tre
 		const to = from + m[0].length;
 		const word = fold(m[0]);
 		const find: EditingFind = { from, to };
-		if (previous && previous.word === word && ONLY_SPACE.test(body.slice(previous.to, from))) finds.doubled.push({ from: previous.from, to });
+		if (previous && previous.word === word && ONLY_SPACE.test(body.slice(previous.to, from))) finds.doubled.push({ from: previous.from, to, note: `Twice in a row. Perhaps: ${m[0]}` });
 		if (FILLERS.has(word) && !(word === "rather" && /^\s+than\b/i.test(body.slice(to, to + 8)))) finds.fillers.push(find);
 		if (FILTERS.has(word)) finds.filters.push(find);
 		const base = stem(m[0]);
@@ -192,6 +196,11 @@ const thoughts = (text: string, tree: Tree): Span[] => {
 	});
 	return out;
 };
+
+/** Grammar's list: the helper's finds and the doubled words, in the order of the text. Where both found the same words, the helper's stands. */
+export function withDoubled(grammar: readonly EditingFind[], doubled: readonly EditingFind[]): EditingFind[] {
+	return [...grammar, ...doubled.filter((d) => !grammar.some((g) => g.from < d.to && d.from < g.to))].sort((a, b) => a.from - b.from);
+}
 
 const correction = (find: HelperFind): string => {
 	const words = find.suggestions.filter((s) => s.trim() !== "");

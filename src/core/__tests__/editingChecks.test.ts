@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CheckReport } from "../../../shared/checking/report";
-import { EDITING_CHECKS, helperFinds, LONG_SENTENCE, REPEAT_WINDOW, runEditingChecks, type OwnCheckId } from "../editingChecks";
+import { EDITING_CHECKS, helperFinds, LONG_SENTENCE, REPEAT_WINDOW, runEditingChecks, withDoubled, type OwnCheckId } from "../editingChecks";
 
-const found = (id: OwnCheckId, text: string, names: string[] = []): string[] => runEditingChecks(text, names)[id].map((f) => text.slice(f.from, f.to));
+const found = (id: OwnCheckId | "doubled", text: string, names: string[] = []): string[] => runEditingChecks(text, names)[id].map((f) => text.slice(f.from, f.to));
 const words = (n: number, word = "zq"): string => Array.from({ length: n }, (_, i) => `${word}${i}`).join(" ");
 
 describe("repeated words", () => {
@@ -26,6 +26,10 @@ describe("doubled words", () => {
 	});
 	it("text that is passed over doesn't bring its neighbours together", () => {
 		expect(found("doubled", "the `x` the, the <!-- note --> the")).toEqual([]);
+	});
+	it("join Grammar's finds in the order of the text, and give way where both found the same words", () => {
+		const at = (from: number, to: number) => ({ from, to });
+		expect(withDoubled([at(10, 14), at(30, 34)], [at(0, 7), at(12, 20)])).toEqual([at(0, 7), at(10, 14), at(30, 34)]);
 	});
 });
 
