@@ -72,12 +72,9 @@
 [data-edit-tool="grammar"] { --edit-tool: var(--purpose-edit-grammar); }
 [data-edit-tool="tenses"] { --edit-tool: var(--purpose-edit-tenses); }
 [data-edit-tool="homophones"] { --edit-tool: var(--purpose-edit-homophones); }
-/* The editing side (decisions 180 and 181): the tools on a card at the top of the panel. With no Codex entry open the card fills the panel; with one, the panel splits:
-   the tools are as tall as what they show, up to two fifths of the panel (then they scroll), and the entry has the rest, --gap below. */
+/* The editing side (decisions 180 and 181): the tools on a card that fills the panel above the scores. An open Codex entry is in the left panel (faces.css). */
 .sf-editing-tools { flex: 1; min-height: 0; padding: 0 var(--gap) 0 var(--half-gap); display: flex; flex-direction: column; }
 .sf-editing-tools[hidden] { display: none; }
-.sf-slot--tools:not(.has-entry) .sf-lore-host { display: none; }
-.sf-slot--tools.has-entry .sf-editing-tools { flex: 0 1 auto; max-height: 40%; margin-bottom: var(--gap); }
 .sf-editing-card { flex: 1; min-height: 0; overflow: auto; box-sizing: border-box; padding: 6px; background: var(--purpose-editor-bg); border-radius: 10px; color: var(--purpose-text); font-family: var(--ts-body-family); font-weight: var(--ts-body-weight); font-size: var(--ts-body-size); font-variation-settings: var(--ts-body-var); line-height: 1.4; }
 .sf-editing-tool,
 .sf-editing-find { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: baseline; gap: var(--space-2); padding: 5px 10px; border-radius: 4px; cursor: pointer; }
@@ -120,6 +117,11 @@
 .sf-score-go:disabled { cursor: default; }
 .sf-score-go:hover:not(:disabled) { color: var(--purpose-accent); }
 .sf-score-go:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 2px; border-radius: 2px; }
-.sf-score-strip { display: block; box-sizing: border-box; width: calc(100% - 20px); height: 36px; margin: 2px 10px; cursor: pointer; }
-.sf-score-strip path { fill: var(--purpose-decoration); }
-.sf-score-strip path.is-alike { fill: var(--purpose-edit-mark); }
+.sf-score-map { display: block; box-sizing: border-box; width: calc(100% - 20px); height: 60px; margin: 2px 10px; }
+.sf-score-key { display: flex; justify-content: space-between; padding: 2px 10px 5px; color: var(--purpose-text-muted); white-space: nowrap; }
+.sf-score-key span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 4px; background: var(--heat); }
+[data-heat="a"] { --heat: var(--purpose-heat-a); }
+[data-heat="b"] { --heat: var(--purpose-heat-b); }
+[data-heat="c"] { --heat: var(--purpose-heat-c); }
+[data-heat="d"] { --heat: var(--purpose-heat-d); }
+.sf-score-map path { fill: var(--heat); }

@@ -2,7 +2,7 @@ import type { Face } from "./model";
 
 /**
  * What each side is made of, in one place. The editing side is built from the storytelling side's parts (decision 180): the same left panel and the
- * same chapter editor, with the editing tools above the Codex entry in the context panel (decision 181).
+ * same chapter editor, with the editing tools in the context panel (decision 181) and an open Codex entry under the Codex list.
  */
 export interface Side {
 	/** The left panel's name for the screen reader. */

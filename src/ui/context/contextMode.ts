@@ -5,7 +5,7 @@ import { SIDES } from "../sides";
 export type ContextMode = "note" | "chapter" | "novel" | "empty";
 
 export const contextMode = (model: AppModel): ContextMode => {
-	if (SIDES[model.nav.face].writing) return "note"; // on the editing side with the tools above it (`editingTools.ts`)
+	if (SIDES[model.nav.face].writing) return "note"; // on the editing side it is under the Codex list (`codexEntryPanel.ts`), and the panel has the tools
 	const tab = model.nav.forgeTab;
 	return tab === "novel" ? "chapter" : tab === "series" ? "novel" : "empty";
 };

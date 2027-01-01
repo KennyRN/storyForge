@@ -463,6 +463,10 @@
 	flex: 1;
 	min-width: 0;
 }
+/* The editing side's open Codex entry, on a card under the list: three tenths to the list, seven to the entry. The list's card already has 12px beneath it. */
+.sf-codex-pane > .sf-lore-host { display: none; }
+.sf-codex-pane.has-entry > .sf-codex-body { flex: 3 1 0; min-height: 104px; /* the strip's three icons */ }
+.sf-codex-pane.has-entry > .sf-lore-host { display: block; flex: 7 1 0; padding: calc(var(--gap) - var(--space-3)) var(--half-gap) var(--space-3) var(--space-3); }
 /* A new folder or note being named in place. */
 .sf-codex-draft {
 	display: flex;

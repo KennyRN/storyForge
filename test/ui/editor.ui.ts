@@ -86,7 +86,7 @@ test.describe("the editor", () => {
 		await page.evaluate(() => window.__app.showSide("editing"));
 		await expect(page.locator(".sf-editing-tool").first()).toBeVisible();
 		expect(await checked(".sf-slot--centre .cm-content")).toBe(false);
-		expect(await checked(".sf-slot--lore .cm-content")).toBe(false);
+		expect(await checked(".sf-left .sf-lore-host .cm-content")).toBe(false);
 	});
 
 	test.describe("the dressing", () => {

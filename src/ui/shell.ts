@@ -3,6 +3,7 @@ import { folderName } from "./platform";
 import { mountTabsLine } from "./tabsLine";
 import { mountChapterContext } from "./context/chapterContext";
 import { mountChapterLengthBar } from "./faces/chapterLengthBar";
+import { codexEntryPanel } from "./faces/codexEntryPanel";
 import { mountEditingTools } from "./context/editingTools";
 import { mountNovelContext } from "./context/novelContext";
 import { contextMode } from "./context/contextMode";
@@ -69,9 +70,10 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	// On the library side's novel tab the chosen chapter replaces the note here (Brief 14 §1.6); on every other tab the panel is unchanged.
 	const chapterHost = el("div", { class: "sf-chapter-context" });
 	const novelHost = el("div", { class: "sf-novel-context" }); // the series tab's chosen novel (Brief 19 §1.3)
-	const editingHost = el("div", { class: "sf-editing-tools", attrs: { role: "region", "aria-label": "Editing tools" } }); // the editing side's tools, above the Codex entry (decision 181)
+	const editingHost = el("div", { class: "sf-editing-tools", attrs: { role: "region", "aria-label": "Editing tools" } }); // the editing side's tools (decision 181); its Codex entry is under the Codex list instead
 	const scoresHost = el("div", { class: "sf-chapter-scores", attrs: { role: "region", "aria-label": "Chapter scores" } }); // always at the foot of the editing side's panel
 	lore.append(editingHost, loreHost, chapterHost, novelHost, scoresHost, loreRow);
+	const entryPanel = codexEntryPanel(model, loreHost, left, () => lore.insertBefore(loreHost, chapterHost));
 	const apply = (): void => {
 		const shown = model.displayWidths();
 		left.style.width = `${shown.left}px`;
@@ -82,7 +84,7 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 		loreHost.hidden = !noteShows;
 		loreHost.inert = !noteShows;
 		lore.classList.toggle("sf-slot--tools", SIDES[model.nav.face].tools);
-		lore.classList.toggle("has-entry", !!model.editors?.pathIn("lore"));
+		entryPanel.place();
 		loreBar.hidden = model.nav.loreHidden;
 	};
 	const leftBar = splitter("Resize the left panel", "left", () => model.displayWidths().left, (w) => (model.setPanelWidthPx("left", w), apply()));
@@ -121,6 +123,7 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 		fill(faceHost);
 		faceHost.className = "sf-left-body";
 		disposeFace = side.left === "storytelling" ? mountStorytellingFace(faceHost, model) : mountStoryForgeFace(faceHost, model);
+		entryPanel.place();
 	};
 	drawFace();
 	const offFace = model.subscribe("face", drawFace);

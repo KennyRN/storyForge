@@ -59,27 +59,67 @@ test.describe("the editing side", () => {
 		expect(await box(page, ".sf-slot--centre")).toEqual(centre);
 	});
 
-	test("a Codex entry splits the panel: tools above, the entry below, in what the tools leave", async ({ page }) => {
+	test("a Codex entry opens under the Codex list, three tenths to seven, and the tools and scores keep their panel", async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 620 }); // short enough that the list scrolls
 		await openEditing(page);
+		const list = page.locator(".sf-left .sf-codex-tree");
+		const right = async () => [await box(page, ".sf-editing-card"), await box(page, ".sf-score-card")];
+		const [panel, full] = [await right(), await box(page, ".sf-left .sf-codex-tree")];
+		const entry = page.locator(".sf-left .sf-lore-host .cm-content");
+		const fromTop = (name: string) => row(page, name).evaluate((r) => r.getBoundingClientRect().top - r.closest(".sf-codex-tree")!.getBoundingClientRect().top);
+		const atEnd = () => list.evaluate((t) => t.scrollTop + t.clientHeight >= t.scrollHeight - 1);
+
 		await row(page, "Jane").click();
-		await expect(page.locator(".sf-lore-host .cm-content")).toBeVisible();
-		const gap = async () => { const [t, e] = [await box(page, ".sf-editing-card"), await box(page, ".sf-lore-host .sf-editor-pane")]; return { gap: e.y - (t.y + t.height), entry: e.height, foot: e.y + e.height, scores: await box(page, ".sf-score-card") }; };
-		const closed = await gap();
-		expect(closed.gap).toBeCloseTo(28, 0);
+		await expect(entry).toBeVisible();
+		const [short, card] = [await box(page, ".sf-left .sf-codex-tree"), await box(page, ".sf-left .sf-lore-host .sf-editor-pane")];
+		expect(card.y - (short.y + short.height)).toBeCloseTo(28, 0);
+		expect(card.y + card.height).toBeCloseTo(full.y + full.height, 0);
+		expect(short.height / (short.height + card.height)).toBeGreaterThan(0.25);
+		expect(short.height / (short.height + card.height)).toBeLessThan(0.35);
+		expect(Math.abs((await fromTop("Jane")) - 6) < 1.5 || (await atEnd())).toBe(true);
+		await expect(row(page, "Jane")).toBeInViewport();
+		await expect(row(page, "Jane")).toHaveClass(/is-active/);
+		expect(await right()).toEqual(panel);
 		await shot(page, "editing-side-entry");
-		await openTool(page, "Repeated words");
-		const opened = await gap();
-		expect(opened.gap).toBeCloseTo(28, 0);
-		expect(opened.entry).toBeLessThan(closed.entry);
-		expect(opened.entry).toBeGreaterThan(160);
-		expect(opened.foot).toBeCloseTo(closed.foot, 0);
-		expect(opened.scores.y - opened.foot).toBeCloseTo(28, 0);
-		expect(opened.scores).toEqual(closed.scores); // fixed, whatever is above it
-		await shot(page, "editing-side-split");
-		await row(page, "Jane").click(); // the same entry again closes it, and the tools have the panel back
+
+		// In storytelling the same open note is in the context panel, and it comes back.
+		await go(page, "Storytelling");
+		await expect(page.locator(".sf-slot--lore .sf-lore-host .cm-content")).toBeVisible();
+		expect(await box(page, ".sf-left .sf-codex-tree")).toEqual(full);
+		await page.evaluate(() => window.__app.showSide("storyforge"));
+		await expect(page.locator(".sf-lore-host")).toBeHidden();
+		await page.evaluate(() => window.__app.showSide("editing"));
+		await expect(entry).toBeVisible();
+
+		await row(page, "Jane").click(); // the same entry again closes it
 		await expect(page.locator(".sf-lore-host .cm-content")).toHaveCount(0);
-		const [card, centre] = [await box(page, ".sf-score-card"), await box(page, ".sf-slot--centre")];
-		expect(card.y + card.height).toBeCloseTo(centre.y + centre.height, 0);
+		expect(await box(page, ".sf-left .sf-codex-tree")).toEqual(full);
+	});
+
+	test("closing a Codex entry puts the list back where it was scrolled to, also after swapping to another", async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 420 });
+		await openEditing(page);
+		for (let i = 1; i <= 9; i++) {
+			await page.evaluate((p) => window.__preview.touch(p, "---\nformat-version: 1\n---\nInvented.\n"), `Codex/Extra ${i}.md`);
+			await page.evaluate((p) => window.__preview.emit("watch-batch", { paths: [p], rescan: false }), `Codex/Extra ${i}.md`);
+		}
+		await expect(row(page, "Extra 9")).toBeAttached();
+		const list = page.locator(".sf-left .sf-codex-tree");
+		const scroll = () => list.evaluate((t) => t.scrollTop);
+		const fromTop = (name: string) => row(page, name).evaluate((r) => r.getBoundingClientRect().top - r.closest(".sf-codex-tree")!.getBoundingClientRect().top);
+		const active = page.locator(".sf-left .sf-codex-tree .is-active");
+		await list.evaluate((t) => (t.scrollTop = 20));
+		expect(await scroll()).toBe(20);
+		// dispatched, so that nothing but the app scrolls the list
+		const press = (name: string) => row(page, name).evaluate((r) => { const c = r.getBoundingClientRect(); const o = { bubbles: true, button: 0, pointerId: 1, clientX: c.left + 9, clientY: c.top + 9 }; r.dispatchEvent(new PointerEvent("pointerdown", o)); r.dispatchEvent(new PointerEvent("pointerup", o)); r.dispatchEvent(new MouseEvent("click", o)); });
+		for (const name of ["Extra 2", "Extra 4"]) {
+			await press(name);
+			await expect(active).toHaveText(name);
+			await expect.poll(() => fromTop(name)).toBeCloseTo(6, 0);
+		}
+		await press("Extra 4");
+		await expect(active).toHaveCount(0);
+		await expect.poll(scroll).toBe(20);
 	});
 
 	test("a tool marks its finds in the chapter; choosing one selects it there; one tool is open at a time", async ({ page }) => {
@@ -128,17 +168,27 @@ test.describe("the editing side", () => {
 		await expect(page.getByRole("tooltip")).toContainText("Rough reading age");
 		await scores.getByRole("button", { name: /longest 66$/ }).click();
 		expect(await selected(page)).toMatch(/^“You came,”/);
-		const strip = await box(page, ".sf-score-strip");
-		await page.mouse.move(strip.x + 1, strip.y + 20);
+		const map = await box(page, ".sf-score-map");
+		await page.mouse.move(map.x + 3, map.y + 3); // the first square is the first sentence
 		await expect(scores).toContainText("Sentences16 words");
-		await page.mouse.click(strip.x + 1, strip.y + 20);
-		expect(await selected(page)).toMatch(/^The lantern swung .* wet boards\.$/);
+		// A long chapter's squares shrink to fit: every sentence is drawn, inside a box that is the same size.
+		const before = await box(page, ".sf-score-card");
+		const long = Array.from({ length: 700 }, (_, i) => `Go${" on".repeat((i * 7) % 32)}.`).join(" ");
+		await page.evaluate(() => window.__app.editors!.focus("centre"));
+		await page.keyboard.press(DOC_END);
+		await page.keyboard.insertText(` ${long}`);
+		await expect(scores.getByRole("img")).toHaveAccessibleName(/^7\d\d sentences/);
+		const drawn = await page.locator(".sf-score-map").evaluate((m: SVGSVGElement) => ({ squares: [...m.querySelectorAll("path")].map((p) => p.getAttribute("d")!.split("M").length - 1).reduce((a, b) => a + b), foot: m.getBBox().y + m.getBBox().height, right: m.getBBox().x + m.getBBox().width, w: m.clientWidth, h: m.clientHeight }));
+		expect(drawn.squares).toBeGreaterThan(700);
+		expect(drawn.foot).toBeLessThanOrEqual(drawn.h);
+		expect(drawn.right).toBeLessThanOrEqual(drawn.w);
+		expect(await box(page, ".sf-score-card")).toEqual(before);
+		await shot(page, "editing-side-long");
 		// They follow the typing: a new longest sentence and paragraph.
 		await page.evaluate(() => window.__app.editors!.focus("centre"));
 		await page.keyboard.press(DOC_END);
-		await page.keyboard.type(` ${Array.from({ length: 70 }, () => "on").join(" ")}.`);
-		await expect(scores.getByRole("button", { name: /longest 9\d$/ })).toBeVisible();
-		await expect(scores.getByRole("img")).toHaveAccessibleName(/^\d+ sentences, the longest \d+ words/);
+		await page.keyboard.type(` On${" on".repeat(69)}.`);
+		await expect(scores.getByRole("img")).toHaveAccessibleName(/^\d+ sentences, the longest 70 words/);
 		await go(page, "Storytelling");
 		await expect(scores).toBeHidden();
 	});
