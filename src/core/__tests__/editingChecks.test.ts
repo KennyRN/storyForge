@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { EDITING_CHECKS, LONG_SENTENCE, REPEAT_WINDOW, runEditingChecks, type EditingCheckId } from "../editingChecks";
+import type { CheckReport } from "../../../shared/checking/report";
+import { EDITING_CHECKS, helperFinds, LONG_SENTENCE, REPEAT_WINDOW, runEditingChecks, type OwnCheckId } from "../editingChecks";
 
-const found = (id: EditingCheckId, text: string, names: string[] = []): string[] => runEditingChecks(text, names)[id].map((f) => text.slice(f.from, f.to));
+const found = (id: OwnCheckId, text: string, names: string[] = []): string[] => runEditingChecks(text, names)[id].map((f) => text.slice(f.from, f.to));
 const words = (n: number, word = "zq"): string => Array.from({ length: n }, (_, i) => `${word}${i}`).join(" ");
 
 describe("repeated words", () => {
@@ -63,16 +64,17 @@ describe("long sentences", () => {
 	});
 });
 
+const OWN = EDITING_CHECKS.filter((c) => !c.helper) as { id: OwnCheckId }[];
 describe("every check", () => {
 	it("passes over headings, code, comments and link targets", () => {
 		const text = "# Just very quietly saw saw\n\n<!-- just very quietly saw saw -->\n\n```\njust very quietly saw saw\n```\n\n[Door](just-very-quietly.md)";
-		for (const { id } of EDITING_CHECKS) expect(found(id, text), id).toEqual([]);
+		for (const { id } of OWN) expect(found(id, text), id).toEqual([]);
 	});
 	it("copes with nothing, and gives places inside the text, in order", () => {
-		for (const { id } of EDITING_CHECKS) expect(found(id, ""), id).toEqual([]);
+		for (const { id } of OWN) expect(found(id, ""), id).toEqual([]);
 		const text = "Æthel just saw þe þe harbour, slowly. The harbour 日本語 🙂 just just slept.\n".repeat(20);
 		const finds = runEditingChecks(text);
-		for (const { id } of EDITING_CHECKS) {
+		for (const { id } of OWN) {
 			let last = -1;
 			for (const f of finds[id]) {
 				expect(f.from).toBeGreaterThanOrEqual(last);
@@ -81,5 +83,33 @@ describe("every check", () => {
 				last = f.from;
 			}
 		}
+	});
+});
+
+describe("homophones", () => {
+	it("says what each word means, and what it could be confused with, but not for the most ordinary of a set or a name", () => {
+		const text = "She walked threw the door to hear. Reed walked on.";
+		const finds = runEditingChecks(text, ["Reed"]).homophones;
+		expect(finds.map((f) => text.slice(f.from, f.to))).toEqual(["threw", "hear"]);
+		expect(finds[0].note).toBe("threw: tossed · through: in one side and out the other · thorough: complete");
+	});
+});
+
+describe("what the checking helper's report comes to", () => {
+	const at = (text: string, word: string) => ({ from: text.indexOf(word), to: text.indexOf(word) + word.length });
+	const empty: CheckReport = { spelling: [], grammar: [], verbs: [], passives: [] };
+	it("gives the corrections, and passes over headings and code", () => {
+		const text = "# Recieve\n\nHe recieve `teh` it.";
+		const spelling = [{ from: 2, to: 9, message: "m", suggestions: ["Receive"] }, { from: 14, to: 21, message: "m", suggestions: ["receive", "relieve"] }, { ...at(text, "teh"), message: "m", suggestions: ["the"] }];
+		expect(helperFinds(text, { ...empty, spelling }, null).finds.spelling).toEqual([{ from: 14, to: 21, note: "Perhaps: receive, relieve" }]);
+	});
+	it("finds the slips in the narration only: not in speech, a thought in italics or a name", () => {
+		const text = "She walked in. “He waits,” she said. *Why is he here*, she thought. He opens the door. Will sat.";
+		const verbs = (["walked:past", "waits:present", "said:past", "is:present", "thought:past", "opens:present", "Will:future", "sat:past"]).map((v) => ({ ...at(text, v.split(":")[0]), form: v.split(":")[1] as "past" }));
+		const report = { ...empty, verbs };
+		const words = (tense: "past" | "present" | null) => helperFinds(text, report, tense, ["Will"]).finds.tenses.map((f) => text.slice(f.from, f.to));
+		expect(helperFinds(text, report, null, ["Will"]).tense).toBe("past");
+		expect(words(null)).toEqual(["opens"]);
+		expect(words("present")).toEqual(["walked", "said", "thought", "sat"]);
 	});
 });

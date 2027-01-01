@@ -12,7 +12,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { FakeHost } from "../../test/helpers/fakeHost";
-import { available, buildBridge } from "../../test/helpers/rustBridge";
+import { available, buildBridge, buildChecker } from "../../test/helpers/rustBridge";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -94,9 +94,11 @@ export function previewHostPlugin(): Plugin {
 		apply: "serve",
 		configureServer(server) {
 			if (!available() && !buildBridge()) throw new Error("The preview needs the Rust bridge: install Rust and run `cargo build -p storyforge-fs --bin sf-bridge` in src-tauri.");
+			if (!buildChecker()) console.warn("The preview has no checking helper (storyforge-checker), so the editing side's Spelling, Grammar, Tenses and Passive sentences will say so.");
 			reset({ pick: "cancel" });
 			server.httpServer?.on("close", () => {
 				host.close();
+				host.checker.close();
 				rmSync(base, { recursive: true, force: true });
 			});
 			server.middlewares.use(async (req, res, next) => {

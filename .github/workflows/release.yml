@@ -68,6 +68,9 @@ jobs:
             echo "NOTES_EOF"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Build the checking helper (Harper), for both kinds of Mac
+        run: node scripts/build-checker.mjs --target universal-apple-darwin
+
       - name: Build, sign (ad hoc) and draft the release
         id: tauri
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
@@ -79,7 +82,7 @@ jobs:
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
-          args: --target universal-apple-darwin --bundles dmg # the .dmg only: no updater, so no .app.tar.gz (decision 171)
+          args: --target universal-apple-darwin --bundles dmg --config src-tauri/tauri.bundle.conf.json # the .dmg only: no updater, so no .app.tar.gz (decision 171)
 
       - name: Attest the downloads
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -118,7 +121,9 @@ jobs:
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Build the installer (unsigned, per user)
-        run: npx tauri build --bundles nsis
+        run: |
+          node scripts/build-checker.mjs
+          npx tauri build --bundles nsis --config src-tauri/tauri.bundle.conf.json
 
       - name: Name it as a preview
         shell: bash

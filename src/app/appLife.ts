@@ -3,6 +3,7 @@
  * schedule, iCloud downloads, and closing without losing a word. The host (Tauri, or a fake in the
  * tests) supplies `invoke`, events and timers; everything else is the tested core.
  */
+import type { CheckReport } from "../../shared/checking/report";
 import type { PeekBook, PeekResult } from "../core/projectCard";
 import { TauriBackend, TauriMachineStore, type Invoke } from "../backends/tauri";
 import { BackupAbandonedError, type BackupResult, type BackupService, isBackupDue } from "../core/backup";
@@ -448,6 +449,11 @@ export class AppController {
 	/** The project's special characters, for Edit ▸ Special Characters. Labels of the app's own menu items only (it touches no files). */
 	async setSpecialCharacters(characters: string[]): Promise<void> {
 		await this.host.invoke("set_special_characters", { characters });
+	}
+
+	/** Checks a text with the app's own checking helper (docs/checker.md). `words` count as spelt correctly. It reads and writes no file. */
+	async checkText(text: string, words: string[]): Promise<CheckReport> {
+		return (await this.host.invoke("check_text", { text, words })) as CheckReport;
 	}
 
 	/** Chooses a cover image: Rust shows the open panel, checks the image and installs it (the old cover is retired). Resolves to the new file name, or null if the panel was cancelled. */

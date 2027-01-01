@@ -35,6 +35,49 @@ export function buildBridge(): boolean {
 	return existsSync(bridgePath);
 }
 
+const checkerPath = path.join(repo, `src-tauri/target/helper/storyforge-checker${EXE}`);
+
+/** Builds the checking helper (docs/checker.md) for the preview. False where there is no Rust toolchain or it won't build: its tools then say so. */
+export function buildChecker(): boolean {
+	const cargo = cargoPath();
+	if (!cargo) return existsSync(checkerPath);
+	try {
+		execFileSync(cargo, ["build", "-p", "storyforge-checker", "--profile", "helper", "--quiet"], { cwd: path.join(repo, "src-tauri"), stdio: "inherit", env: { ...process.env, PATH: `${path.dirname(cargo)}${path.delimiter}${process.env.PATH ?? ""}` } });
+	} catch {
+		return false;
+	}
+	return existsSync(checkerPath);
+}
+
+/** The real checking helper, spoken to as the app's Rust side does (`storyforge_fs::checker`): started when first asked. */
+export class CheckerProcess {
+	private child: ChildProcessWithoutNullStreams | null = null;
+	private waiting: ((line: string) => void)[] = [];
+
+	check(text: string, words: string[]): Promise<unknown> {
+		if (!existsSync(checkerPath)) return Promise.reject({ code: "CHECKER", message: "the checking helper isn't built" });
+		if (!this.child) {
+			this.child = spawn(checkerPath, [], { stdio: ["pipe", "pipe", "pipe"] });
+			let buffer = "";
+			this.child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+				buffer += chunk;
+				for (let nl = buffer.indexOf("\n"); nl >= 0; nl = buffer.indexOf("\n")) {
+					this.waiting.shift()?.(buffer.slice(0, nl));
+					buffer = buffer.slice(nl + 1);
+				}
+			});
+		}
+		const answer = new Promise<string>((resolve) => this.waiting.push(resolve));
+		this.child.stdin.write(JSON.stringify({ op: "check", text, words }) + "\n");
+		return answer.then((line) => (JSON.parse(line) as { ok: unknown }).ok);
+	}
+
+	close(): void {
+		this.child?.kill();
+		this.child = null;
+	}
+}
+
 export class RustBridge {
 	private child: ChildProcessWithoutNullStreams;
 	private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();

@@ -73,6 +73,7 @@ Used as libraries (nothing copied). Licences as declared by each package.
 | tempfile (tests only) | 3 | MIT OR Apache-2.0 | temp folders in Rust tests |
 | vite | 8.3 | MIT | bundling the window's TypeScript |
 | @tauri-apps/cli, @tauri-apps/api | 2.12 | Apache-2.0 OR MIT | building the app; the window's `invoke` and events |
+| harper-core | 3.2.0 | Apache-2.0 (`src-tauri/checker/LICENSE-Harper.txt`, shipped in the app) | spelling, grammar and word labels, in the checking helper only (`docs/checker.md`) |
 
 ## Dependencies added for the interface (Brief 5)
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: Harper and five new editing tools (a try-out)
+
+- New: **Spelling and Grammar** in the editing side's tools, by Harper, in British English. Nothing leaves your computer. Codex names and your word list count as correct, and each find shows the likeliest corrections.
+- New: **Tenses** finds verbs that slip out of the story's tense, leaving out speech and thoughts in italics. Say whether the novel is told in the past or the present, or let it go by the chapter.
+- New: **Homophones** shows words that sound or look like another, with what each one means.
+- New: **Passive sentences.**
+
 ## Unreleased: the Fonts page replaces the theme mode
 
 - Changed: **the theme mode is now one simple page, Fonts** (Settings ▸ Fonts). It shows the storytelling side over a sample chapter, with one list where each font, weight and size is set on its own, and nothing reaches your project until you press Save and Close. Reset to Defaults puts every font and formatting colour back.

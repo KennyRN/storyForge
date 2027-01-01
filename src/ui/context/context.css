@@ -91,5 +91,9 @@
 .sf-editing-find:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: -2px; }
 .sf-editing-body { padding: 4px 0 8px; }
 .sf-editing-hint { margin: 0; padding: 4px 10px; color: var(--purpose-text-muted); font-family: var(--ts-hint-family); font-weight: var(--ts-hint-weight); font-size: var(--ts-hint-size); font-variation-settings: var(--ts-hint-var); }
-.sf-editing-snippet { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sf-editing-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sf-editing-note { color: var(--purpose-text-muted); font-family: var(--ts-hint-family); font-weight: var(--ts-hint-weight); font-size: var(--ts-hint-size); font-variation-settings: var(--ts-hint-var); }
+.sf-editing-find:hover .sf-editing-note { color: inherit; }
+.sf-editing-choice { display: flex; align-items: center; gap: var(--space-2); padding: 4px 10px 8px; }
+.sf-editing-snippet { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sf-editing-snippet strong { font-family: var(--ts-body-bold-family); font-weight: var(--ts-body-bold-weight); font-size: var(--ts-body-bold-size); font-variation-settings: var(--ts-body-bold-var); }

@@ -38,6 +38,7 @@ const COMMANDS: &[&str] = &[
     "reveal_in_finder",
     "set_menu_state",
     "set_special_characters",
+    "check_text",
     "quit_ready",
     "close_progress",
 ];

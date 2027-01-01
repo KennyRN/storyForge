@@ -1,3 +1,4 @@
+import type { NarrationTense } from "../../shared/checking/tenses";
 import { isFontFamily, type FontFamily } from "../core/fontFamilies";
 import { isFormattingColour, type FormattingColour, type TemperColour } from "../core/temperColours";
 import { BASE_DEFAULTS, FOLLOW, TYPE_STYLES, isStyleFont, isStyleSize, type StyleFont, type TypeStyleId } from "../core/typeStyles";
@@ -480,6 +481,8 @@ export interface MachineProjectState {
 	lastChapters?: Record<string, string>;
 	/** Brief 22: the paths of the names Windows can't hold that the author has already been told about, so the list is shown again only when new ones appear. */
 	windowsNamesSeen?: string[];
+	/** The tense each novel is told in, by novel folder, as chosen in the editing side's Tenses tool. Absent: the tool goes by the chapter. */
+	narrationTenses?: Record<string, NarrationTense>;
 }
 
 export const DEFAULT_MACHINE_PROJECT_STATE: MachineProjectState = { selectedNovel: null, selectedObject: null, collapsedCodexFolderIds: [] };
@@ -514,6 +517,7 @@ export async function loadMachineProjectState(store: MachineStore, projectKey: s
 			...(parsed.loreHidden === true ? { loreHidden: true } : {}),
 			...(STATS_COUNTS.some((c) => c === parsed.statsCount) && parsed.statsCount !== "day" ? { statsCount: parsed.statsCount as StatsCount } : {}),
 			...(parsed.lastChapters && typeof parsed.lastChapters === "object" && !Array.isArray(parsed.lastChapters) ? { lastChapters: Object.fromEntries(Object.entries(parsed.lastChapters).filter(([, v]) => typeof v === "string")) as Record<string, string> } : {}),
+			...(parsed.narrationTenses && typeof parsed.narrationTenses === "object" && !Array.isArray(parsed.narrationTenses) ? { narrationTenses: Object.fromEntries(Object.entries(parsed.narrationTenses).filter(([, v]) => v === "past" || v === "present")) as Record<string, NarrationTense> } : {}),
 			...(Array.isArray(parsed.windowsNamesSeen) ? { windowsNamesSeen: parsed.windowsNamesSeen.filter((v: unknown) => typeof v === "string") as string[] } : {}),
 			...("cardTiers" in parsed ? { cardTiers: parsed.cardTiers } : {}),
 		};

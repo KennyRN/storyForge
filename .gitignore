@@ -6,6 +6,7 @@ data.json
 dist/
 src-tauri/target/
 src-tauri/gen/
+src-tauri/binaries/
 
 # fixtures are committed on purpose
 !test/fixtures/**/data.json

@@ -7,6 +7,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{json, Value};
 use storyforge_fs::api::dispatch;
+use storyforge_fs::checker::CheckerClient;
 use storyforge_fs::quit_state::{Finish, QuitState};
 use storyforge_fs::error::{FsError, FsResult};
 use storyforge_fs::machine::MachineStore;
@@ -37,6 +38,8 @@ pub struct AppState {
     recent_names: Mutex<Option<(Vec<String>, Vec<String>)>>,
     /// The open project's special characters, as the window last gave them: the rows of Edit ▸ Special Characters.
     special_characters: Mutex<Vec<String>>,
+    /// The checking helper (Harper), started when the editing side first asks for it.
+    checker: Arc<CheckerClient>,
 }
 
 /// A running watcher: dropping it (and setting `stop`) ends it.
@@ -225,6 +228,14 @@ fn set_menu_state(app: tauri::AppHandle, state: State<'_, AppState>, enabled: Ha
 fn set_special_characters(app: tauri::AppHandle, state: State<'_, AppState>, characters: Vec<String>) {
     *state.special_characters.lock().unwrap() = storyforge_fs::menu_characters::clean(&characters);
     refresh_menu(&app);
+}
+
+/// Checks a text with the app's own checking helper (docs/checker.md). The window sends words and gets back places in them: it can't say which
+/// program is run, no file is read or written, and nothing leaves the computer.
+#[tauri::command]
+async fn check_text(state: State<'_, AppState>, text: String, words: Vec<String>) -> Result<Value, FsError> {
+    let checker = state.checker.clone();
+    tauri::async_runtime::spawn_blocking(move || checker.check(&text, &words)).await.map_err(|e| FsError::new("UNKNOWN", e.to_string(), None))?
 }
 
 #[tauri::command]
@@ -684,7 +695,7 @@ pub fn run() {
             let data_dir = app.path().app_local_data_dir()?;
             #[cfg(not(windows))]
             let data_dir = app.path().app_data_dir()?;
-            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), menu_checked: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None), special_characters: Mutex::new(Vec::new()) });
+            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), menu_checked: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None), special_characters: Mutex::new(Vec::new()), checker: Arc::new(CheckerClient::beside_this_program()) });
             restore_window_state(app);
             install_quit_routes(app.handle());
             let menu = build_menu(app.handle())?;
@@ -704,7 +715,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info, pick_project, open_recent, remember_project, peek_recent, peek_recent_book, forget_recent, clear_recent, set_recent_names, recent_projects, recent_display, project_info, close_project, scan, stat, read_text, read_binary, read_outside, write_text, write_binary,
-            create_file, create_folder, compare_write, rename, retire, list_temp_leftovers, remove_temp, read_cover, pick_cover, machine_get, machine_set, watch_start, watch_stop, download_placeholder, reveal_in_finder, set_menu_state, set_special_characters, quit_ready, close_progress
+            create_file, create_folder, compare_write, rename, retire, list_temp_leftovers, remove_temp, read_cover, pick_cover, machine_get, machine_set, watch_start, watch_stop, download_placeholder, reveal_in_finder, set_menu_state, set_special_characters, check_text, quit_ready, close_progress
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

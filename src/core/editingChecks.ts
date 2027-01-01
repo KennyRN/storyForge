@@ -1,6 +1,10 @@
 import type { Tree } from "@lezer/common";
 import { markdownParser } from "../../shared/editor/markdownTree";
 import { protectedRangesFromTree } from "../../shared/editor/typing/protectedText";
+import { homophoneNote } from "../../shared/checking/homophones";
+import { touches, type CheckReport, type HelperFind, type Span } from "../../shared/checking/report";
+import { speechRanges } from "../../shared/checking/speech";
+import { tenseSlips, type NarrationTense } from "../../shared/checking/tenses";
 import { countWordsInLine } from "./wordCount";
 
 /**
@@ -8,12 +12,18 @@ import { countWordsInLine } from "./wordCount";
  * judge nothing; each find is a place in the text. Headings, code, comments, link targets and the rest of the text the typing aids leave alone are
  * passed over. The word lists are English with British spellings first.
  */
-export type EditingCheckId = "repeats" | "doubled" | "fillers" | "filters" | "adverbs" | "long";
+export type EditingCheckId = HelperCheckId | OwnCheckId;
+/** The checks worked out from what the checking helper (Harper, docs/checker.md) says about the text. */
+export type HelperCheckId = "spelling" | "grammar" | "tenses" | "passives";
+/** The checks worked out here, from the words alone. */
+export type OwnCheckId = "homophones" | "repeats" | "doubled" | "fillers" | "filters" | "adverbs" | "long";
 
 export interface EditingCheck {
 	id: EditingCheckId;
 	label: string;
 	hint: string;
+	/** Needs the checking helper's answer. */
+	helper?: true;
 }
 
 /** Another use of a word within this many words is a repeat. */
@@ -22,6 +32,11 @@ export const REPEAT_WINDOW = 40;
 export const LONG_SENTENCE = 40;
 
 export const EDITING_CHECKS: readonly EditingCheck[] = [
+	{ id: "spelling", label: "Spelling", hint: "Words that may be misspelt. Codex names and your word list count as correct.", helper: true },
+	{ id: "grammar", label: "Grammar", hint: "Wrong verb forms and mixed-up words.", helper: true },
+	{ id: "tenses", label: "Tenses", hint: "Verbs outside the story’s tense. Speech, and thoughts in italics, are left out.", helper: true },
+	{ id: "homophones", label: "Homophones", hint: "Words that sound or look like another, with what each one means. Most will be right." },
+	{ id: "passives", label: "Passive sentences", hint: "Something is done to someone. Often right, sometimes weaker.", helper: true },
 	{ id: "repeats", label: "Repeated words", hint: `The same word again within ${REPEAT_WINDOW} words. Common words and Codex names are left out.` },
 	{ id: "doubled", label: "Doubled words", hint: "The same word twice in a row." },
 	{ id: "fillers", label: "Filler words", hint: "Words a sentence can often do without." },
@@ -35,8 +50,11 @@ export interface EditingFind {
 	from: number;
 	to: number;
 	words?: number;
+	/** What to know about it: corrections, or what a word means. Shown under the words. */
+	note?: string;
 }
-export type EditingFinds = Record<EditingCheckId, EditingFind[]>;
+export type EditingFinds = Record<OwnCheckId, EditingFind[]>;
+export type HelperFinds = Record<HelperCheckId, EditingFind[]>;
 
 const list = (words: string): ReadonlySet<string> => new Set(words.trim().split(/\s+/));
 
@@ -72,8 +90,8 @@ const SENTENCE_END = /[.!?…]+["'”’)*_]*(?=\s+["'“‘(*_—–]*[\p{Lu}\p
 const fold = (word: string): string => word.toLowerCase().replace(/’/g, "'");
 const stem = (word: string): string => fold(word).replace(/'s$/, "");
 
-/** The text with everything the checks pass over blanked out, character for character, so places in it are places in the text. */
-function readable(text: string, tree: Tree): string {
+/** What every check passes over: headings, code, comments, link targets and the rest of the protected text, in order. */
+function passedOver(text: string, tree: Tree): Span[] {
 	const skip: [number, number][] = protectedRangesFromTree(tree, (a, b) => text.slice(a, b)).map(([a, b]) => [a, b]);
 	tree.iterate({
 		enter(node) {
@@ -83,9 +101,14 @@ function readable(text: string, tree: Tree): string {
 		},
 	});
 	skip.sort((a, b) => a[0] - b[0]);
+	return skip;
+}
+
+/** The text with everything the checks pass over blanked out, character for character, so places in it are places in the text. */
+function readable(text: string, tree: Tree): string {
 	let out = "";
 	let at = 0;
-	for (const [from, to] of skip) {
+	for (const [from, to] of passedOver(text, tree)) {
 		if (to <= at) continue;
 		const start = Math.max(from, at);
 		out += text.slice(at, start) + text.slice(start, to).replace(/[^\n]/g, "\0"); // not a space: words either side of it aren't neighbours
@@ -94,12 +117,12 @@ function readable(text: string, tree: Tree): string {
 	return out + text.slice(at);
 }
 
-/** Runs every check. `names` are the project's own names (Codex titles, aliases, the word list), whose words are never repeats or adverbs. */
+/** Runs the checks that need no helper. `names` are the project's own names (Codex titles, aliases, the word list), whose words are never repeats or adverbs. */
 export function runEditingChecks(text: string, names: Iterable<string> = [], tree: Tree = markdownParser.parse(text)): EditingFinds {
 	const body = readable(text, tree);
 	const known = new Set<string>();
 	for (const name of names) for (const m of name.matchAll(WORD)) known.add(stem(m[0]));
-	const finds: EditingFinds = { repeats: [], doubled: [], fillers: [], filters: [], adverbs: [], long: [] };
+	const finds: EditingFinds = { homophones: [], repeats: [], doubled: [], fillers: [], filters: [], adverbs: [], long: [] };
 
 	const lastUse = new Map<string, { index: number; find: EditingFind; listed: boolean }>();
 	let previous: { word: string; from: number; to: number } | null = null;
@@ -113,6 +136,8 @@ export function runEditingChecks(text: string, names: Iterable<string> = [], tre
 		if (FILLERS.has(word) && !(word === "rather" && /^\s+than\b/i.test(body.slice(to, to + 8)))) finds.fillers.push(find);
 		if (FILTERS.has(word)) finds.filters.push(find);
 		const base = stem(m[0]);
+		const meaning = homophoneNote(m[0]);
+		if (meaning && !(known.has(base) && /^\p{Lu}/u.test(m[0]))) finds.homophones.push({ from, to, note: meaning });
 		if (!known.has(base)) {
 			// A capital in the middle of a sentence is a name (Emily, Sicily), whether or not the Codex has it.
 			const name = /^\p{Lu}/u.test(m[0]) && !SENTENCE_START.test(body.slice(Math.max(0, from - 12), from));
@@ -152,4 +177,37 @@ export function runEditingChecks(text: string, names: Iterable<string> = [], tre
 	}
 	for (const id of ["repeats", "fillers", "filters"] as const) finds[id].sort((a, b) => a.from - b.from);
 	return finds;
+}
+
+/** Emphasised text of this many words or more is taken for a thought, which may be in any tense. */
+const THOUGHT = 3;
+const thoughts = (text: string, tree: Tree): Span[] => {
+	const out: Span[] = [];
+	tree.iterate({
+		enter(node) {
+			if (node.name !== "Emphasis") return undefined;
+			if (countWordsInLine(text.slice(node.from, node.to)) >= THOUGHT) out.push([node.from, node.to]);
+			return false;
+		},
+	});
+	return out;
+};
+
+const correction = (find: HelperFind): string => {
+	const words = find.suggestions.filter((s) => s.trim() !== "");
+	if (words.length > 0) return `Perhaps: ${words.join(", ")}`;
+	return find.suggestions.length > 0 ? "Perhaps leave it out" : find.message;
+};
+
+/** What the helper's report comes to for this text. `tense` is the one the story is told in, or null to go by most of the chapter's own verbs. */
+export function helperFinds(text: string, report: CheckReport, tense: NarrationTense | null, names: Iterable<string> = [], tree: Tree = markdownParser.parse(text)): { finds: HelperFinds; tense: NarrationTense | null } {
+	const skip = passedOver(text, tree);
+	const kept = <T extends { from: number; to: number }>(finds: readonly T[]): T[] => finds.filter((f) => !touches(skip, f.from, f.to));
+	const known = new Set<string>();
+	for (const name of names) for (const m of name.matchAll(WORD)) known.add(stem(m[0]));
+	// "Will", "Rose" and "Mark" can be people.
+	const verbs = kept(report.verbs).filter((v) => !(/^\p{Lu}/u.test(text.slice(v.from, v.to)) && known.has(stem(text.slice(v.from, v.to)))));
+	const slips = tenseSlips(verbs, [speechRanges(text), thoughts(text, tree)], tense);
+	const noted = (finds: readonly HelperFind[]): EditingFind[] => kept(finds).map((f) => ({ from: f.from, to: f.to, note: correction(f) }));
+	return { tense: slips.tense, finds: { spelling: noted(report.spelling), grammar: noted(report.grammar), tenses: slips.finds, passives: kept(report.passives).map(({ from, to }) => ({ from, to })) } };
 }

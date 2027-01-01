@@ -11,6 +11,8 @@ const PROSE = [
 	"",
 	...Array.from({ length: 30 }, (_, i) => `Filling paragraph ${i + 1} keeps the page long enough to scroll.\n`),
 	"At the last she suddenly laughed.",
+	"",
+	"He walked threw the gate and opens the door, and definately had went to far. The lamp was lit by Jane. “He waits,” she said.",
 ].join("\n");
 
 async function openEditing(page: Page): Promise<void> {
@@ -39,7 +41,7 @@ test.describe("the editing side", () => {
 		await expect(page.getByRole("navigation", { name: "Editing" })).toBeVisible();
 		await expect(page.getByRole("tree", { name: "Codex" })).toBeVisible();
 		await expect(page.locator(".sf-slot--centre")).not.toHaveAttribute("inert");
-		await expect(tools(page).locator(".sf-editing-name")).toHaveText(["Repeated words", "Doubled words", "Filler words", "Filter words", "Adverbs", "Long sentences"]);
+		await expect(tools(page).locator(".sf-editing-name")).toHaveText(["Spelling", "Grammar", "Tenses", "Homophones", "Passive sentences", "Repeated words", "Doubled words", "Filler words", "Filter words", "Adverbs", "Long sentences"]);
 		await shot(page, "editing-side");
 		const [left, centre, card] = [await box(page, ".sf-left"), await box(page, ".sf-slot--centre"), await box(page, ".sf-editing-card")];
 		expect(card.y).toBeCloseTo(centre.y, 0);
@@ -86,6 +88,50 @@ test.describe("the editing side", () => {
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
 	});
 
+	test("the helper's tools: spelling, grammar, tenses, homophones and passives, each with what to know about it", async ({ page }) => {
+		await openEditing(page);
+		await expect(tool(page, "Spelling")).toContainText("1", { timeout: 20_000 });
+		const open = async (name: string) => {
+			await tool(page, name).click();
+			return tools(page).locator(".sf-editing-find");
+		};
+		const spelling = await open("Spelling");
+		await expect(spelling.locator("strong")).toHaveText(["definately"]);
+		await expect(spelling.locator(".sf-editing-note")).toContainText("Perhaps: definitely");
+		await shot(page, "editing-side-spelling");
+		await expect((await open("Grammar")).locator("strong").filter({ hasText: "went" })).toHaveCount(1);
+		await expect((await open("Passive")).locator("strong")).toHaveText(["was lit"]);
+		await expect((await open("Homophones")).filter({ hasText: "threw: tossed" })).toContainText("threw: tossed · through: in one side and out the other");
+		await shot(page, "editing-side-homophones");
+
+		const past = page.getByRole("radio", { name: "Past" });
+		const slips = await open("Tenses");
+		await expect(past).toHaveAttribute("aria-checked", "true"); // what most of the chapter is in
+		await expect(slips.locator("strong").filter({ hasText: "opens" })).toHaveCount(1);
+		await expect(slips.filter({ hasText: "He waits" }).locator("strong").filter({ hasText: "waits" })).toHaveCount(0); // speech
+		await shot(page, "editing-side-tenses");
+		await page.getByRole("radio", { name: "Present" }).click();
+		await expect(slips.locator("strong").filter({ hasText: "walked" })).toHaveCount(1);
+		await expect(slips.locator("strong").filter({ hasText: "opens" })).toHaveCount(0);
+		await expect(page.getByRole("radio", { name: "Present" })).toBeFocused();
+		await expect(page.locator(".sf-edit-mark", { hasText: "swung" })).toHaveCount(1);
+	});
+
+	test("the helper's finds follow the typing, and without it the tools say so and the others still work", async ({ page }) => {
+		await openEditing(page);
+		await tool(page, "Spelling").click();
+		await expect(tool(page, "Spelling")).toContainText("1", { timeout: 20_000 });
+		await page.evaluate(() => window.__app.editors!.focus("centre"));
+		await page.keyboard.press(DOC_END);
+		await page.keyboard.type(" She recieved it.");
+		await expect(tools(page).locator(".sf-editing-find strong")).toHaveText(["definately", "recieved"]);
+		await page.evaluate(() => { window.__app.controller.checkText = () => Promise.reject(new Error("gone")); });
+		await page.keyboard.type(" Really.");
+		await expect(tool(page, "Spelling")).toContainText("–");
+		await expect(tools(page)).toContainText("The checker couldn’t be started");
+		await expect(tool(page, "Filler words")).toContainText("4");
+	});
+
 	test("the counts follow the typing, and a find chosen straight after typing is still the right one", async ({ page }) => {
 		await openEditing(page);
 		await tool(page, "Filler words").click();
@@ -102,7 +148,8 @@ test.describe("the editing side", () => {
 	test("the tools change nothing: opening, stepping through and leaving writes no byte", async ({ page }) => {
 		await openEditing(page);
 		const before = await page.evaluate((p) => window.__preview.read(p), CH1);
-		for (const name of ["Repeated words", "Doubled words", "Filler words", "Filter words", "Adverbs", "Long sentences"]) {
+		await expect(tool(page, "Passive sentences")).toContainText("1", { timeout: 20_000 });
+		for (const name of ["Spelling", "Grammar", "Tenses", "Homophones", "Passive sentences", "Repeated words", "Doubled words", "Filler words", "Filter words", "Adverbs", "Long sentences"]) {
 			await tool(page, name).click();
 			await tools(page).locator(".sf-editing-find").first().click();
 		}

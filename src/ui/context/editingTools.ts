@@ -1,5 +1,7 @@
 import { debounce } from "../../core/debounce";
-import { EDITING_CHECKS, runEditingChecks, type EditingCheckId, type EditingFind, type EditingFinds } from "../../core/editingChecks";
+import { EDITING_CHECKS, helperFinds, runEditingChecks, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
+import type { CheckReport } from "../../../shared/checking/report";
+import type { NarrationTense } from "../../../shared/checking/tenses";
 import { el, fill } from "../kit/dom";
 import type { AppModel } from "../model";
 import { SIDES } from "../sides";
@@ -14,12 +16,21 @@ const WAIT_MS = 300;
  *
  * **The tools only read.** They follow the chapter's text through `EditorHost.watchText`, as the read-only chapter text does, and never reach the
  * prose writer, a session or the disk (an architecture test). Changing the words is the author's own typing in the chapter.
+ *
+ * Some checks come from the checking helper (docs/checker.md), which answers a moment later. Until it does, its last finds stay, each on its own
+ * words; an answer about words that have changed since is dropped, as the next check is already on its way.
  */
 export function mountEditingTools(host: HTMLElement, model: AppModel): () => void {
 	let open: EditingCheckId | null = null;
 	let path: string | null = null;
 	let text: string | null = null;
 	let finds: EditingFinds | null = null;
+	/** The helper's last answer for this chapter, what it came to, and whether the last try failed. */
+	let report: CheckReport | null = null;
+	let reportText: string | null = null;
+	let helped: { finds: HelperFinds; tense: NarrationTense | null } | null = null;
+	let failed = false;
+	let asking = false;
 	let stopWatching: (() => void) | null = null;
 
 	const rows = EDITING_CHECKS.map((check) => {
@@ -40,6 +51,50 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 		check(); // against the text as it is now, not as it was a moment ago
 	};
 
+	/** A tool's finds now, or null when there is no answer for it (yet). */
+	const findsOf = (id: EditingCheckId): EditingFind[] | null => {
+		const all: Partial<Record<EditingCheckId, EditingFind[]>> = finds ? { ...finds, ...helped?.finds } : {};
+		return all[id]?.filter((f) => f.to > f.from) ?? null;
+	};
+
+	/** Asks the helper about the text as it is now, one question at a time; if the text has moved on by the answer, asks again. */
+	const ask = async (): Promise<void> => {
+		if (asking || text === null || text === reportText) return;
+		asking = true;
+		const [askedPath, asked] = [path, text];
+		let answer: CheckReport | null = null;
+		try {
+			answer = await model.controller.checkText(asked, [...model.knownNames()]);
+		} catch {
+			// Said in the tool itself; the next check tries again.
+		}
+		asking = false;
+		if (path === null) return;
+		if (path !== askedPath || model.editors?.liveText(path) !== asked) return checkSoon();
+		failed = answer === null;
+		report = answer;
+		reportText = answer && asked;
+		helped = null;
+		readReport();
+		draw();
+	};
+	const readReport = (): void => {
+		if (report && text !== null && reportText === text) helped = helperFinds(text, report, model.narrationTense(), model.knownNames());
+	};
+
+	/** The Tenses tool's choice: the tense the story is told in, which starts as the one most of the chapter's verbs are in. */
+	const tenseChoice = (): HTMLElement => {
+		const choose = (tense: NarrationTense): void => {
+			model.setNarrationTense(tense);
+			readReport();
+			draw();
+			card.querySelector<HTMLElement>(`[data-tense="${tense}"]`)?.focus();
+		};
+		const option = (tense: NarrationTense, label: string): HTMLElement =>
+			el("button", { class: `sf-swatch${helped?.tense === tense ? " is-chosen" : ""}`, dataset: { tense }, attrs: { type: "button", role: "radio", "aria-checked": String(helped?.tense === tense) }, on: { click: () => choose(tense) }, text: label });
+		return el("div", { class: "sf-editing-choice", attrs: { role: "radiogroup", "aria-label": "This story is told in" } }, el("span", { text: "Told in" }), option("past", "Past"), option("present", "Present"));
+	};
+
 	const findRow = (find: EditingFind): HTMLElement => {
 		const before = text!.slice(Math.max(0, find.from - 24), find.from).replace(/^[\s\S]*\n/, "");
 		const after = text!.slice(find.to, find.to + 60).replace(/\n[\s\S]*$/, "");
@@ -48,7 +103,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 		return el(
 			"button",
 			{ class: "sf-editing-find", attrs: { type: "button" }, on: { click: () => path && model.editors?.goTo(path, find) } },
-			el("span", { class: "sf-editing-snippet" }, ...parts),
+			el("span", { class: "sf-editing-words" }, el("span", { class: "sf-editing-snippet" }, ...parts), find.note ? el("span", { class: "sf-editing-note", text: find.note }) : null),
 			find.words === undefined ? null : el("span", { class: "sf-editing-count", text: `${find.words} words` }),
 		);
 	};
@@ -57,10 +112,11 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 		const scrolled = card.scrollTop;
 		nothing.hidden = finds !== null;
 		for (const r of rows) {
-			const found = finds?.[r.check.id] ?? [];
+			const answered = findsOf(r.check.id);
+			const found = answered ?? [];
 			const isOpen = finds !== null && open === r.check.id;
 			r.button.hidden = finds === null;
-			r.count.textContent = String(found.length);
+			r.count.textContent = answered ? String(found.length) : failed ? "–" : "…";
 			r.button.setAttribute("aria-expanded", String(isOpen));
 			r.button.classList.toggle("is-active", isOpen);
 			r.body.hidden = !isOpen;
@@ -70,20 +126,23 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 				fill(
 					r.body,
 					el("p", { class: "sf-editing-hint", text: r.check.hint }),
+					r.check.id === "tenses" && helped ? tenseChoice() : null,
 					...found.slice(0, MOST_LISTED).map(findRow),
-					found.length === 0 ? el("p", { class: "sf-editing-hint", text: "None in this chapter." }) : null,
+					found.length === 0 ? el("p", { class: "sf-editing-hint", text: answered ? "None in this chapter." : failed ? "The checker couldn’t be started, so there is nothing to show." : "Checking…" }) : null,
 					more > 0 ? el("p", { class: "sf-editing-hint", text: `And ${more} more, marked in the chapter.` }) : null,
 				);
 			}
 		}
 		card.scrollTop = scrolled;
-		if (path) model.editors?.markText(path, open && finds ? finds[open] : []);
+		if (path) model.editors?.markText(path, (open && findsOf(open)) || []);
 	};
 
 	const check = (): void => {
 		text = path ? (model.editors?.liveText(path) ?? null) : null;
 		finds = text === null ? null : runEditingChecks(text, model.knownNames());
+		readReport();
 		draw();
+		void ask();
 	};
 	const checkSoon = debounce(check, WAIT_MS);
 
@@ -93,6 +152,8 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 		stopWatching = null;
 		if (path) model.editors?.markText(path, []);
 		path = null;
+		report = reportText = helped = null;
+		failed = false;
 	};
 
 	/** Follows the chapter that is open while the editing side is showing, and nothing otherwise. */
@@ -108,7 +169,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 			reset: check,
 			update: (changes) => {
 				// Until the next check, each find keeps to its own words, so choosing one straight after typing still goes to the right place.
-				for (const f of open && finds ? finds[open] : []) {
+				for (const f of [...(open && finds && open in finds ? finds[open as keyof EditingFinds] : []), ...Object.values(helped?.finds ?? {}).flat()]) {
 					f.from = changes.mapPos(f.from, 1);
 					f.to = Math.max(f.from, changes.mapPos(f.to, -1));
 				}
@@ -118,7 +179,11 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 	};
 	draw();
 	follow();
-	const offs = [model.subscribe(["nav", "face", "project"], follow), model.subscribe(["codex", "settings"], () => path && checkSoon())];
+	const offs = [model.subscribe(["nav", "face", "project"], follow), model.subscribe(["codex", "settings"], () => {
+		if (!path) return;
+		reportText = null; // the names may have changed, so the same words are asked about again
+		checkSoon();
+	})];
 	return () => {
 		offs.forEach((off) => off());
 		leave();

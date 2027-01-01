@@ -3,6 +3,7 @@
  * controller (open, create, watcher, backups, closing) and the notices, and tells regions which topic
  * changed so each redraws only its own subtree. Editors are never redrawn by a topic.
  */
+import type { NarrationTense } from "../../shared/checking/tenses";
 import { clampPx, convertUnit, displayWidths, DEFAULT_LEFT_WIDTH_PX, DEFAULT_LORE_WIDTH_PX, DEFAULT_WIDTH_UNIT, fromPx, rangeIn, toPx, type Panel, type PanelWidths, type Range, type WidthUnit } from "./panelWidths";
 import type { AppController, CoverTarget, OpenOutcome, Running } from "../app/appLife";
 import type { MachineProjectState, StatsCount, ViewWidths } from "../app/settings";
@@ -48,6 +49,8 @@ export interface Nav {
 	lastChapters: Record<string, string>;
 	/** The names Windows can't hold that the author was told about (Brief 22): the list is shown again only when others appear. */
 	windowsNamesSeen: string[];
+	/** The tense each novel is told in, where the author has said (the editing side's Tenses tool). */
+	narrationTenses: Record<string, NarrationTense>;
 	/** The selected chapter's filename. */
 	chapter: string | null;
 	collapsedCodex: Set<string>;
@@ -120,7 +123,7 @@ export class AppModel {
 	readonly notices = new NoticeCenter();
 	/** Set by the shell once the slots exist. */
 	editors: EditorHost | null = null;
-	nav: Nav = { face: "storytelling", forgeTab: "novel", centreView: "chapter", book: null, libraryBook: null, lastChapters: {}, windowsNamesSeen: [], chapter: null, collapsedCodex: new Set(), ...initialWidths(machineDefaults(), windowWidth()), loreHidden: false, cardTiers: {}, statsCount: "day" };
+	nav: Nav = { face: "storytelling", forgeTab: "novel", centreView: "chapter", book: null, libraryBook: null, lastChapters: {}, windowsNamesSeen: [], narrationTenses: {}, chapter: null, collapsedCodex: new Set(), ...initialWidths(machineDefaults(), windowWidth()), loreHidden: false, cardTiers: {}, statsCount: "day" };
 	selection: Selection | null = null;
 	/** What the stats' history icon does instead of opening the history: null for its dialog. The Fonts page's sample does nothing. */
 	showHistory: (() => void) | null = null;
@@ -186,6 +189,7 @@ export class AppModel {
 			libraryBook: null,
 			lastChapters: { ...(machine.lastChapters ?? {}) },
 			windowsNamesSeen: [...(machine.windowsNamesSeen ?? [])],
+			narrationTenses: { ...(machine.narrationTenses ?? {}) },
 			chapter,
 			collapsedCodex: new Set(machine.collapsedCodexFolderIds),
 			...initialWidths(machine, windowWidth()),
@@ -628,6 +632,17 @@ export class AppModel {
 		return this.nameIndex().exact;
 	}
 
+	/** The tense the novel being written is told in, if the author has said. */
+	narrationTense(): NarrationTense | null {
+		return (this.nav.book && this.nav.narrationTenses[this.nav.book]) || null;
+	}
+	/** Says which tense the novel being written is told in. Kept on this computer with the other positions, never in the project. */
+	setNarrationTense(tense: NarrationTense): void {
+		if (!this.nav.book) return;
+		this.nav.narrationTenses[this.nav.book] = tense;
+		this.persistSoon();
+	}
+
 	/**
 	 * What the typing aids in a chapter, a Codex note, a plot note, the synopsis or the series description read at every
 	 * keystroke: the switches and lists of the open project (docs/typing-aids.md §8; decision 53 put the fields on the same
@@ -708,9 +723,9 @@ export class AppModel {
 	async persistNow(): Promise<void> {
 		clearTimeout(this.persistTimer);
 		if (!this.running) return;
-		const { book, chapter, collapsedCodex, storyWidth, libraryWidth, loreWidth, viewWidths, widthUnit, widthsLinked, linkedViews, loreHidden, cardTiers, statsCount, lastChapters, windowsNamesSeen } = this.nav;
+		const { book, chapter, collapsedCodex, storyWidth, libraryWidth, loreWidth, viewWidths, widthUnit, widthsLinked, linkedViews, loreHidden, cardTiers, statsCount, lastChapters, windowsNamesSeen, narrationTenses } = this.nav;
 		try {
-			await this.controller.saveMachineState({ selectedNovel: book, selectedObject: chapter, collapsedCodexFolderIds: [...collapsedCodex], leftWidth: storyWidth, libraryWidth, loreWidth, widthUnit, widthsLinked, ...(Object.keys(linkedViews).length ? { widthsLinkedViews: linkedViews } : {}), storytellingWidths: viewWidths.storytelling, seriesWidths: viewWidths.series, novelWidths: viewWidths.novel, codexWidths: viewWidths.codex, archiveWidths: viewWidths.archive, ...(loreHidden ? { loreHidden } : {}), ...(cardTiers !== undefined ? { cardTiers } : {}), ...(statsCount !== "day" ? { statsCount } : {}), ...(Object.keys(lastChapters).length ? { lastChapters } : {}), ...(windowsNamesSeen.length ? { windowsNamesSeen } : {}) });
+			await this.controller.saveMachineState({ selectedNovel: book, selectedObject: chapter, collapsedCodexFolderIds: [...collapsedCodex], leftWidth: storyWidth, libraryWidth, loreWidth, widthUnit, widthsLinked, ...(Object.keys(linkedViews).length ? { widthsLinkedViews: linkedViews } : {}), storytellingWidths: viewWidths.storytelling, seriesWidths: viewWidths.series, novelWidths: viewWidths.novel, codexWidths: viewWidths.codex, archiveWidths: viewWidths.archive, ...(loreHidden ? { loreHidden } : {}), ...(cardTiers !== undefined ? { cardTiers } : {}), ...(statsCount !== "day" ? { statsCount } : {}), ...(Object.keys(lastChapters).length ? { lastChapters } : {}), ...(windowsNamesSeen.length ? { windowsNamesSeen } : {}), ...(Object.keys(narrationTenses).length ? { narrationTenses } : {}) });
 		} catch {
 			/* where you were is a convenience: never worth a notice */
 		}

@@ -5,12 +5,13 @@
  */
 import type { Host, Timers } from "../../src/app/appLife";
 import type { Invoke } from "../../src/backends/tauri";
-import { RustBridge } from "./rustBridge";
+import { CheckerProcess, RustBridge } from "./rustBridge";
 
 export class FakeHost implements Host {
 	bridge: RustBridge | null = null;
 	/** Bridges of projects already closed: in Rust a command already running holds its project, so they finish. */
 	private retired: RustBridge[] = [];
+	checker = new CheckerProcess();
 	machine = new Map<string, string>();
 	recent: string[] = [];
 	calls: string[] = [];
@@ -104,6 +105,10 @@ export class FakeHost implements Host {
 				this.recent = [];
 				this.peeked.clear();
 				return null;
+			case "check_text": {
+				const { text, words } = payload as { text: string; words: string[] };
+				return this.checker.check(text, words);
+			}
 			case "set_special_characters":
 				return null;
 			case "set_recent_names":
