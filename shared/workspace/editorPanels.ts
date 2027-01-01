@@ -1,23 +1,19 @@
-import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, openFind, openFindReplace, redo, undo } from "../../../shared/editor/editor";
-import { button } from "../../../shared/kit/button";
-import { el, fill } from "../../../shared/kit/dom";
-import { noticeIcon } from "../../../shared/kit/noticeIcons";
-import type { NoticeCenter } from "../../../shared/kit/notices";
-import { baseName, foldKey, parentOf } from "../../../shared/pathRules";
-import type { DocumentSession } from "../../../shared/saving/documentWriter";
-import { parseProseFile } from "../../../shared/saving/proseFile";
-import { noticeForOutsideChange, noticesForSave } from "../../../shared/saving/saveNotices";
-import { type DocumentFolder, DocumentRefused } from "../documentFolder";
-import { icon } from "./icons";
+import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, openFind, openFindReplace, redo, undo } from "../editor/editor";
+import { button } from "../kit/button";
+import { el, fill } from "../kit/dom";
+import { noticeIcon } from "../kit/noticeIcons";
+import type { NoticeCenter } from "../kit/notices";
+import { baseName, foldKey, parentOf } from "../pathRules";
+import type { DocumentSession } from "../saving/documentWriter";
+import { parseProseFile } from "../saving/proseFile";
+import { noticeForOutsideChange, noticesForSave } from "../saving/saveNotices";
+import { type DocumentFolder, DocumentRefused } from "../folder/documentFolder";
+import type { WorkspaceIcon } from "./workspaceIcon";
 
 export type Slot = "main" | "secondary";
 export const SLOTS: readonly Slot[] = ["main", "secondary"];
 
 const NAMES: Record<Slot, string> = { main: "Main editor", secondary: "Secondary editor" };
-const EMPTY: Record<Slot, string> = {
-	main: "Choose a document from the list.",
-	secondary: "Right-click a document in the list and choose “Open in secondary editor”.",
-};
 
 interface Occupant {
 	path: string;
@@ -30,6 +26,13 @@ interface Occupant {
 
 export interface EditorPanelsHooks {
 	notices: NoticeCenter;
+	icon: WorkspaceIcon;
+	/** The app's name, for the notices. */
+	appName: string;
+	/** What an empty panel says. */
+	empty: Record<Slot, string>;
+	/** A document's name as it is shown. Default: its file name. */
+	nameOf?(path: string): string;
 	/** A document's text, for one that can be read but not edited. */
 	read(path: string): Promise<string>;
 	reveal(path: string): void;
@@ -59,6 +62,10 @@ export class EditorPanels {
 			hosts[slot].addEventListener("focusin", () => (this.active = slot));
 			this.draw(slot);
 		}
+	}
+
+	private nameOf(path: string): string {
+		return this.hooks.nameOf?.(path) ?? baseName(path);
 	}
 
 	private inTurn<T>(task: () => Promise<T>): Promise<T> {
@@ -110,7 +117,7 @@ export class EditorPanels {
 		try {
 			occupant = await this.mount(path, folder);
 		} catch (e) {
-			this.hooks.notices.notify({ kind: "error", key: `open:${path}`, text: `Could not open ${baseName(path)}: ${(e as Error)?.message ?? String(e)}`, ms: 8000 });
+			this.hooks.notices.notify({ kind: "error", key: `open:${path}`, text: `Could not open ${this.nameOf(path)}: ${(e as Error)?.message ?? String(e)}`, ms: 8000 });
 			return false;
 		}
 		const displaced = this.held[slot];
@@ -145,7 +152,7 @@ export class EditorPanels {
 	/** Says so when a save goes wrong or a document changes outside. Both stop when the session closes. */
 	private listen(session: DocumentSession<"document">): void {
 		const { notices } = this.hooks;
-		const ctx = { appName: "documentForge", reveal: this.hooks.reveal };
+		const ctx = { appName: this.hooks.appName, reveal: this.hooks.reveal };
 		session.onSaveResult((result) => {
 			const { show, clear } = noticesForSave(result, ctx);
 			for (const key of clear) notices.dismissKey(key);
@@ -200,7 +207,7 @@ export class EditorPanels {
 		const slot = this.where(path);
 		if (!slot) return;
 		const unsaved = this.held[slot]?.session?.dirty;
-		if ((await this.close(slot)) && !unsaved) this.hooks.notices.notify({ kind: "information", key: `gone:${path}`, text: `${baseName(path)} was moved or deleted outside documentForge, so it was closed.`, ms: 8000 });
+		if ((await this.close(slot)) && !unsaved) this.hooks.notices.notify({ kind: "information", key: `gone:${path}`, text: `${this.nameOf(path)} was moved or deleted outside ${this.hooks.appName}, so it was closed.`, ms: 8000 });
 	}
 
 	undo(): void {
@@ -229,7 +236,7 @@ export class EditorPanels {
 		const host = this.hosts[slot];
 		if (o && host.contains(o.body)) return; // unchanged: redrawing would lose the scroll position and the focus
 		if (!o) {
-			fill(host, el("p", { class: "df-empty sf-muted", text: EMPTY[slot] }));
+			fill(host, el("p", { class: "df-empty sf-muted", text: this.hooks.empty[slot] }));
 			return;
 		}
 		fill(
@@ -237,9 +244,9 @@ export class EditorPanels {
 			el(
 				"header",
 				{ class: "df-panel-head" },
-				el("span", { class: "df-panel-name", text: baseName(o.path) }),
+				el("span", { class: "df-panel-name", text: this.nameOf(o.path) }),
 				el("span", { class: "df-panel-folder sf-muted", text: parentOf(o.path) }),
-				button({ iconElement: icon("close"), tooltip: "Close", name: `Close ${baseName(o.path)}`, onClick: () => void this.close(slot) }),
+				button({ iconElement: this.hooks.icon("close"), tooltip: "Close", name: `Close ${this.nameOf(o.path)}`, onClick: () => void this.close(slot) }),
 			),
 			o.body,
 		);

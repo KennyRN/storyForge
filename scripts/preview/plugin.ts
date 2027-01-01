@@ -5,7 +5,7 @@
  * file code (sf-bridge) over a temporary copy of a synthetic fixture, with the window-only commands
  * (the picker, the watcher, quitting) scripted as in the tests' FakeHost.
  */
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -75,6 +75,7 @@ export function previewHostPlugin(): Plugin {
 		host.machine.clear();
 		host.current = null;
 		host.quit = false;
+		host.ideasRoot = host.nextIdeasPick = null;
 		const root = freshCopy(o.fixture ?? "series");
 		projectRoot = root;
 		host.recent = o.recent === false ? [] : [root];
@@ -195,6 +196,24 @@ export function previewHostPlugin(): Plugin {
 							if (body.on) host.overrides.set("peek_recent", () => new Promise(() => undefined));
 							else host.overrides.delete("peek_recent");
 							return send(res, 200, null);
+						// A folder of ideas with these files ("Folder/Idea.md" to text), set as the location or handed over by the next picker.
+						case "/__preview/ideas": {
+							const dest = path.join(base, `ideas-${++counter}`, String(body.folder ?? "Ideas"));
+							mkdirSync(dest, { recursive: true });
+							for (const [rel, text] of Object.entries((body.files as Record<string, string>) ?? {})) {
+								mkdirSync(path.dirname(path.join(dest, rel)), { recursive: true });
+								if (!rel.endsWith("/")) writeFileSync(path.join(dest, rel), text);
+								else mkdirSync(path.join(dest, rel), { recursive: true });
+							}
+							if (body.pick) host.nextIdeasPick = dest;
+							else host.ideasRoot = dest;
+							return send(res, 200, dest);
+						}
+						case "/__preview/ideas-file": {
+							const target = path.join(String(host.ideasRoot), String(body.path));
+							if (body.text !== undefined) writeFileSync(target, String(body.text));
+							return send(res, 200, existsSync(target) ? readFileSync(target, "utf8") : null);
+						}
 						case "/__preview/root":
 							return send(res, 200, host.current?.root ?? projectRoot);
 						default:

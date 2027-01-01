@@ -1,0 +1,217 @@
+{
+	"version": 1,
+	"description": "The write-guard rule table for a folder of ideas: folder-guard.json's rules and a new document. shared/folder/folderGuard.ts (checkIdeasGuard) and src-tauri/fs/src/folder_guard.rs (check_ideas_guard) must each give every row its expected result.",
+	"rows": [
+		{
+			"id": "edit-root",
+			"op": "prose-write",
+			"path": "Dragons.md",
+			"expect": "allow",
+			"reason": "an idea in the folder"
+		},
+		{
+			"id": "edit-nested",
+			"op": "prose-write",
+			"path": "Places/Harbour.md",
+			"expect": "allow",
+			"reason": "an idea in a folder inside"
+		},
+		{
+			"id": "edit-hidden",
+			"op": "prose-write",
+			"path": ".obsidian/a.md",
+			"expect": "refuse",
+			"reason": "hidden files are left alone"
+		},
+		{
+			"id": "edit-recovery",
+			"op": "prose-write",
+			"path": "_df-recovery/a.md",
+			"expect": "refuse",
+			"reason": "recovery files are kept as they are"
+		},
+		{
+			"id": "edit-not-markdown",
+			"op": "prose-write",
+			"path": "notes.txt",
+			"expect": "refuse",
+			"reason": "only markdown is edited"
+		},
+		{
+			"id": "create-root",
+			"op": "create-file",
+			"path": "Dragons.md",
+			"expect": "allow",
+			"reason": "a new idea"
+		},
+		{
+			"id": "create-nested",
+			"op": "create-file",
+			"path": "Places/Harbour.md",
+			"expect": "allow",
+			"reason": "a new idea in a folder inside"
+		},
+		{
+			"id": "create-capital-extension",
+			"op": "create-file",
+			"path": "Dragons.MD",
+			"expect": "allow",
+			"reason": "the extension's capitals don't matter"
+		},
+		{
+			"id": "create-other-markdown",
+			"op": "create-file",
+			"path": "Dragons.markdown",
+			"expect": "refuse",
+			"reason": "a new idea is an .md file"
+		},
+		{
+			"id": "create-not-markdown",
+			"op": "create-file",
+			"path": "Dragons.txt",
+			"expect": "refuse",
+			"reason": "only markdown is made"
+		},
+		{
+			"id": "create-no-extension",
+			"op": "create-file",
+			"path": "Dragons",
+			"expect": "refuse",
+			"reason": "only markdown is made"
+		},
+		{
+			"id": "create-hidden",
+			"op": "create-file",
+			"path": ".Dragons.md",
+			"expect": "refuse",
+			"reason": "nothing hidden is made"
+		},
+		{
+			"id": "create-hidden-folder",
+			"op": "create-file",
+			"path": ".git/a.md",
+			"expect": "refuse",
+			"reason": "nothing hidden is made"
+		},
+		{
+			"id": "create-installed",
+			"op": "create-file",
+			"path": "node_modules/a.md",
+			"expect": "refuse",
+			"reason": "a tool's folder is left alone"
+		},
+		{
+			"id": "create-in-recovery",
+			"op": "create-file",
+			"path": "_df-recovery/a.md",
+			"expect": "refuse",
+			"reason": "only recovery files go there"
+		},
+		{
+			"id": "create-in-backstage",
+			"op": "create-file",
+			"path": "_backstage/a.md",
+			"expect": "refuse",
+			"reason": "a project's own data is left alone"
+		},
+		{
+			"id": "create-in-backup",
+			"op": "create-file",
+			"path": "_sf-backup/a.md",
+			"expect": "refuse",
+			"reason": "a project's own data is left alone"
+		},
+		{
+			"id": "create-climb",
+			"op": "create-file",
+			"path": "../a.md",
+			"expect": "refuse",
+			"reason": "never outside the folder"
+		},
+		{
+			"id": "create-absolute",
+			"op": "create-file",
+			"path": "/tmp/a.md",
+			"expect": "refuse",
+			"reason": "never outside the folder"
+		},
+		{
+			"id": "create-empty",
+			"op": "create-file",
+			"path": "",
+			"expect": "refuse",
+			"reason": "no name"
+		},
+		{
+			"id": "recovery",
+			"op": "recovery-create",
+			"path": "_df-recovery/Dragons 2027-01-01 093000.md",
+			"expect": "allow",
+			"reason": "a recovery file"
+		},
+		{
+			"id": "recovery-elsewhere",
+			"op": "recovery-create",
+			"path": "Dragons.md",
+			"expect": "refuse",
+			"reason": "recovery files have one place"
+		},
+		{
+			"id": "never-write-file",
+			"op": "write-file",
+			"path": "Dragons.md",
+			"expect": "refuse",
+			"reason": "there is no such operation on ideas"
+		},
+		{
+			"id": "never-write-binary",
+			"op": "write-binary",
+			"path": "Dragons.md",
+			"expect": "refuse",
+			"reason": "there is no such operation on ideas"
+		},
+		{
+			"id": "never-create-folder",
+			"op": "create-folder",
+			"path": "Dragons.md",
+			"expect": "refuse",
+			"reason": "there is no such operation on ideas"
+		},
+		{
+			"id": "never-retire",
+			"op": "retire",
+			"path": "Dragons.md",
+			"expect": "refuse",
+			"reason": "there is no such operation on ideas"
+		},
+		{
+			"id": "never-link-rewrite",
+			"op": "link-rewrite",
+			"path": "Dragons.md",
+			"expect": "refuse",
+			"reason": "there is no such operation on ideas"
+		},
+		{
+			"id": "never-backup-create",
+			"op": "backup-create",
+			"path": "Dragons.md",
+			"expect": "refuse",
+			"reason": "there is no such operation on ideas"
+		},
+		{
+			"id": "never-temp-remove",
+			"op": "temp-remove",
+			"path": "Dragons.md",
+			"expect": "refuse",
+			"reason": "there is no such operation on ideas"
+		},
+		{
+			"id": "never-rename",
+			"op": "rename",
+			"from": "a.md",
+			"to": "b.md",
+			"expect": "refuse",
+			"reason": "there is no such operation on ideas"
+		}
+	]
+}

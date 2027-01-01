@@ -5,13 +5,14 @@ import { installInputMode } from "../../../shared/kit/inputMode";
 import { mountNotices, NoticeCenter } from "../../../shared/kit/notices";
 import { installScrollIndicator } from "../../../shared/kit/scrollIndicator";
 import { baseName, foldKey } from "../../../shared/pathRules";
-import { DocumentFolder } from "../documentFolder";
-import { FolderBackend, FolderError, type Invoke } from "../folderBackend";
-import { EditorPanels, SLOTS, type Slot } from "./editorPanels";
-import { FileTree } from "./fileTree";
+import { DocumentFolder } from "../../../shared/folder/documentFolder";
+import { FolderBackend, type Invoke } from "../../../shared/folder/folderBackend";
+import { EditorPanels, SLOTS, type Slot } from "../../../shared/workspace/editorPanels";
+import { FileTree } from "../../../shared/workspace/fileTree";
 import { icon } from "./icons";
-import { defaultWidths, divider, fitWidths, type Widths } from "./layout";
-import { loadView, saveView, viewKey } from "./viewState";
+import { defaultWidths, divider, fitWidths, type Widths } from "../../../shared/workspace/layout";
+import { followOutsideChanges } from "../../../shared/workspace/outsideChanges";
+import { loadView, saveView, viewKey } from "../../../shared/workspace/viewState";
 
 /** What the window can reach: the shell's commands and events. */
 export interface Host {
@@ -32,8 +33,6 @@ interface Working {
 	viewKey: string;
 }
 
-/** A file that is saved by being deleted and written again is missing for a moment: this long, and it is really gone. */
-const GONE_AFTER_MS = 1000;
 const KEEP_VIEW_AFTER_MS = 400;
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -75,6 +74,9 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 
 	const editors = new EditorPanels(hosts, {
 		notices,
+		icon,
+		appName: "documentForge",
+		empty: { main: "Choose a document from the list.", secondary: "Right-click a document in the list and choose “Open in secondary editor”." },
 		reveal,
 		read: (path) => working!.backend.read(path),
 		onChange: () => {
@@ -83,6 +85,8 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		},
 	});
 	const tree = new FileTree(treeHost, {
+		icon,
+		text: { label: "Documents", empty: "There are no markdown documents in this folder.", openMain: "Open in main editor", openSecondary: "Open in secondary editor" },
 		open: (slot, path) => void editors.open(slot, path),
 		reveal,
 		where: (path) => editors.where(path),
@@ -138,7 +142,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 			onLateWriteRecovery: (path, kept) => notices.notify({ kind: "warning", key: `late:${path}`, sticky: true, text: `Another program changed ${baseName(path)} just as it was saved. What it wrote is kept at ${kept}.`, actions: [{ label: "Reveal", onClick: () => reveal(kept), dismiss: false }] }),
 		});
 		working = null;
-		const folder = await DocumentFolder.open(backend);
+		const folder = await DocumentFolder.open(backend, { appName: "documentForge" });
 		const key = await viewKey(info.root);
 		const view = await loadView(host.invoke, key);
 		working = { folder, backend, viewKey: key };
@@ -170,42 +174,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	}
 
 	// ------------------------------------------------------------------- changes made outside
-	let batches: Promise<void> = Promise.resolve();
-	const onBatch = (batch: { paths: string[]; rescan: boolean }): void => {
-		batches = batches.then(() => takeBatch(batch)).catch((e) => console.error("documentForge: a change outside could not be taken in", e));
-	};
-	async function takeBatch(batch: { paths: string[]; rescan: boolean }): Promise<void> {
-		const at = working;
-		if (!at) return;
-		await at.folder.relist();
-		if (at !== working) return;
-		drawTree();
-		const changed = new Set(batch.paths.map(foldKey));
-		for (const slot of SLOTS) {
-			const path = editors.pathIn(slot);
-			if (!path) continue;
-			const listed = at.folder.entries().some((e) => foldKey(e.path) === foldKey(path));
-			if (listed && !batch.rescan && !changed.has(foldKey(path))) continue;
-			try {
-				await at.folder.writer.onDiskChanged(path, await at.backend.read(path));
-			} catch (e) {
-				if (e instanceof FolderError && e.code === "ENOENT") void checkGone(at, path);
-				else console.error("documentForge: a changed document could not be read", e);
-			}
-		}
-	}
-	async function checkGone(at: Working, path: string): Promise<void> {
-		await wait(GONE_AFTER_MS);
-		if (at !== working) return;
-		try {
-			await at.folder.writer.onDiskChanged(path, await at.backend.read(path));
-		} catch (e) {
-			if (!(e instanceof FolderError && e.code === "ENOENT") || at !== working) return;
-			await at.folder.relist();
-			await editors.vanished(path);
-			drawTree();
-		}
-	}
+	const onBatch = followOutsideChanges({ current: () => working, panels: editors, relisted: () => drawTree(), appName: "documentForge" });
 
 	// -------------------------------------------------------------------------- menu and close
 	let closing = false;

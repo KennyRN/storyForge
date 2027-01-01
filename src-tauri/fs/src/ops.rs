@@ -12,7 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::containment::ensure_inside;
 use crate::error::{FsError, FsResult};
-use crate::folder_guard::{check_folder_guard, RECOVERY_ROOT as FOLDER_RECOVERY_ROOT};
+use crate::folder_guard::{check_folder_guard, check_ideas_guard, RECOVERY_ROOT as FOLDER_RECOVERY_ROOT};
 use crate::guard::{check_guard, Decision, GuardOp};
 use crate::paths::{fold_key, is_hidden_path, resolve_path};
 use crate::platform;
@@ -93,6 +93,8 @@ enum Rules {
     StoryForge,
     /// documentForge's, for an ordinary folder: `folder_guard.rs`. Only `folder.rs` opens a folder this way.
     OrdinaryFolder,
+    /// An ideas folder's: documentForge's rules and a new document. Only `folder.rs` opens a folder this way, for `ideas.rs`.
+    IdeasFolder,
 }
 
 pub struct Project {
@@ -152,6 +154,11 @@ impl Project {
         Project::open_with(root, false, Rules::OrdinaryFolder)
     }
 
+    /// A folder of ideas, under `check_ideas_guard`. Reached only through `folder::Folder`.
+    pub(crate) fn open_ideas(root: &Path) -> FsResult<Project> {
+        Project::open_with(root, false, Rules::IdeasFolder)
+    }
+
     fn open_with(root: &Path, read_only: bool, rules: Rules) -> FsResult<Project> {
         let root = fs::canonicalize(root).map_err(|e| io_err(&e, &root.to_string_lossy()))?;
         if !root.is_dir() {
@@ -174,6 +181,7 @@ impl Project {
         let decision = match self.rules {
             Rules::StoryForge => check_guard(op),
             Rules::OrdinaryFolder => check_folder_guard(op),
+            Rules::IdeasFolder => check_ideas_guard(op),
         };
         match decision {
             Decision::Allow => Ok(()),
@@ -437,7 +445,7 @@ impl Project {
         let stem = base.strip_suffix(".md").unwrap_or(&base);
         let recovery_root = match self.rules {
             Rules::StoryForge => "_sf-backup/recovery",
-            Rules::OrdinaryFolder => FOLDER_RECOVERY_ROOT,
+            Rules::OrdinaryFolder | Rules::IdeasFolder => FOLDER_RECOVERY_ROOT,
         };
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         for n in 1..10_000 {

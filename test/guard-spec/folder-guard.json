@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"description": "documentForge's write-guard rule table, for an ordinary folder. documentforge/src/folderGuard.ts and src-tauri/fs/src/folder_guard.rs must each give every row its expected result. The operations are named as in guard.json, storyForge's own table, which this one does not touch.",
+	"description": "documentForge's write-guard rule table, for an ordinary folder. shared/folder/folderGuard.ts and src-tauri/fs/src/folder_guard.rs must each give every row its expected result. The operations are named as in guard.json, storyForge's own table, which this one does not touch.",
 	"rows": [
 		{
 			"id": "edit-root",

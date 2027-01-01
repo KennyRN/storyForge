@@ -1,5 +1,5 @@
 /** How the window was arranged for a folder: kept on this computer by the shell, never in the folder. */
-import type { Invoke } from "../folderBackend";
+import type { Invoke } from "../folder/folderBackend";
 import type { Widths } from "./layout";
 
 export interface ViewState {

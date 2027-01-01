@@ -38,8 +38,11 @@ impl MachineStore {
     }
 
     pub fn get(&self, name: &str) -> FsResult<Option<String>> {
-        let path = self.file(name)?;
-        match fs::read_to_string(&path) {
+        self.read(&self.file(name)?, name)
+    }
+
+    fn read(&self, path: &Path, name: &str) -> FsResult<Option<String>> {
+        match fs::read_to_string(path) {
             Ok(t) => Ok(Some(t)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(FsError::from_io(&e, name)),
@@ -48,7 +51,22 @@ impl MachineStore {
 
     /// Atomic: a temp file, then a rename.
     pub fn set(&self, name: &str, text: &str) -> FsResult<()> {
-        let path = self.file(name)?;
+        self.write(&self.file(name)?, name, text)
+    }
+
+    /// Where the ideas folder is, as the author last chose it in the native picker. Not a name the window may read or write.
+    pub fn ideas_location(&self) -> Option<PathBuf> {
+        let text = self.read(&self.dir.join("ideas.json"), "ideas").ok().flatten()?;
+        let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+        value.get("location")?.as_str().map(PathBuf::from)
+    }
+
+    pub fn set_ideas_location(&self, root: &Path) -> FsResult<()> {
+        let text = serde_json::json!({ "location": root.to_string_lossy() }).to_string();
+        self.write(&self.dir.join("ideas.json"), "ideas", &text)
+    }
+
+    fn write(&self, path: &Path, name: &str, text: &str) -> FsResult<()> {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| FsError::from_io(&e, name))?;
         }
@@ -57,7 +75,7 @@ impl MachineStore {
             let mut f = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp)?;
             f.write_all(text.as_bytes())?;
             f.sync_all()?;
-            crate::platform::replace_file(&tmp, &path)
+            crate::platform::replace_file(&tmp, path)
         })();
         if let Err(e) = result {
             let _ = fs::remove_file(&tmp);

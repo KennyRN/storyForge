@@ -41,6 +41,18 @@ const COMMANDS: &[&str] = &[
     "check_text",
     "quit_ready",
     "close_progress",
+    "ideas_location",
+    "ideas_pick",
+    "ideas_folders",
+    "ideas_create_folder",
+    "ideas_use_folder",
+    "ideas_close",
+    "ideas_reveal",
+    "list_documents",
+    "read_document",
+    "save_document",
+    "create_document",
+    "create_recovery",
 ];
 
 fn main() {

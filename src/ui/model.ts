@@ -25,6 +25,8 @@ import { storytellingCodexClickAction } from "../view/codexOpenTarget";
 import { commitFocusedFields, rescueFocusedFields } from "./commitOnClose";
 import { NoticeCenter } from "./kit/notices";
 import { SIDES } from "./sides";
+import { IDEAS_NAME } from "./ideas/ideasName";
+import type { IdeasScreen } from "./ideas/ideasScreen";
 import type { EditorHost } from "./editor/editorHost";
 
 export type Topic = "recent" | "project" | "library" | "codex" | "archive" | "stats" | "settings" | "face" | "notices" | "nav" | "sessions";
@@ -123,6 +125,10 @@ export class AppModel {
 	readonly notices = new NoticeCenter();
 	/** Set by the shell once the slots exist. */
 	editors: EditorHost | null = null;
+	/** Whether Ideas is open in place of the start screen (ideas/ideasScreen.ts). */
+	ideasOpen = false;
+	/** Set by Ideas while it is on the screen. */
+	ideas: IdeasScreen | null = null;
 	nav: Nav = { face: "storytelling", forgeTab: "novel", centreView: "chapter", book: null, libraryBook: null, lastChapters: {}, windowsNamesSeen: [], narrationTenses: {}, chapter: null, collapsedCodex: new Set(), ...initialWidths(machineDefaults(), windowWidth()), loreHidden: false, cardTiers: {}, statsCount: "day" };
 	selection: Selection | null = null;
 	/** What the stats' history icon does instead of opening the history: null for its dialog. The Fonts page's sample does nothing. */
@@ -777,6 +783,36 @@ export class AppModel {
 	async clearRecent(): Promise<void> {
 		await this.guard(() => this.controller.clearRecent(), "clear the list");
 		this.touch("recent");
+	}
+
+	private ideasBusy = false;
+	/** One at a time: a double click must not open two pickers. */
+	private async withIdeasPicker(action: () => Promise<void>, what: string): Promise<void> {
+		if (this.ideasBusy) return;
+		this.ideasBusy = true;
+		await this.guard(action, what);
+		this.ideasBusy = false;
+	}
+
+	/** Opens Ideas. The first time, the author chooses where the ideas are kept; cancelling that opens nothing. */
+	async openIdeas(): Promise<void> {
+		await this.withIdeasPicker(async () => {
+			const at = (await this.controller.ideas.location()) ?? (await this.controller.ideas.pick());
+			if (!at || this.running) return;
+			this.ideasOpen = true;
+			this.touch("project");
+		}, `open ${IDEAS_NAME}`);
+	}
+
+	/** Points the app at another folder of ideas. Nothing is moved, and the author is told so. */
+	async changeIdeasLocation(): Promise<void> {
+		await this.withIdeasPicker(async () => {
+			const before = await this.controller.ideas.location();
+			const now = await this.controller.ideas.pick();
+			if (!now || now.root === before?.root) return;
+			this.touch("recent");
+			if (before) this.notices.notify({ kind: "information", key: "ideas-location", text: `${IDEAS_NAME} now uses ${now.display}. Nothing was moved: anything in ${before.display} is still there.`, ms: 12000 });
+		}, "change the location");
 	}
 
 	async openRecent(index: number): Promise<OpenOutcome | null> {

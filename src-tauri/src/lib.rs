@@ -10,6 +10,8 @@ use storyforge_fs::api::dispatch;
 use storyforge_fs::checker::CheckerClient;
 use storyforge_fs::quit_state::{Finish, QuitState};
 use storyforge_fs::error::{FsError, FsResult};
+use storyforge_fs::folder::{dispatch_folder, is_watched as is_watched_in_folder, Folder};
+use storyforge_fs::ideas::Ideas;
 use storyforge_fs::machine::MachineStore;
 use storyforge_fs::ops::Project;
 use storyforge_fs::watch::{Batcher, SleepDetector};
@@ -23,6 +25,9 @@ use tauri::{Emitter, Manager, State, Theme};
 pub struct AppState {
     project: Mutex<Option<Arc<Project>>>,
     machine: MachineStore,
+    /// The folder open in Ideas, if any (docs/ideas.md): one of the ideas folder's own, chosen by name.
+    ideas: Mutex<Option<Arc<Folder>>>,
+    ideas_watcher: Mutex<Option<Watching>>,
     watcher: Mutex<Option<Watching>>,
     /// The quit bookkeeping: one close at a time, one exit, one reply to macOS (`storyforge_fs::quit_state`).
     quit: QuitState,
@@ -51,6 +56,15 @@ struct Watching {
 impl AppState {
     fn project(&self) -> FsResult<Arc<Project>> {
         self.project.lock().unwrap().clone().ok_or_else(|| FsError::new("UNKNOWN", "no project is open", None))
+    }
+
+    /// The one ideas folder, where the author last said it is.
+    fn ideas_root(&self) -> FsResult<Ideas> {
+        Ideas::open(&self.machine.ideas_location().ok_or_else(|| FsError::new("UNKNOWN", "no folder has been chosen for ideas", None))?)
+    }
+
+    fn ideas_folder(&self) -> FsResult<Arc<Folder>> {
+        self.ideas.lock().unwrap().clone().ok_or_else(|| FsError::new("UNKNOWN", "no ideas are open", None))
     }
 
     fn recent(&self) -> Vec<String> {
@@ -265,17 +279,22 @@ fn stop_watching(state: &AppState) {
 /// says events may have been missed or the Mac woke from sleep.
 #[tauri::command]
 fn watch_start(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), FsError> {
-    use notify::{RecursiveMode, Watcher};
     let project = state.project()?;
     stop_watching(&state);
-    let root = project.root().to_path_buf();
+    let watching = watch_folder(app, project.root().to_path_buf(), Batcher::new(), "watch-batch")?;
+    *state.watcher.lock().unwrap() = Some(watching);
+    Ok(())
+}
+
+/// Watches a folder, telling the window of its changes as `event`.
+fn watch_folder(app: tauri::AppHandle, root: PathBuf, mut batcher: Batcher, event_name: &'static str) -> FsResult<Watching> {
+    use notify::{RecursiveMode, Watcher};
     let (tx, rx) = mpsc::channel::<notify::Result<notify::Event>>();
     let mut watcher = notify::recommended_watcher(tx).map_err(|e| FsError::new("UNKNOWN", e.to_string(), None))?;
     watcher.watch(&root, RecursiveMode::Recursive).map_err(|e| FsError::new("UNKNOWN", e.to_string(), None))?;
     let stop = Arc::new(AtomicBool::new(false));
     let stop_thread = stop.clone();
     std::thread::spawn(move || {
-        let mut batcher = Batcher::new();
         let mut sleep = SleepDetector::new(SystemTime::now(), Instant::now());
         while !stop_thread.load(Ordering::SeqCst) {
             match rx.recv_timeout(Duration::from_millis(100)) {
@@ -299,12 +318,11 @@ fn watch_start(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), 
                 batcher.push_rescan(now);
             }
             if let Some(batch) = batcher.poll(now) {
-                let _ = app.emit("watch-batch", batch);
+                let _ = app.emit(event_name, batch);
             }
         }
     });
-    *state.watcher.lock().unwrap() = Some(Watching { stop, _watcher: watcher });
-    Ok(())
+    Ok(Watching { stop, _watcher: watcher })
 }
 
 #[tauri::command]
@@ -347,6 +365,103 @@ fn reveal_in_finder(state: State<'_, AppState>, path: String) -> Result<(), FsEr
     let abs = project.reveal_target(&path)?;
     storyforge_fs::platform::reveal(&abs).map(|_| ()).map_err(|e| FsError::from_io(&e, &path))
 }
+
+// ------------------------------------------------------------------------------- ideas (docs/ideas.md)
+
+/// The ideas folder as the start screen's card shows it. For display only.
+fn describe_ideas(root: &std::path::Path) -> Value {
+    let shown = root.to_string_lossy();
+    let home = std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok();
+    json!({ "root": shown, "display": storyforge_fs::recent::display_path(&shown, home.as_deref()), "found": root.is_dir() })
+}
+
+/// Where the ideas folder is, or nothing if the author hasn't chosen one. Reads only.
+#[tauri::command]
+fn ideas_location(state: State<'_, AppState>) -> Option<Value> {
+    state.machine.ideas_location().map(|root| describe_ideas(&root))
+}
+
+/// The native picker for the ideas folder. It records where the folder is, in the app's own data folder; nothing is made, moved or
+/// changed in the folder chosen or in the one before it. `None`: cancelled.
+#[tauri::command]
+async fn ideas_pick(state: State<'_, AppState>) -> Result<Option<Value>, FsError> {
+    if state.ideas.lock().unwrap().is_some() {
+        return Err(FsError::new("UNKNOWN", "close the ideas that are open first", None));
+    }
+    // The Mac shows the title as a line of text at the top of the panel.
+    let now = state.machine.ideas_location();
+    let title = if now.is_some() { "Choose another folder for your ideas. The ideas you have stay where they are: nothing is moved." } else { "Choose a folder to keep all your ideas in." };
+    let mut dialog = rfd::AsyncFileDialog::new().set_title(title).set_can_create_directories(true);
+    if let Some(now) = now.filter(|p| p.is_dir()) {
+        dialog = dialog.set_directory(now);
+    }
+    let Some(handle) = dialog.pick_folder().await else { return Ok(None) };
+    let ideas = Ideas::open(handle.path())?;
+    state.machine.set_ideas_location(ideas.root())?;
+    Ok(Some(describe_ideas(ideas.root())))
+}
+
+/// The names of the folders at the ideas folder's top level. Reads only.
+#[tauri::command]
+fn ideas_folders(state: State<'_, AppState>) -> Result<Vec<String>, FsError> {
+    state.ideas_root()?.folders()
+}
+
+/// Makes one new folder at the ideas folder's top level, never over anything.
+#[tauri::command]
+fn ideas_create_folder(state: State<'_, AppState>, name: String) -> Result<(), FsError> {
+    state.ideas_root()?.create_folder(&name)
+}
+
+/// Opens one of the folders `ideas_folders` lists, by its name. The window has saved and closed everything in the last one.
+#[tauri::command]
+fn ideas_use_folder(app: tauri::AppHandle, state: State<'_, AppState>, name: String) -> Result<Value, FsError> {
+    let folder = state.ideas_root()?.open_folder(&name)?;
+    let root = folder.root().to_path_buf();
+    stop_watching_ideas(&state);
+    let watching = watch_folder(app, root.clone(), Batcher::watching(is_watched_in_folder), "ideas-batch").ok();
+    let shown = root.to_string_lossy();
+    let info = json!({ "root": shown, "name": storyforge_fs::recent::folder_name(&shown), "watching": watching.is_some() });
+    *state.ideas_watcher.lock().unwrap() = watching;
+    *state.ideas.lock().unwrap() = Some(Arc::new(folder));
+    Ok(info)
+}
+
+/// Lets go of the folder open in Ideas.
+#[tauri::command]
+fn ideas_close(state: State<'_, AppState>) {
+    stop_watching_ideas(&state);
+    *state.ideas.lock().unwrap() = None;
+}
+
+fn stop_watching_ideas(state: &AppState) {
+    if let Some(w) = state.ideas_watcher.lock().unwrap().take() {
+        w.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Shows something in the folder open in Ideas in Finder. Checked like a read; nothing is opened, launched or written.
+#[tauri::command]
+fn ideas_reveal(state: State<'_, AppState>, path: String) -> Result<(), FsError> {
+    let abs = state.ideas_folder()?.reveal_target(&path)?;
+    storyforge_fs::platform::reveal(&abs).map(|_| ()).map_err(|e| FsError::from_io(&e, &path))
+}
+
+/// The commands over the folder open in Ideas, each through the one dispatch in `storyforge_fs::folder`.
+macro_rules! ideas_commands {
+    ($($name:ident),* $(,)?) => {
+        $(
+            #[tauri::command]
+            async fn $name(state: State<'_, AppState>, args: Value) -> Result<Value, FsError> {
+                let folder = state.ideas_folder()?;
+                tauri::async_runtime::spawn_blocking(move || dispatch_folder(&folder, stringify!($name), &args))
+                    .await
+                    .map_err(|e| FsError::new("UNKNOWN", e.to_string(), None))?
+            }
+        )*
+    };
+}
+ideas_commands!(list_documents, read_document, save_document, create_document, create_recovery);
 
 /// The window has flushed every open editor and saved the snapshot: the app may close now.
 #[tauri::command]
@@ -708,7 +823,7 @@ pub fn run() {
             let data_dir = app.path().app_local_data_dir()?;
             #[cfg(not(windows))]
             let data_dir = app.path().app_data_dir()?;
-            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), menu_checked: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None), special_characters: Mutex::new(Vec::new()), checker: Arc::new(CheckerClient::beside_this_program()) });
+            app.manage(AppState { project: Mutex::new(None), machine: MachineStore::new(&data_dir), ideas: Mutex::new(None), ideas_watcher: Mutex::new(None), watcher: Mutex::new(None), quit: QuitState::default(), last_progress: Mutex::new(Instant::now()), menu_enabled: Mutex::new(HashMap::new()), menu_checked: Mutex::new(HashMap::new()), peeked: Mutex::new(HashMap::new()), recent_names: Mutex::new(None), special_characters: Mutex::new(Vec::new()), checker: Arc::new(CheckerClient::beside_this_program()) });
             restore_window_state(app);
             install_quit_routes(app.handle());
             let menu = build_menu(app.handle())?;
@@ -728,7 +843,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info, pick_project, open_recent, remember_project, peek_recent, peek_recent_book, forget_recent, clear_recent, set_recent_names, recent_projects, recent_display, project_info, close_project, scan, stat, read_text, read_binary, read_outside, write_text, write_binary,
-            create_file, create_folder, compare_write, rename, retire, list_temp_leftovers, remove_temp, read_cover, pick_cover, machine_get, machine_set, watch_start, watch_stop, download_placeholder, reveal_in_finder, set_menu_state, set_special_characters, check_text, quit_ready, close_progress
+            create_file, create_folder, compare_write, rename, retire, list_temp_leftovers, remove_temp, read_cover, pick_cover, machine_get, machine_set, watch_start, watch_stop, download_placeholder, reveal_in_finder, set_menu_state, set_special_characters, check_text, quit_ready, close_progress,
+            ideas_location, ideas_pick, ideas_folders, ideas_create_folder, ideas_use_folder, ideas_close, ideas_reveal, list_documents, read_document, save_document, create_document, create_recovery
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

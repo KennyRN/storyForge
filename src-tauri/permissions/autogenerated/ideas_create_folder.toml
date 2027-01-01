@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ideas-create-folder"
+description = "Enables the ideas_create_folder command without any pre-configured scope."
+commands.allow = ["ideas_create_folder"]
+
+[[permission]]
+identifier = "deny-ideas-create-folder"
+description = "Denies the ideas_create_folder command without any pre-configured scope."
+commands.deny = ["ideas_create_folder"]

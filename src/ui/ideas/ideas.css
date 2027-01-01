@@ -1,0 +1,187 @@
+/* Ideas: its card on the start screen, and its own screen. The list and the editors are shared/workspace/workspace.css; what is here
+   is how they look in Story Studio. Style guide: 4.3 (rows), 7.1 (corners and gaps), 8.5 (icons), 12.1 (panels without borders). */
+
+/* The card: a project card's shape. It holds two buttons, so the card itself isn't one. */
+.sf-ideas-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	border: 2px solid transparent;
+	border-radius: 10px;
+	background: var(--purpose-editor-bg);
+	overflow: hidden;
+}
+.sf-ideas-card:has(.sf-ideas-open:hover) {
+	border-color: var(--purpose-accent);
+}
+.sf-ideas-open,
+.sf-ideas-location {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.sf-ideas-open {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+}
+.sf-ideas-image {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 3 / 4;
+	margin: 8px 8px 0;
+	border-radius: 6px;
+	background: var(--purpose-panel-bg);
+	color: var(--purpose-text-muted);
+}
+.sf-ideas-open:hover .sf-ideas-image {
+	color: var(--purpose-accent);
+}
+.sf-ideas-name {
+	padding: 8px 10px 2px;
+	font-family: var(--ts-body-bold-family);
+	font-weight: var(--ts-body-bold-weight);
+	font-size: var(--ts-body-bold-size);
+	font-variation-settings: var(--ts-body-bold-var);
+}
+.sf-ideas-location {
+	align-self: flex-start;
+	max-width: 100%;
+	padding: 0 10px 10px;
+	overflow: hidden;
+	white-space: nowrap;
+	font-family: var(--ts-hint-family);
+	font-weight: var(--ts-hint-weight);
+	font-size: var(--ts-hint-size);
+	font-variation-settings: var(--ts-hint-var);
+	color: var(--purpose-text-muted);
+}
+.sf-ideas-location:hover {
+	color: var(--purpose-accent);
+}
+.sf-ideas-open:focus-visible,
+.sf-ideas-location:focus-visible {
+	outline-offset: -2px;
+}
+.sf-ideas-state {
+	padding: 0 10px 10px;
+	font-family: var(--ts-body-bold-family);
+	font-weight: var(--ts-body-bold-weight);
+	font-size: var(--ts-body-bold-size);
+	font-variation-settings: var(--ts-body-bold-var);
+}
+.sf-ideas-card.is-unavailable .sf-ideas-open {
+	opacity: 0.55;
+	cursor: default;
+}
+.sf-ideas-card.is-unavailable:has(.sf-ideas-open:hover) {
+	border-color: transparent;
+}
+
+/* The screen. */
+.sf-ideas {
+	--head-h: 44px;
+	box-sizing: border-box;
+	padding: var(--band-h) 16px 16px 0;
+	background: var(--purpose-panel-bg);
+}
+.sf-ideas .df-panel {
+	border-radius: 8px;
+	overflow: hidden;
+}
+/* The gap between two panels is the divider: a thin line shows in it under the pointer. */
+.sf-ideas .df-divider {
+	width: 16px;
+	background: transparent;
+}
+.sf-ideas .df-divider::after {
+	inset: 8px 7px;
+	border-radius: 1px;
+}
+.sf-ideas .df-divider:hover::after,
+.sf-ideas .df-divider:focus-visible::after {
+	background: var(--purpose-accent);
+}
+.sf-ideas .df-tree-head {
+	gap: 0;
+	padding: 0 0 0 12px;
+}
+.sf-ideas-title {
+	flex: 1;
+	min-width: 0;
+	margin: 0 var(--space-2);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-family: var(--ts-body-bold-family);
+	font-weight: var(--ts-body-bold-weight);
+	font-size: var(--ts-body-bold-size);
+	font-variation-settings: var(--ts-body-bold-var);
+}
+.sf-ideas-actions {
+	display: flex;
+	flex: none;
+}
+.sf-ideas-namebox {
+	flex: none;
+	padding: 0 0 var(--space-2) 16px;
+}
+.sf-ideas-namebox:empty {
+	display: none;
+}
+.sf-ideas-namebox .sf-rename-input {
+	box-sizing: border-box;
+	height: 32px;
+	padding: 1px 8px;
+}
+.sf-ideas .df-tree,
+.sf-ideas-folders {
+	flex: 1;
+	min-height: 0;
+	padding: 0 0 var(--space-4) 12px;
+}
+.sf-ideas .df-row,
+.sf-ideas-folder {
+	height: 30px;
+	border-radius: 5px;
+}
+.sf-ideas-folder {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	width: 100%;
+	padding: 0 8px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.sf-ideas-folder .sf-icon {
+	flex: none;
+	color: var(--purpose-text-muted);
+}
+.sf-ideas .df-row:hover,
+.sf-ideas .df-row.is-here,
+.sf-ideas .df-row.is-beside,
+.sf-ideas-folder:hover,
+.sf-ideas-folder.is-here {
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
+}
+.sf-ideas .df-row:hover .sf-icon,
+.sf-ideas .df-row.is-here .sf-icon,
+.sf-ideas .df-row.is-beside .sf-icon,
+.sf-ideas-folder:hover .sf-icon,
+.sf-ideas-folder.is-here .sf-icon {
+	color: inherit;
+}
+.sf-ideas-folder:focus-visible {
+	outline-offset: -2px;
+}

@@ -1,13 +1,13 @@
 /**
  * An open folder: what is in it, and the one writer for its documents. Any folder will do, and opening one writes nothing.
  *
- * Saving is the shared `DocumentWriter` (`shared/saving/`), so documentForge saves exactly as storyForge does: the save delay,
+ * Saving is the shared `DocumentWriter` (`shared/saving/`), so every open folder saves exactly as a storyForge project does: the save delay,
  * compare-then-write, the disk winning a conflict, and the author's text going to a recovery file. What is said here is only which
  * files may be edited and where recovery files go.
  */
-import { baseName, foldKey, parentOf } from "../../shared/pathRules";
-import { type DocumentStore, DocumentWriter, type DocumentWriterOptions } from "../../shared/saving/documentWriter";
-import { createFirstFree, recoveryName } from "../../shared/saving/recoveryFile";
+import { baseName, foldKey, parentOf } from "../pathRules";
+import { type DocumentStore, DocumentWriter, type DocumentWriterOptions } from "../saving/documentWriter";
+import { createFirstFree, recoveryName } from "../saving/recoveryFile";
 import { type FolderBackend, type FolderEntry, FolderError } from "./folderBackend";
 import { editRefusal, RECOVERY_ROOT } from "./folderGuard";
 
@@ -16,10 +16,16 @@ export class DocumentRefused extends Error {
 	constructor(
 		public readonly path: string,
 		public readonly reason: string,
+		appName: string,
 	) {
-		super(`documentForge won't edit "${path}": ${reason}`);
+		super(`${appName} won't edit "${path}": ${reason}`);
 		this.name = "DocumentRefused";
 	}
+}
+
+export interface DocumentFolderOptions extends DocumentWriterOptions {
+	/** The app's name, for what it says when something can't be done. */
+	appName: string;
 }
 
 export class DocumentFolder {
@@ -30,12 +36,12 @@ export class DocumentFolder {
 
 	private constructor(
 		private readonly backend: FolderBackend,
-		options: DocumentWriterOptions,
+		options: DocumentFolderOptions,
 	) {
-		this.writer = new DocumentWriter(this.store(), options);
+		this.writer = new DocumentWriter(this.store(options.appName), options);
 	}
 
-	static async open(backend: FolderBackend, options: DocumentWriterOptions = {}): Promise<DocumentFolder> {
+	static async open(backend: FolderBackend, options: DocumentFolderOptions): Promise<DocumentFolder> {
 		const folder = new DocumentFolder(backend, options);
 		await folder.relist();
 		return folder;
@@ -81,16 +87,16 @@ export class DocumentFolder {
 		return same.length === 1 ? same[0].path : path;
 	}
 
-	private store(): DocumentStore<"document"> {
+	private store(appName: string): DocumentStore<"document"> {
 		return {
-			appName: "documentForge",
+			appName,
 			canonical: (path) => this.canonical(path),
 			foldKey,
 			scope: (path) => {
 				const refused = this.refusal(path);
 				return refused === null ? { path: this.canonical(path), kind: "document" } : { refused };
 			},
-			refusal: (path, reason) => new DocumentRefused(path, reason),
+			refusal: (path, reason) => new DocumentRefused(path, reason, appName),
 			read: (path) => this.backend.read(path),
 			write: (path, expected, text) => this.backend.save(path, expected, text),
 			refusedBy: (error) => {

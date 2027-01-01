@@ -1,8 +1,9 @@
-//! documentForge's write guard, for an ordinary folder of markdown files. This is the Rust twin of
-//! `documentforge/src/folderGuard.ts`: both must give every row of `test/guard-spec/folder-guard.json` its expected result.
+//! The write guards for an ordinary folder of markdown files: documentForge's, and Story Studio's for an ideas folder. This is the
+//! Rust twin of `shared/folder/folderGuard.ts`: both must give every row of `test/guard-spec/folder-guard.json` and
+//! `ideas-guard.json` its expected result.
 //!
-//! Two things may be written, and nothing else: the text of a markdown document that already exists (compare-then-write), and
-//! a new recovery file. storyForge's guard (`guard.rs`) is separate and unchanged by anything here.
+//! In documentForge two things may be written, and nothing else: the text of a markdown document that already exists
+//! (compare-then-write), and a new recovery file. In an ideas folder a new document may be made as well. storyForge's guard (`guard.rs`) is separate and unchanged by anything here.
 use crate::guard::{Decision, GuardOp};
 use crate::paths::{is_hidden_path, resolve_path};
 
@@ -60,5 +61,14 @@ pub fn check_folder_guard(op: &GuardOp) -> Decision {
         GuardOp::ProseWrite(path) => check_edit(path),
         GuardOp::RecoveryCreate(path) => check_recovery(path),
         _ => refuse("documentForge only saves documents and creates recovery files"),
+    }
+}
+
+/// An ideas folder's rules (`ideas.rs`): documentForge's, and a new document (`.md` only) wherever one could be edited.
+pub fn check_ideas_guard(op: &GuardOp) -> Decision {
+    let GuardOp::CreateFile(path) = op else { return check_folder_guard(op) };
+    match check_edit(path) {
+        Decision::Allow if !path.to_lowercase().ends_with(".md") => refuse("a new idea is an .md file"),
+        decision => decision,
     }
 }

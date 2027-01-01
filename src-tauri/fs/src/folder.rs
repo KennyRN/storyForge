@@ -47,6 +47,11 @@ impl Folder {
         Ok(Folder { inner })
     }
 
+    /// One folder inside the ideas folder (`ideas.rs`, which checks it first): as `open`, and new documents may be made in it.
+    pub(crate) fn open_ideas(root: &Path) -> FsResult<Folder> {
+        Ok(Folder { inner: Project::open_ideas(root)? })
+    }
+
     pub fn root(&self) -> &Path {
         self.inner.root()
     }
@@ -127,6 +132,11 @@ impl Folder {
         self.inner.compare_write("prose-write", rel, expected, text)
     }
 
+    /// A new, empty document. Refused except in an ideas folder. Fails with EEXIST if the name is taken: never overwrites.
+    pub fn create_document(&self, rel: &str) -> FsResult<()> {
+        self.inner.create_file("create-file", rel, b"")
+    }
+
     /// Fails with EEXIST if the name is taken: never overwrites.
     pub fn create_recovery(&self, rel: &str, text: &str) -> FsResult<()> {
         self.inner.create_file("recovery-create", rel, text.as_bytes())
@@ -140,7 +150,7 @@ pub fn is_watched(rel: &str) -> bool {
     !is_ignored(&icloud_placeholder_target(&p).unwrap_or(p))
 }
 
-/// documentForge's whole command surface over a folder. `cmd` uses snake_case, arguments camelCase.
+/// The whole command surface over an open folder, for documentForge and for Ideas (`create_document` is refused outside Ideas). `cmd` uses snake_case, arguments camelCase.
 pub fn dispatch_folder(folder: &Folder, cmd: &str, args: &Value) -> FsResult<Value> {
     let arg = |key: &str| args.get(key).and_then(Value::as_str).ok_or_else(|| FsError::new("UNKNOWN", format!("missing argument \"{key}\""), None));
     match cmd {
@@ -149,6 +159,10 @@ pub fn dispatch_folder(folder: &Folder, cmd: &str, args: &Value) -> FsResult<Val
         "save_document" => Ok(json!(folder.save_document(arg("path")?, arg("expected")?, arg("text")?)?)),
         "create_recovery" => {
             folder.create_recovery(arg("path")?, arg("text")?)?;
+            Ok(Value::Null)
+        }
+        "create_document" => {
+            folder.create_document(arg("path")?)?;
             Ok(Value::Null)
         }
         other => Err(FsError::new("UNKNOWN", format!("unknown command {other}"), None)),

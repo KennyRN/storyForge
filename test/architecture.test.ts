@@ -29,7 +29,7 @@ const RESTRICTED: Record<string, string[]> = {
 	linkRewrite: ["core/linkRewriter.ts"],
 	codexRename: ["core/linkRewriter.ts"],
 	createBackup: ["core/backup.ts"],
-	createRecovery: ["core/recovery.ts"],
+	createRecovery: ["core/recovery.ts", "shared/folder/documentFolder.ts"],
 	removeTemp: ["core/tempTidy.ts"],
 	writeTextIfUnchanged: ["core/backend/guarded.ts", "backends/node-fs/index.ts"],
 	// The cover commands (decision 42): the picker is reached only from the model, the reader only from the cover box.
@@ -58,8 +58,8 @@ describe("architecture: who may call the restricted backend operations", () => {
 			expect(bad, `${writer} is imported by`).toEqual([]);
 		}
 		// Reconciliation, backups, recovery, the snapshot and the index never reach for either writer.
-		// The shared writer is reached only through storyForge's own, which decides what may be edited.
-		expect(importers("documentWriter").filter((p) => p !== "shared/saving/documentWriter.ts")).toEqual(["core/proseWriter.ts"]);
+		// The shared writer is reached only through storyForge's own, and through an ordinary folder's (documentForge, Ideas): each decides what may be edited.
+		expect(importers("documentWriter").filter((p) => p !== "shared/saving/documentWriter.ts")).toEqual(["core/proseWriter.ts", "shared/folder/documentFolder.ts"]);
 		for (const mod of ["reconciler", "reconciliation", "backup", "recovery", "snapshot", "project", "projectIndex"]) {
 			const f = files.find((x) => x.path === `core/${mod}.ts`);
 			expect(f, mod).toBeDefined();

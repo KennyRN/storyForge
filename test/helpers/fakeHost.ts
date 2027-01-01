@@ -3,6 +3,7 @@
  * real Rust code (through sf-bridge); the commands that need a window (the picker, the watcher, quitting)
  * are scripted.
  */
+import { existsSync } from "node:fs";
 import type { Host, Timers } from "../../src/app/appLife";
 import type { Invoke } from "../../src/backends/tauri";
 import { CheckerProcess, RustBridge } from "./rustBridge";
@@ -27,6 +28,10 @@ export class FakeHost implements Host {
 	/** The labels the window last gave the Open Recent menu. */
 	recentNames: [string, string][] = [];
 	private peeked = new Map<number, { root: string; folders: string[] }>();
+	/** Where the ideas folder is, and what its next picker returns (null = cancelled). */
+	ideasRoot: string | null = null;
+	nextIdeasPick: string | null = null;
+	ideasBridge: RustBridge | null = null;
 	quit = false;
 	/** How many times the window reported close progress. */
 	progress = 0;
@@ -43,6 +48,8 @@ export class FakeHost implements Host {
 
 	close(): void {
 		this.bridge?.close();
+		this.ideasBridge?.close();
+		this.ideasBridge = null;
 		for (const b of this.retired.splice(0)) b.close();
 		this.bridge = null;
 	}
@@ -114,6 +121,33 @@ export class FakeHost implements Host {
 			case "set_recent_names":
 				this.recentNames = (payload as { entries: [string, string][] }).entries;
 				return null;
+			case "ideas_location":
+				return this.ideasRoot === null ? null : { root: this.ideasRoot, display: (await RustBridge.displayPaths([this.ideasRoot], this.home))[0], found: existsSync(this.ideasRoot) };
+			case "ideas_pick": {
+				const pick = this.nextIdeasPick;
+				this.nextIdeasPick = null;
+				if (pick === null) return null;
+				(await RustBridge.openIdeas(pick)).close(); // refused as Rust refuses it
+				this.ideasRoot = pick;
+				return this.invoke("ideas_location");
+			}
+			case "ideas_folders":
+			case "ideas_create_folder":
+			case "ideas_use_folder":
+				if (this.ideasRoot === null) throw { code: "UNKNOWN", message: "no folder has been chosen for ideas" };
+				this.ideasBridge ??= await RustBridge.openIdeas(this.ideasRoot);
+				return this.ideasBridge.invoke(cmd, { args: payload as Record<string, unknown> });
+			case "ideas_close":
+				this.ideasBridge?.close();
+				this.ideasBridge = null;
+				return null;
+			case "list_documents":
+			case "read_document":
+			case "save_document":
+			case "create_document":
+			case "create_recovery":
+				if (!this.ideasBridge) throw { code: "UNKNOWN", message: "no ideas are open" };
+				return this.ideasBridge.invoke(cmd, payload);
 			case "recent_display":
 				return RustBridge.displayPaths(this.recent, this.home);
 			case "recent_projects":

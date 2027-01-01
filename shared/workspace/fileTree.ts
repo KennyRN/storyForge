@@ -1,14 +1,26 @@
-import { foldKey, parentOf } from "../../../shared/pathRules";
-import { primaryModifier, isWindows } from "../../../shared/editor/platform";
-import { button } from "../../../shared/kit/button";
-import { el, fill } from "../../../shared/kit/dom";
-import { menuPoint, showMenu } from "../../../shared/kit/menu";
-import type { FolderEntry } from "../folderBackend";
-import { icon } from "./icons";
+import { foldKey, parentOf } from "../pathRules";
+import { primaryModifier, isWindows } from "../editor/platform";
+import { button } from "../kit/button";
+import { el, fill } from "../kit/dom";
+import { menuPoint, showMenu } from "../kit/menu";
+import type { FolderEntry } from "../folder/folderBackend";
+import type { WorkspaceIcon } from "./workspaceIcon";
 import type { Slot } from "./editorPanels";
 import { foldersAbove, treeRows, type TreeRow } from "./treeRows";
 
+export interface FileTreeText {
+	/** The tree's name for a screen reader. */
+	label: string;
+	empty: string;
+	openMain: string;
+	openSecondary: string;
+}
+
 export interface FileTreeHooks {
+	icon: WorkspaceIcon;
+	text: FileTreeText;
+	/** A row's name as it is shown. Default: its file or folder name. */
+	nameOf?(row: TreeRow): string;
 	open(slot: Slot, path: string): void;
 	reveal(path: string): void;
 	/** Which panel holds the document, if any. */
@@ -36,7 +48,7 @@ export class FileTree {
 		private readonly hooks: FileTreeHooks,
 	) {
 		host.setAttribute("role", "tree");
-		host.setAttribute("aria-label", "Documents");
+		host.setAttribute("aria-label", hooks.text.label);
 		host.addEventListener("keydown", (e) => this.onKey(e));
 	}
 
@@ -77,18 +89,20 @@ export class FileTree {
 		this.rows = rows;
 		if (this.indexOf(this.current) < 0) this.current = this.rows[0]?.path ?? null;
 		this.nodes = this.rows.map((r) => this.row(r));
-		fill(this.host, ...this.nodes, this.rows.length === 0 ? el("p", { class: "df-tree-empty sf-muted", text: "There are no markdown documents in this folder." }) : null);
+		fill(this.host, ...this.nodes, this.rows.length === 0 ? el("p", { class: "df-tree-empty sf-muted", text: this.hooks.text.empty }) : null);
 		this.host.scrollTop = top;
 		if (hadFocus) this.nodes[this.indexOf(this.current)]?.focus({ preventScroll: true });
 	}
 
 	private row(r: TreeRow): HTMLElement {
 		const slot = r.kind === "file" ? this.hooks.where(r.path) : null;
+		const { icon, text } = this.hooks;
+		const name = this.hooks.nameOf?.(r) ?? r.name;
 		const node = el(
 			"div",
 			{
 				class: `df-row${slot === "main" ? " is-here" : slot === "secondary" ? " is-beside" : ""}`,
-				attrs: { role: "treeitem", "aria-label": r.name, ...(slot ? { "aria-description": `Open in the ${slot} editor` } : {}), "aria-level": String(r.depth + 1), "aria-selected": String(slot !== null), tabindex: r.path === this.current ? "0" : "-1", ...(r.kind === "folder" ? { "aria-expanded": String(r.open) } : {}) },
+				attrs: { role: "treeitem", "aria-label": name, ...(slot ? { "aria-description": `Open in the ${slot} editor` } : {}), "aria-level": String(r.depth + 1), "aria-selected": String(slot !== null), tabindex: r.path === this.current ? "0" : "-1", ...(r.kind === "folder" ? { "aria-expanded": String(r.open) } : {}) },
 				dataset: { path: r.path, kind: r.kind },
 				on: {
 					click: (e) => {
@@ -105,14 +119,14 @@ export class FileTree {
 			},
 			r.kind === "folder" ? el("span", { class: `df-chevron${r.open ? " is-open" : ""}` }, icon("chevron", 14)) : el("span", { class: "df-chevron" }),
 			icon(r.kind === "folder" ? (r.open ? "folder-open" : "folder") : "document", 15),
-			el("span", { class: "df-row-name", text: r.name }),
+			el("span", { class: "df-row-name", text: name }),
 		);
 		node.style.setProperty("--depth", String(r.depth));
 		if (slot === "secondary") node.append(el("span", { class: "df-beside" }, icon("secondary", 14)));
 		else if (r.kind === "file") {
 			const beside = button({
 				iconElement: icon("secondary", 14),
-				tooltip: "Open in secondary editor",
+				tooltip: text.openSecondary,
 				onClick: (e) => {
 					e.stopPropagation();
 					this.hooks.open("secondary", r.path);
@@ -130,9 +144,9 @@ export class FileTree {
 		showMenu(
 			r.kind === "folder"
 				? [reveal]
-				: [{ label: "Open in main editor", onSelect: () => this.hooks.open("main", r.path) }, { label: "Open in secondary editor", onSelect: () => this.hooks.open("secondary", r.path) }, { gap: true }, reveal],
+				: [{ label: this.hooks.text.openMain, onSelect: () => this.hooks.open("main", r.path) }, { label: this.hooks.text.openSecondary, onSelect: () => this.hooks.open("secondary", r.path) }, { gap: true }, reveal],
 			menuPoint(at),
-			{ label: r.name },
+			{ label: this.hooks.nameOf?.(r) ?? r.name },
 		);
 	}
 

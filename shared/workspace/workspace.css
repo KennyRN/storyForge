@@ -1,0 +1,165 @@
+/* The file tree, the main and secondary editors and the dividers between them (fileTree.ts, editorPanels.ts, layout.ts). Purposes only:
+   each app's theme gives the colours, and --head-h, the height of the panels' top row. */
+.df-panels {
+	display: flex;
+	height: 100%;
+}
+.df-divider {
+	position: relative;
+	flex: none;
+	width: 1px;
+	background: var(--purpose-panel-bg);
+	cursor: col-resize;
+	touch-action: none;
+}
+.df-divider::after {
+	content: "";
+	position: absolute;
+	inset: 0 -4px;
+	z-index: 1;
+}
+.df-divider:focus-visible,
+.df-divider:hover {
+	background: var(--purpose-accent);
+	outline: none;
+}
+
+.df-tree-panel {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	min-height: 0;
+	background: var(--purpose-panel-bg);
+}
+.df-tree-head,
+.df-panel-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--space-2);
+	height: var(--head-h);
+	padding: 0 var(--space-2) 0 var(--space-4);
+}
+.df-folder-name,
+.df-panel-name {
+	overflow: hidden;
+	margin: 0;
+	font-family: var(--ts-body-bold-family);
+	font-weight: var(--ts-body-bold-weight);
+	font-size: var(--ts-body-bold-size);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.df-folder-name {
+	flex: 1;
+}
+.df-tree-note {
+	margin: 0 var(--space-4) var(--space-2);
+}
+.df-tree-note:empty {
+	display: none;
+}
+.df-tree {
+	flex: 1;
+	min-height: 0;
+	padding: 0 var(--space-2) var(--space-4);
+}
+.df-tree-empty {
+	margin: var(--space-2);
+}
+.df-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 26px;
+	padding: 0 2px 0 calc(2px + var(--depth) * 14px);
+	border-radius: 4px;
+	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.df-row .sf-icon {
+	color: var(--purpose-text-muted);
+}
+.df-row:focus-visible {
+	outline-offset: -2px;
+}
+.df-row:hover,
+.df-row.is-beside {
+	background: var(--purpose-raised-hover);
+}
+/* The document in the main editor: a chosen row, as in storyForge's lists. */
+.df-row.is-here {
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
+}
+.df-row.is-here .sf-icon {
+	color: inherit;
+}
+.df-row-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.df-chevron {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 14px;
+	transition: transform var(--motion);
+}
+.df-chevron.is-open {
+	transform: rotate(90deg);
+}
+.df-row-action {
+	visibility: hidden;
+}
+.df-row:hover .df-row-action {
+	visibility: visible;
+}
+.df-row-action:hover:not(:disabled) .sf-icon {
+	color: var(--purpose-accent);
+}
+.df-row.is-here .df-row-action:hover .sf-icon {
+	color: inherit;
+}
+.df-beside {
+	display: grid;
+	place-items: center;
+	width: 24px;
+}
+.df-beside .sf-icon {
+	color: var(--purpose-accent);
+}
+
+.df-panel {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	background: var(--purpose-editor-bg);
+}
+.df-panel--main {
+	flex: 1;
+}
+.df-panel--secondary {
+	flex: none;
+}
+.df-panel .sf-editor-pane {
+	flex: 1;
+}
+.df-panel-folder {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.df-empty {
+	margin: auto;
+	padding: var(--space-4);
+	max-width: 260px;
+	text-align: center;
+}

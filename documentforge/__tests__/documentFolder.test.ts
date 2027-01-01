@@ -3,8 +3,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { available, RustBridge } from "../../test/helpers/rustBridge";
-import { DocumentFolder } from "../src/documentFolder";
-import { FolderBackend } from "../src/folderBackend";
+import { DocumentFolder } from "../../shared/folder/documentFolder";
+import { FolderBackend } from "../../shared/folder/folderBackend";
 
 /** An ordinary folder on the real disk, through the Rust code the app will run. */
 const cleanup: (() => void)[] = [];
@@ -25,7 +25,7 @@ async function open(files: Record<string, string | Buffer>) {
 	const bridge = await RustBridge.openFolder(root);
 	cleanup.push(() => bridge.close());
 	const backend = new FolderBackend(bridge.invoke);
-	const folder = await DocumentFolder.open(backend, { now: () => NOW });
+	const folder = await DocumentFolder.open(backend, { appName: "documentForge", now: () => NOW });
 	const all = () => (fs.readdirSync(root, { recursive: true }) as string[]).filter((p) => fs.statSync(path.join(root, p)).isFile()).map((p) => p.replace(/\\/g, "/")).sort();
 	return { root, put, get: (rel: string) => fs.readFileSync(path.join(root, rel), "utf8"), all, backend, folder };
 }
@@ -102,7 +102,7 @@ describe.skipIf(!available())("an ordinary folder", () => {
 
 it("refuses two files whose names differ only by capitals, where the disk allows them", async () => {
 	const entries = ["Notes.md", "notes.md"].map((p) => ({ path: p, kind: "file", size: 1, mtimeMs: 0 }));
-	const folder = await DocumentFolder.open(new FolderBackend(async () => ({ entries, truncated: true })));
+	const folder = await DocumentFolder.open(new FolderBackend(async () => ({ entries, truncated: true })), { appName: "documentForge" });
 	await expect(folder.writer.open("Notes.md")).rejects.toThrow("same name apart from capitalisation");
 	expect(folder.truncated).toBe(true);
 });

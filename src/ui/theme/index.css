@@ -6,7 +6,9 @@
 @import "./base.css";
 @import "../../../shared/kit/kit.css";
 @import "../../../shared/editor/editor.css";
+@import "../../../shared/workspace/workspace.css";
 @import "../faces/faces.css";
 @import "../overviews/overviews.css";
 @import "../context/context.css";
 @import "../fontsPage/fontsPage.css";
+@import "../ideas/ideas.css";
