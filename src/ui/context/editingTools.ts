@@ -1,5 +1,5 @@
 import { debounce } from "../../core/debounce";
-import { EDITING_CHECKS, helperFinds, examineChapter, STYLE, STYLE_GROUPS, withDoubled, type ChapterScores, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
+import { EDITING_CHECKS, helperFinds, examineChapter, examineDepth, STYLE, STYLE_GROUPS, withDoubled, type ChapterScores, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
 import type { CheckReport } from "../../../shared/checking/report";
 import type { NarrationTense } from "../../../shared/checking/tenses";
 import { el, fill } from "../kit/dom";
@@ -52,13 +52,27 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 	const nothing = el("p", { class: "sf-editing-hint", text: "Open a chapter to edit it." });
 	const card = el("div", { class: "sf-editing-card" }, nothing, ...[...rows.filter((r) => !r.check.style), style].flatMap((r) => [r.button, r.body]));
 	fill(host, card);
-	const drawScores = mountChapterScores(scoresHost, (place) => path && model.editors?.goTo(path, place));
+	const goTo = (place: { from: number; to: number }): void => void (path && model.editors?.goTo(path, place));
+	const { draw: drawScores, depth } = mountChapterScores(scoresHost, goTo, {
+		examine: () => {
+			const now = path ? (model.editors?.liveText(path) ?? null) : null;
+			return now === null ? null : { text: now, report: examineDepth(now, model.peopleNames()) };
+		},
+		goTo,
+		viewpoint: () => model.viewpointName(),
+		onMarks: () => {
+			// One thing is marked at a time: a list of Depth Check's puts the open tool away, as a tool does the list.
+			if (depth.marks() && open) open = isStyle(open) ? STYLE.id : null;
+			draw();
+		},
+	});
 
 	const isStyle = (id: typeof open): boolean => id === STYLE.id || rows.some((r) => r.check.id === id && r.check.style);
 	const toggle = (id: EditingCheckId | typeof STYLE.id): void => {
 		if (id === STYLE.id) open = isStyle(open) ? null : id;
 		else if (open === id) open = isStyle(id) ? STYLE.id : null;
 		else open = id;
+		if (open && open !== STYLE.id) depth.closeList();
 		checkSoon.cancel();
 		check(); // against the text as it is now, not as it was a moment ago
 	};
@@ -157,7 +171,8 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 		style.button.classList.toggle("is-active", styleOpen);
 		style.body.hidden = !styleOpen;
 		card.scrollTop = scrolled;
-		if (path) model.editors?.markText(path, openFinds(), open ?? "");
+		const deep = depth.marks();
+		if (path) model.editors?.markText(path, deep ?? openFinds(), deep ? "depth" : (open ?? ""));
 	};
 
 	const check = (): void => {
@@ -191,6 +206,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 		if (now === path) return;
 		leave();
 		path = now;
+		depth.reset(now);
 		if (now === null) return check();
 		stopWatching = model.editors!.watchText(now, {
 			reset: check,
@@ -200,6 +216,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 					f.from = changes.mapPos(f.from, 1);
 					f.to = Math.max(f.from, changes.mapPos(f.to, -1));
 				}
+				depth.moved(changes);
 				checkSoon();
 			},
 		});

@@ -1,6 +1,7 @@
 import type { Tree } from "@lezer/common";
 import { markdownParser } from "../../shared/editor/markdownTree";
 import { protectedRangesFromTree } from "../../shared/editor/typing/protectedText";
+import { depthCheck, type DepthReport } from "../../shared/checking/depth";
 import { homophoneNote } from "../../shared/checking/homophones";
 import { CLICHE_PHRASES, shorterFor, WORDY_PHRASES } from "../../shared/checking/phrases";
 import { readingEase, type ReadingEase } from "../../shared/checking/readingEase";
@@ -282,4 +283,12 @@ export function helperFinds(text: string, report: CheckReport, tense: NarrationT
 	const slips = tenseSlips(verbs, [speechRanges(text), thoughts(text, tree)], tense);
 	const noted = (finds: readonly HelperFind[]): EditingFind[] => kept(finds).map((f) => ({ from: f.from, to: f.to, note: correction(f) }));
 	return { tense: slips.tense, finds: { spelling: noted(report.spelling), grammar: noted(report.grammar), tenses: slips.finds, passives: kept(report.passives).map(({ from, to }) => ({ from, to })) } };
+}
+
+/** Depth Check's look at a chapter (docs/depth-check.md), made only when the author asks. `people` are the characters' names. */
+export function examineDepth(text: string, people: Iterable<string> = [], tree: Tree = markdownParser.parse(text)): DepthReport {
+	const body = readable(text, tree);
+	const breaks: number[] = [];
+	tree.iterate({ enter: (node) => void (node.name === "HorizontalRule" && breaks.push(node.from)) });
+	return depthCheck({ body, sentences: divide(body).sentences, speech: speechRanges(text), breaks, people });
 }

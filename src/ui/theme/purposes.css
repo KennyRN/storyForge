@@ -79,6 +79,7 @@
 	--purpose-edit-grammar: var(--ef-violet);
 	--purpose-edit-tenses: var(--ef-aqua);
 	--purpose-edit-homophones: var(--ef-purple);
+	--purpose-depth-flag: var(--ef-orange); /* Depth Check: a stretch worth a look. Not red, as nothing there is an error */
 	/* The chapter's formatting colours are the author's to change (the Fonts page, theme/formatting.ts); these, and the links', quotes', code's and table headings' below, are where they start. */
 	--purpose-emphasis-bold: var(--ef-orange);
 	--purpose-emphasis-italic: var(--ef-orange);

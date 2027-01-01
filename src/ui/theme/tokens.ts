@@ -26,6 +26,7 @@ export const PURPOSES = [
 	"edit-grammar",
 	"edit-tenses",
 	"edit-homophones",
+	"depth-flag",
 	"alert-note-fill",
 	"alert-note-edge",
 	"alert-tip-fill",

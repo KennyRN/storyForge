@@ -15,14 +15,14 @@ const PROSE = [
 	"He walked threw the gate and opens the door, and definately had went to far. The lamp was lit by Jane. “He waits,” she said.",
 ].join("\n");
 
-async function openEditing(page: Page): Promise<void> {
+async function openEditing(page: Page, prose = PROSE, starts = "The lantern swung"): Promise<void> {
 	await openPreview(page);
 	const file = await page.evaluate((p) => window.__preview.read(p), CH1);
 	const front = /^---\n[\s\S]*?\n---\n/.exec(file ?? "")?.[0] ?? "";
-	await page.evaluate((a) => window.__preview.touch(a[0], a[1]), [CH1, front + PROSE]);
+	await page.evaluate((a) => window.__preview.touch(a[0], a[1]), [CH1, front + prose]);
 	await page.locator("[data-recent='0']").click();
 	await page.waitForFunction(() => !!window.__app?.editors);
-	await expect(page.locator(".sf-slot--centre .cm-content")).toContainText("The lantern swung");
+	await expect(page.locator(".sf-slot--centre .cm-content")).toContainText(starts);
 	await go(page, "Editing");
 }
 async function go(page: Page, name: string): Promise<void> {
@@ -163,7 +163,7 @@ test.describe("the editing side", () => {
 		await openEditing(page);
 		const scores = page.getByRole("region", { name: "Chapter scores" });
 		await expect(scores).toContainText(/Reading Ease\d+, [a-zA-Z ]+/);
-		await expect(scores.locator(".sf-score-name")).toHaveText(["Reading Ease", "Paragraphs"]);
+		await expect(scores.locator(".sf-score-name")).toHaveText(["Reading Ease", "Paragraphs", "Depth Check"]);
 		// The average sentence is in Style, with the sentence checks, which come first.
 		await tool(page, "Style").click();
 		await expect(tools(page).locator(".sf-editing-group .sf-editing-name")).toHaveText(STYLE);
@@ -171,15 +171,66 @@ test.describe("the editing side", () => {
 		await shot(page, "editing-side-groups");
 		await scores.locator(".sf-score").first().hover();
 		await expect(page.getByRole("tooltip")).toContainText("Rough reading age");
-		await scores.getByRole("button", { name: /longest 66$/ }).click();
+		await scores.getByRole("button", { name: /up to 66$/ }).click();
 		expect(await selected(page)).toMatch(/^“You came,”/);
 		// They follow the typing: a new longest paragraph.
 		await page.evaluate(() => window.__app.editors!.focus("centre"));
 		await page.keyboard.press(DOC_END);
 		await page.keyboard.type(` On${" on".repeat(69)}.`);
-		await expect(scores.getByRole("button", { name: /longest 9\d$/ })).toBeVisible();
+		await expect(scores.getByRole("button", { name: /up to 9\d$/ })).toBeVisible();
 		await go(page, "Storytelling");
 		await expect(scores).toBeHidden();
+	});
+
+	test("Depth Check runs when asked: a map, what is worth a look, the opening's senses, and lists that are marked one at a time", async ({ page }) => {
+		const plain = (n: number) => Array.from({ length: n }, () => "Then he went on with it, as he had before.").join(" ");
+		const opening = `John ran to the barn. ${plain(3)} She saw the red door, and it was too bright. ${plain(3)} The air smelled of tar.\n\n${Array.from({ length: 11 }, () => `He pulled the cold rope. ${plain(3)}`).join(" ")}`;
+		const tail = (n: number) => Array.from({ length: n }, () => `${plain(8)} He gripped the damp rail.`).join("\n\n");
+		await openEditing(page, `# The Barn\n\n${opening}\n\n${tail(8)}\n\nThe tallow was rancid. The walls were smoky and brown. The floor was slick and grey.\n\n${tail(3)}\n`, "John ran");
+		const scores = page.getByRole("region", { name: "Chapter scores" });
+		const depth = page.getByRole("region", { name: "Depth Check" });
+		const before = await box(page, ".sf-score-card");
+		await expect(depth).toBeHidden(); // never by itself
+		await scores.getByRole("button", { name: /^Depth Check/ }).click();
+		await expect(depth.getByRole("img")).toHaveAccessibleName(/Sense words through the chapter: \d+ in \d+ words/);
+		const flag = depth.locator(".sf-depth-flag");
+		await expect(flag).toHaveText([/^A stretch of description, about .* through\. New since the opening: .*“rancid”/]);
+		await expect(depth.getByRole("row", { name: /^Smell/ })).toHaveText(/^Smell1\d?0$/);
+		await shot(page, "depth-check");
+		await flag.click();
+		expect(await selected(page)).toMatch(/^The tallow was rancid\. .* slick and grey/);
+
+		await depth.getByRole("button", { name: /^Bare nouns/ }).click();
+		await expect(page.locator(".sf-edit-mark")).toHaveCount(0); // it is out of sight, so not drawn
+		await depth.locator(".sf-editing-find:not(.sf-depth-flag)").click();
+		expect(await selected(page)).toBe("barn");
+		await expect(page.locator('.sf-edit-mark[data-edit-tool="depth"]')).toHaveText(["barn"]);
+		await depth.getByRole("button", { name: /^Neutral details/ }).click();
+		await expect(depth).toContainText("What does Jane think of each?");
+		await shot(page, "depth-check-neutral");
+		// A tool above puts the list away, and the list puts the tool away.
+		await openTool(page, "Adverbs");
+		await expect(depth.getByRole("button", { name: /^Neutral details/ })).toHaveAttribute("aria-expanded", "false");
+		await depth.getByRole("button", { name: /^Filter words/ }).click();
+		await expect(tool(page, "Adverbs")).toHaveAttribute("aria-expanded", "false");
+		await expect(page.locator(".sf-edit-mark")).toHaveText(["saw"]);
+
+		// Dismissed, it stays away through an edit elsewhere and another run.
+		await depth.getByRole("button", { name: "Dismiss “saw”" }).click();
+		await flag.locator("xpath=..").getByRole("button", { name: "Dismiss this stretch" }).click();
+		await expect(flag).toHaveCount(0);
+		await page.evaluate(() => window.__app.editors!.focus("centre"));
+		await page.keyboard.press(DOC_END);
+		await page.keyboard.type(" He slept.");
+		await expect(depth).toContainText("The chapter has changed since.");
+		await depth.getByRole("button", { name: "Check Again" }).click();
+		await expect(depth).not.toContainText("The chapter has changed since.");
+		await expect(flag).toHaveCount(0);
+		await expect(depth.getByRole("button", { name: /^Filter words/ })).toHaveText("Filter words0");
+		await scores.getByRole("button", { name: /^Depth Check/ }).click();
+		await expect(depth).toBeHidden();
+		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
+		expect(await box(page, ".sf-score-card")).toEqual(before);
 	});
 
 	test("the helper's tools: spelling, grammar, tenses, homophones and passives, each with what to know about it", async ({ page }) => {

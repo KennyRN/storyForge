@@ -10,14 +10,14 @@ import type { MachineProjectState, StatsCount, ViewWidths } from "../app/setting
 import type { TypingEditorOptions } from "../../shared/editor/typingAids";
 import { codexEditorLinks, type CodexLinks } from "./editor/codexLinks";
 import { collectCodexLinkEntries, linkWorldOf } from "../core/codexLinkSource";
-import { codexNameClash, createCodexNote, isCodexNoteArchived } from "../core/codex";
+import { codexNameClash, createCodexNote, getCodexEntryType, getCodexTypes, isCodexNoteArchived } from "../core/codex";
 import { buildNameIndex, EMPTY_NAMES, type NameIndex } from "../../shared/editor/typing/names";
 import { collectNameSources } from "../core/typing/nameSources";
 import { withEntry } from "../../shared/editor/typing/lists";
 import type { CycleLength } from "../core/cyclingGuide";
 import { type SettingReplaced, type TypewriterLine, setSetting } from "../app/settings";
 import { settingName, settingValue } from "./screens/settingNames";
-import { getBookChapters, removeBookCover, writeBookCoverName } from "../core/book";
+import { getBookChapters, readBookFrontmatter, removeBookCover, writeBookCoverName } from "../core/book";
 import { createContinuingChapter } from "../core/chapterCreation";
 import type { CreateProjectOptions } from "../core/openProject";
 import { bookBackstagePath, libraryChapterPath, seriesBackstagePath } from "../core/paths";
@@ -631,6 +631,28 @@ export class AppModel {
 	/** The project's own names (Codex titles, aliases and the word list), for the editing tools to leave alone. */
 	knownNames(): Iterable<string> {
 		return this.nameIndex().exact;
+	}
+
+	/** The names and aliases of the Codex's people, and of the chapter's point-of-view characters, for Depth Check to know who is acting. */
+	peopleNames(): string[] {
+		const project = this.running?.opened.project;
+		if (!project) return [];
+		const person = new Set(["person", ...getCodexTypes().filter((t) => t.parentId === "person").map((t) => t.type)]);
+		return [...collectCodexLinkEntries(project).filter((e) => person.has(getCodexEntryType(project, e.path) ?? "")).flatMap((e) => [e.name, ...e.aliases]), ...this.viewpoints()];
+	}
+	/** The open chapter's point-of-view characters, or the novel's own. */
+	private viewpoints(): string[] {
+		const project = this.running?.opened.project;
+		const { book, chapter } = this.nav;
+		const fm = project && book ? readBookFrontmatter(project, book) : null;
+		if (!fm || !chapter) return [];
+		const own = fm.chapters[chapter]?.pov ?? [];
+		return own.length ? own.map((r) => r.name) : fm.defaultPovName ? [fm.defaultPovName] : [];
+	}
+	/** The point-of-view character's name, when there is just one. */
+	viewpointName(): string | null {
+		const all = this.viewpoints();
+		return all.length === 1 ? all[0] : null;
 	}
 
 	/** The tense the novel being written is told in, if the author has said. */

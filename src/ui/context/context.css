@@ -118,3 +118,31 @@
 .sf-score-go:disabled { cursor: default; }
 .sf-score-go:hover:not(:disabled) { color: var(--purpose-accent); }
 .sf-score-go:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 2px; border-radius: 2px; }
+/* Depth Check, the box's last row: the box stays small until it is run, and then grows to three fifths of the panel and scrolls. */
+.sf-chapter-scores.is-deep { flex: 0 1 auto; min-height: 0; max-height: 64%; display: flex; flex-direction: column; }
+.sf-chapter-scores.is-deep .sf-score-card { min-height: 0; overflow: auto; }
+.sf-depth-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: baseline; gap: var(--space-2); padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+.sf-depth-row[hidden],
+.sf-depth[hidden] { display: none; }
+.sf-depth-row:hover,
+.sf-depth-row:hover .sf-score-value { color: var(--purpose-accent); }
+.sf-depth-row:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: -2px; }
+.sf-depth-map { display: block; box-sizing: border-box; width: calc(100% - 20px); height: 30px; margin: 4px 10px 2px; cursor: pointer; }
+.sf-depth-map .is-opening { fill: var(--purpose-bar-track); }
+.sf-depth-map .is-woven { fill: var(--purpose-decoration); }
+.sf-depth-map .is-static { fill: var(--purpose-edit-mark); }
+.sf-depth-map .is-break { fill: var(--purpose-text-muted); }
+.sf-depth-map .is-flag { fill: var(--purpose-depth-flag); }
+.sf-depth-item { display: flex; align-items: flex-start; }
+.sf-depth-item .sf-editing-find { flex: 1; min-width: 0; }
+.sf-depth-flag { display: block; border-left: 3px solid var(--purpose-depth-flag); border-radius: 0 4px 4px 0; margin: 4px 0 4px 10px; }
+.sf-depth-dismiss { all: unset; flex: none; padding: 5px 8px; color: var(--purpose-text-muted); cursor: pointer; }
+.sf-depth-dismiss:hover { color: var(--purpose-accent); }
+.sf-depth-dismiss:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: -2px; border-radius: 4px; }
+.sf-depth-stale { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-right: 10px; }
+.sf-depth-table { box-sizing: border-box; width: calc(100% - 20px); margin: 6px 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sf-depth-table th,
+.sf-depth-table td { padding: 2px 0; font-weight: inherit; text-align: right; }
+.sf-depth-table th:first-child { text-align: left; }
+.sf-depth-table td,
+.sf-depth-table th[scope="col"] { color: var(--purpose-text-muted); }
