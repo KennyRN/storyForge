@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ideas-close"
+description = "Enables the ideas_close command without any pre-configured scope."
+commands.allow = ["ideas_close"]
+
+[[permission]]
+identifier = "deny-ideas-close"
+description = "Denies the ideas_close command without any pre-configured scope."
+commands.deny = ["ideas_close"]

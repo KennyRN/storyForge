@@ -3,4 +3,5 @@
 @import "./theme.css";
 @import "../../../../shared/kit/kit.css";
 @import "../../../../shared/editor/editor.css";
+@import "../../../../shared/workspace/workspace.css";
 @import "../app.css";

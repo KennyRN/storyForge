@@ -28,6 +28,7 @@ import {
 } from "./settings";
 import { sha256Text } from "../core/hash";
 import { SessionRecorder } from "./sessionRecorder";
+import { IdeasAccess } from "./ideas";
 
 /** Flushing open editors at close waits at most this long; after it, whatever is unsaved goes to recovery. */
 export const CLOSE_LIMIT_MS = 5000;
@@ -124,7 +125,21 @@ const defaultTimers: Timers = {
 
 const basename = (root: string) => root.split(/[\\/]/).filter(Boolean).pop() ?? "project";
 
+/** Somewhere other than a project that holds the author's text (Ideas): it is left before a project opens, and before the app quits. */
+export interface Guest {
+	/** Saves and closes everything. False when text could be neither saved nor kept, so it stays open. */
+	leave(): Promise<boolean>;
+}
+
+/** How long a close waits before asking again a place whose text could be neither saved nor kept. Rust's watchdog is the limit. */
+const LEAVE_AGAIN_MS = 1000;
+
 export class AppController {
+	/** Set while Ideas is open. */
+	guest: Guest | null = null;
+	readonly ideas: IdeasAccess;
+	/** A change another program made in the folder open in Ideas. */
+	onIdeasBatch?: (batch: Batch) => void;
 	private current: Running | null = null;
 	private unlisten: (() => void)[] = [];
 	private queue: Promise<unknown> = Promise.resolve();
@@ -152,6 +167,7 @@ export class AppController {
 		this.timers = host.timers ?? defaultTimers;
 		this.now = host.now ?? (() => new Date());
 		this.machine = new TauriMachineStore(host.invoke);
+		this.ideas = new IdeasAccess(host.invoke);
 	}
 
 	get running(): Running | null {
@@ -163,6 +179,7 @@ export class AppController {
 		this.unlisten.push(await this.host.listen("menu", (id) => void this.onMenu(String(id))));
 		this.unlisten.push(await this.host.listen("close-requested", () => void this.shutdownAndQuit()));
 		this.unlisten.push(await this.host.listen("watch-batch", (b) => this.enqueue(() => this.onWatchBatch(b as Batch))));
+		this.unlisten.push(await this.host.listen("ideas-batch", (b) => this.onIdeasBatch?.(b as Batch)));
 	}
 
 	/** The interface takes the menu items it owns (New Project needs its own dialog); return true if handled. */
@@ -227,6 +244,10 @@ export class AppController {
 	}
 
 	private async attach(info: PickedProject, create?: CreateProjectOptions): Promise<OpenOutcome> {
+		if (this.guest && !(await this.guest.leave())) {
+			await this.host.invoke("close_project").catch(() => undefined);
+			throw new Error("the ideas that are open could not be saved");
+		}
 		const started = performance.now();
 		let scanMs = 0;
 		let scanPayloadChars = 0;
@@ -618,6 +639,7 @@ export class AppController {
 	/** The close request: save everything, then tell Rust it may close. */
 	async shutdownAndQuit(): Promise<ShutdownReport> {
 		let report: ShutdownReport;
+		while (this.guest && !(await this.guest.leave().catch(() => false))) await new Promise<void>((resolve) => this.timers.setTimeout(resolve, LEAVE_AGAIN_MS));
 		try {
 			report = await this.teardown();
 		} catch (err) {

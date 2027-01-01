@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ideas-reveal"
+description = "Enables the ideas_reveal command without any pre-configured scope."
+commands.allow = ["ideas_reveal"]
+
+[[permission]]
+identifier = "deny-ideas-reveal"
+description = "Denies the ideas_reveal command without any pre-configured scope."
+commands.deny = ["ideas_reveal"]

@@ -1,4 +1,4 @@
-import { el } from "../../../shared/kit/dom";
+import { el } from "../kit/dom";
 
 /** The side panels' widths in pixels, as the author set them. The main editor takes the rest. */
 export interface Widths {

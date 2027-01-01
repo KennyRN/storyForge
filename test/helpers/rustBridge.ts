@@ -133,6 +133,16 @@ export class RustBridge {
 		return bridge;
 	}
 
+	/** An ideas folder: its own commands, and those of the folder opened in it. */
+	static async openIdeas(root: string): Promise<RustBridge> {
+		const bridge = new RustBridge();
+		await new Promise<void>((resolve, reject) => {
+			bridge.opened = { resolve, reject: (e) => (bridge.close(), reject(e)) };
+			bridge.child.stdin.write(JSON.stringify({ openIdeas: root }) + "\n");
+		});
+		return bridge;
+	}
+
 	/** The preview's stand-in for `peek_recent`: the summary of a folder by its path (no project needed), from the very code the app runs. */
 	static peekRoot(root: string): Promise<unknown> {
 		const bridge = new RustBridge();

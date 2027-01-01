@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ideas-use-folder"
+description = "Enables the ideas_use_folder command without any pre-configured scope."
+commands.allow = ["ideas_use_folder"]
+
+[[permission]]
+identifier = "deny-ideas-use-folder"
+description = "Denies the ideas_use_folder command without any pre-configured scope."
+commands.deny = ["ideas_use_folder"]

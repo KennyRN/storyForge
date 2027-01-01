@@ -28,4 +28,6 @@ The path-only guard must still allow whatever the row allows; the containment ch
 
 ## documentForge's table
 
-`folder-guard.json` is a separate table with the same row fields, for an ordinary folder opened in documentForge. Its guards are `documentforge/src/folderGuard.ts` and `src-tauri/fs/src/folder_guard.rs`. It changes nothing in `guard.json`, and the same rule holds: rows may be added, never lost or altered.
+`folder-guard.json` is a separate table with the same row fields, for an ordinary folder opened in documentForge. Its guards are `shared/folder/folderGuard.ts` and `src-tauri/fs/src/folder_guard.rs`. It changes nothing in `guard.json`, and the same rule holds: rows may be added, never lost or altered.
+
+`ideas-guard.json` is the same table for a folder open in Ideas (`docs/ideas.md`): `checkIdeasGuard` and `check_ideas_guard`.

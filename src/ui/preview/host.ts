@@ -29,6 +29,10 @@ export interface PreviewApi {
 	setRecent(entries: RecentEntry[]): Promise<string[]>;
 	/** The recent list and the names the window gave the Open Recent menu, as the host holds them. */
 	recentState(): Promise<{ recent: string[]; names: [string, string][]; peekBookCalls: number }>;
+	/** Makes an ideas folder with these files (a name ending in "/" is an empty folder), as the location or for the next picker. Returns its path. */
+	setIdeas(options: { files?: Record<string, string>; folder?: string; pick?: boolean }): Promise<string>;
+	/** Reads a file of the ideas folder (null if it isn't there), or writes it first, as another program would. */
+	ideasFile(path: string, text?: string): Promise<string | null>;
 	/** Makes every `peek_recent` from now on never answer (an offline drive), or lets them answer again. */
 	hangPeeks(on: boolean): Promise<void>;
 }
@@ -74,13 +78,15 @@ export function createPreviewHost(): Host & { api: PreviewApi } {
 		root: () => post("/__preview/root", {}) as Promise<string | null>,
 		setRecent: (entries) => post("/__preview/recent", { entries }) as Promise<string[]>,
 		recentState: () => post("/__preview/recent-state", {}) as Promise<{ recent: string[]; names: [string, string][]; peekBookCalls: number }>,
+		setIdeas: (options) => post("/__preview/ideas", options) as Promise<string>,
+		ideasFile: (path, text) => post("/__preview/ideas-file", { path, text }) as Promise<string | null>,
 		hangPeeks: async (on) => void (await post("/__preview/hang-peeks", { on })),
 	};
 	return {
 		api,
 		async invoke(cmd, payload) {
 			// Commands about the window itself are answered here, not by the file code.
-			if (cmd === "reveal_in_finder") {
+			if (cmd === "reveal_in_finder" || cmd === "ideas_reveal") {
 				api.revealed.push(String((payload as { path?: string } | undefined)?.path ?? ""));
 				return null;
 			}

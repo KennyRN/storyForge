@@ -27,6 +27,7 @@ export function menuState(model: AppModel): Record<string, boolean> {
 	state["archive"] = writable && !!sel && (sel.kind === "chapter" || sel.kind === "codex-note" || sel.kind === "codex-folder");
 	state["rename"] = writable && !!sel;
 	state["special-characters"] = open && writingState().state.ok; // the submenu (Brief 31): there is somewhere to put one
+	if (model.ideas) state["find"] = state["replace"] = true;
 	if (isFontsPageOpen()) for (const id of OFF_ON_FONTS_PAGE) state[id] = false;
 	return state;
 }
@@ -158,10 +159,12 @@ export function handleMenu(model: AppModel, id: string): boolean {
 			void model.addNextChapter();
 			return true;
 		case "find":
-			if (!fontsPageFind(false)) model.editors?.find(false);
+			if (model.ideas) model.ideas.find(false);
+			else if (!fontsPageFind(false)) model.editors?.find(false);
 			return true;
 		case "replace":
-			if (!fontsPageFind(true)) model.editors?.find(true);
+			if (model.ideas) model.ideas.find(true);
+			else if (!fontsPageFind(true)) model.editors?.find(true);
 			return true;
 		case "typewriter-scrolling":
 			if (requireProject()) void model.toggleTypewriter().finally(() => resendMenuState());

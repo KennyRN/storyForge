@@ -1,6 +1,6 @@
 /** What the file tree shows, worked out from the folder's listing. Pure. */
-import { baseName, foldKey, parentOf } from "../../../shared/pathRules";
-import type { FolderEntry } from "../folderBackend";
+import { baseName, foldKey, parentOf } from "../pathRules";
+import type { FolderEntry } from "../folder/folderBackend";
 
 export interface TreeRow {
 	path: string;

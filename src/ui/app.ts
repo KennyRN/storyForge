@@ -10,6 +10,7 @@ import { renderStart } from "./screens/start";
 import { maybeShowReconciliation } from "./screens/summary";
 import { handleMenu, syncMenuState } from "./menu";
 import { mountShell } from "./shell";
+import { mountIdeas } from "./ideas/ideasScreen";
 import { fontsPageUndoRedo, isFontsPageOpen, leaveFontsPageNow } from "./fontsPage/fontsPage";
 
 /** Builds the interface into `root` over a host (Tauri's, or the browser preview's). */
@@ -35,15 +36,17 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 	model.subscribe(["settings", "project"], applyLook);
 	applyLook();
 
+	/** What the stage shows: a project, Ideas, or null for the start screen. */
 	let shown: unknown = undefined;
 	let shell: { dispose(): void } | null = null;
 	let offChapter: (() => void) | null = null;
 	let offStart: (() => void) | null = null;
 	const draw = (): void => {
 		const running = model.running;
+		const wanted = running ?? (model.ideasOpen ? "ideas" : null);
 		// The controller touches every topic when it applies an outside change: only a different project (or none) redraws the stage.
-		if (running === shown) return;
-		shown = running;
+		if (wanted === shown) return;
+		shown = wanted;
 		leaveFontsPageNow(model); // a project closing or changing under the Fonts page ends it
 		offStart?.();
 		offStart = null;
@@ -52,7 +55,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 			shell = null;
 			offChapter?.();
 			offChapter = null;
-			offStart = renderStart(stage, model);
+			offStart = model.ideasOpen ? mountIdeas(stage, model) : renderStart(stage, model);
 			return;
 		}
 		shell?.dispose();
@@ -68,6 +71,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<AppModel>
 	await host.listen("menu", (id) => {
 		if (id !== "undo" && id !== "redo") return;
 		if (fontsPageUndoRedo(id)) return;
+		if (model.ideas?.undoRedo(id)) return;
 		if (model.editors?.[id]()) return;
 		if (undoRedoFocusedField(id)) return; // a plot note, synopsis or description: its own history
 		document.execCommand(id); // a rename or settings field

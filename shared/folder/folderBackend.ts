@@ -1,6 +1,6 @@
 /**
- * The disk, as documentForge sees it: four narrow commands over the folder that is open (`src-tauri/fs/src/folder.rs`). `invoke` is
- * Tauri's in the app and a bridge to the same Rust code in the tests.
+ * The disk, as an open folder's window sees it: narrow commands over that folder (`src-tauri/fs/src/folder.rs`). Used by documentForge
+ * and by Story Studio's ideas. `invoke` is Tauri's in the app and a bridge to the same Rust code in the tests.
  */
 import { checkFolderGuard, type FolderOp } from "./folderGuard";
 
@@ -37,6 +37,8 @@ export type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<un
 export interface FolderBackendOptions {
 	/** Another program wrote into the old version just after it was replaced; what it wrote was kept at `recoveryPath`. */
 	onLateWriteRecovery?: (path: string, recoveryPath: string) => void;
+	/** Whose rules apply. Rust checks its own again, whatever is given here. Default: documentForge's. */
+	guard?: (op: FolderOp) => string | null;
 }
 
 function asFolderError(err: unknown): Error {
@@ -60,7 +62,7 @@ export class FolderBackend {
 	}
 
 	private assertAllowed(op: FolderOp): void {
-		const reason = checkFolderGuard(op);
+		const reason = (this.options.guard ?? checkFolderGuard)(op);
 		if (reason !== null) throw new FolderError("FORBIDDEN", reason, op.path);
 	}
 
@@ -82,5 +84,10 @@ export class FolderBackend {
 	async createRecovery(path: string, text: string): Promise<void> {
 		this.assertAllowed({ op: "recovery-create", path });
 		await this.call("create_recovery", { path, text });
+	}
+	/** A new, empty document. Fails with EEXIST if the name is taken. Only an ideas folder allows it. */
+	async createDocument(path: string): Promise<void> {
+		this.assertAllowed({ op: "create-file", path });
+		await this.call("create_document", { path });
 	}
 }

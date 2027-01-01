@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ideas-location"
+description = "Enables the ideas_location command without any pre-configured scope."
+commands.allow = ["ideas_location"]
+
+[[permission]]
+identifier = "deny-ideas-location"
+description = "Denies the ideas_location command without any pre-configured scope."
+commands.deny = ["ideas_location"]

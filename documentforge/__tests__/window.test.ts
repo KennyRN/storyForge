@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { FolderEntry } from "../src/folderBackend";
-import { defaultWidths, fitWidths, LIMITS } from "../src/ui/layout";
-import { foldersAbove, treeRows } from "../src/ui/treeRows";
-import { parseViewState } from "../src/ui/viewState";
+import type { FolderEntry } from "../../shared/folder/folderBackend";
+import { defaultWidths, fitWidths, LIMITS } from "../../shared/workspace/layout";
+import { foldersAbove, treeRows } from "../../shared/workspace/treeRows";
+import { parseViewState } from "../../shared/workspace/viewState";
 
 const file = (p: string): FolderEntry => ({ path: p, kind: "file", size: 1, mtimeMs: 0 });
 const folder = (p: string): FolderEntry => ({ path: p, kind: "folder", size: 0, mtimeMs: 0 });
@@ -59,7 +59,7 @@ describe("documentForge's theme", () => {
 	const palette = read("shared/theme/everforest-soft-dark.css");
 
 	it("defines every property the shared editor, the shared kit and the window are drawn with", () => {
-		const drawn = ["shared/editor/editor.css", "shared/kit/kit.css", "documentforge/src/ui/app.css"].map(read).join("\n");
+		const drawn = ["shared/editor/editor.css", "shared/kit/kit.css", "shared/workspace/workspace.css", "documentforge/src/ui/app.css"].map(read).join("\n");
 		const missing = [...new Set([...`${drawn}\n${theme}`.matchAll(/var\((--[a-z0-9-]+)\s*\)/g)].map((m) => m[1]))].filter((v) => v !== "--depth" && !`${theme}\n${palette}\n${drawn}`.includes(`${v}:`)); // one with a fallback, `var(--x, 0px)`, needs no definition
 		expect(missing).toEqual([]);
 	});

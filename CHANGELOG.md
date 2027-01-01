@@ -4,6 +4,12 @@
 
 - New: **the cycling guide** (Settings ▸ Writing ▸ typing behaviours, off by default): a thin line under the paragraph where the chapter passes every 300, 500 or 750 words. It is drawn over the text, so nothing moves. It shows while storytelling, not while editing.
 
+## Unreleased: Ideas (a try-out)
+
+- New: **an Ideas card on the start screen.** It opens one place for every idea, outside any project: a list on the left and two editors side by side, as in the Markdown editor.
+- The first time, you choose the folder your ideas are kept in. Click the location on the card to change it. Nothing is moved when you do.
+- Open Folder lists only the folders at the top of your ideas folder. New Folder and New Idea add to them, and never replace anything.
+
 ## Unreleased: storyForge is now Story Studio
 
 - Changed: **the app is called Story Studio**, in full volcanicMole's Story Studio (the About window gives the full name). Projects, settings and recent projects carry over unchanged.

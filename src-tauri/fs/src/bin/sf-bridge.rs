@@ -4,10 +4,12 @@
 //! Protocol, one JSON object per line on stdin, one per line on stdout:
 //!   {"open": "<absolute folder>", "readOnly": false}                  -> {"ok": true}
 //!   {"openFolder": "<absolute folder>"}                               -> {"ok": true}, then documentForge's commands
+//!   {"openIdeas": "<absolute folder>"}                                -> {"ok": true}, then the ideas folder's commands
 //!   {"id": 1, "cmd": "read_text", "args": {"path": "a.md"}}           -> {"id": 1, "ok": <value>} | {"id": 1, "err": {...}}
 use std::io::{BufRead, Write};
 use storyforge_fs::api::dispatch;
 use storyforge_fs::folder::{dispatch_folder, Folder};
+use storyforge_fs::ideas::Ideas;
 use storyforge_fs::ops::Project;
 
 fn main() {
@@ -15,6 +17,7 @@ fn main() {
     let mut out = std::io::stdout().lock();
     let mut project: Option<Project> = None;
     let mut folder: Option<Folder> = None;
+    let mut ideas: Option<Ideas> = None;
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
         if line.trim().is_empty() {
@@ -46,6 +49,32 @@ fn main() {
                     serde_json::json!({ "ok": true })
                 }
                 Err(e) => serde_json::json!({ "err": e }),
+            }
+        } else if let Some(root) = msg.get("openIdeas").and_then(|v| v.as_str()) {
+            match Ideas::open(std::path::Path::new(root)) {
+                Ok(i) => {
+                    ideas = Some(i);
+                    serde_json::json!({ "ok": true })
+                }
+                Err(e) => serde_json::json!({ "err": e }),
+            }
+        } else if let (Some(i), Some(cmd)) = (ideas.as_ref(), msg.get("cmd").and_then(|v| v.as_str()).filter(|c| c.starts_with("ideas_"))) {
+            // As the app's shell does (src-tauri/src/lib.rs).
+            let id = msg.get("id").cloned().unwrap_or(serde_json::Value::Null);
+            let name = msg.pointer("/args/name").and_then(|v| v.as_str()).unwrap_or("");
+            let result = match cmd {
+                "ideas_folders" => i.folders().map(|f| serde_json::json!(f)),
+                "ideas_create_folder" => i.create_folder(name).map(|_| serde_json::Value::Null),
+                "ideas_use_folder" => i.open_folder(name).map(|f| {
+                    let root = f.root().to_string_lossy().to_string();
+                    folder = Some(f);
+                    serde_json::json!({ "root": root, "name": storyforge_fs::recent::folder_name(&root), "watching": true })
+                }),
+                _ => Err(storyforge_fs::error::FsError::new("UNKNOWN", format!("unknown command {cmd}"), None)),
+            };
+            match result {
+                Ok(v) => serde_json::json!({ "id": id, "ok": v }),
+                Err(e) => serde_json::json!({ "id": id, "err": e }),
             }
         } else if let Some(f) = folder.as_ref() {
             let id = msg.get("id").cloned().unwrap_or(serde_json::Value::Null);
