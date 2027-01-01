@@ -178,7 +178,7 @@ test("opening another folder saves into the old one first, and cancelling the pi
 	await page.keyboard.type("Before. ");
 	await act(page, "pick"); // cancelled
 	await name(page, "Allotment").click();
-	await page.getByRole("button", { name: "Open Folder…" }).click();
+	await page.getByRole("button", { name: "Open Notebook" }).click();
 	await expect.poll(() => answered(page, "pick_folder")).toBe(1); // while a picker is open, another isn't
 	await expect(text(main(page))).toContainText("Before. ");
 	await act(page, "pick", { name: "Second", files: { "README.md": "# Second\n" } });
@@ -235,7 +235,7 @@ test("the dividers resize the panels by mouse and keyboard, and nothing overlaps
 test("with no folder there is one thing to do, and undo and find reach the editor last used", async ({ page }) => {
 	await start(page, { start: true });
 	await act(page, "pick", { name: "First", files: { "a.md": "alpha\n", "b.md": "beta\n" } });
-	await page.getByRole("button", { name: "Open Folder…" }).click();
+	await page.getByRole("button", { name: "Open Notebook" }).click();
 	await row(page, "a.md").click();
 	await openBeside(page, "b.md");
 	await expect(text(secondary(page))).toBeFocused();
@@ -289,8 +289,8 @@ test("the three panels are cards on one background, level at the top and foot; t
 	// The cards have nothing over them: no name, no button.
 	await expect(main(page).getByRole("button")).toHaveCount(0);
 	expect(await main(page).evaluate((e) => e.childElementCount)).toBe(1);
-	// The document's button in the list closes it, as does its menu.
-	await row(page, "pests.md").getByRole("button", { name: "Close Secondary Editor" }).click();
+	// A click on the document in the list closes it, as does its menu.
+	await row(page, "pests.md").click();
 	await expect(secondary(page)).toBeEmpty();
 	await openBeside(page, "pests.md");
 	await expect(cards).toHaveCount(3);
@@ -352,11 +352,37 @@ test("a mark on its row says which panel a document is open in: one chevron for 
 	await expect(mark("pests.md")).toBeVisible();
 	const chevrons = (name: string): Promise<number> => mark(name).locator("path").evaluate((p) => p.getAttribute("d")!.split("a1 1 0 0 0 1.414 1.414").length - 1);
 	expect([await chevrons("README.md"), await chevrons("pests.md")]).toEqual([1, 2]);
-	expect(await row(page, "README.md").getByRole("button").count()).toBe(0);
 	await expect(page.locator(".df-row-action:visible")).toHaveCount(2);
-	await mark("pests.md").click();
-	await page.mouse.move(700, 400);
-	await expect(page.locator(".df-row-action:visible")).toHaveCount(1);
+	// Another block for the right one, in the same family.
+	const fill = (name: string): Promise<string> => row(page, name).evaluate((r) => getComputedStyle(r).backgroundColor);
+	expect([await fill("README.md"), await fill("pests.md")]).toEqual(["rgb(188, 170, 141)", "rgb(178, 146, 81)"]);
+});
+
+test("a click on a row's chevron swaps the two panels' documents, with their unsaved words and undo; with one empty, the document changes sides", async ({ page }) => {
+	await start(page);
+	const mark = (name: string): Locator => row(page, name).locator(".df-row-action");
+	await row(page, "notes").click();
+	await row(page, "README.md").click();
+	await openBeside(page, "pests.md");
+	await text(main(page)).click();
+	await page.keyboard.press("Home");
+	await page.keyboard.type("Swapped ");
+	await mark("README.md").click();
+	await expect(text(secondary(page))).toContainText("Swapped ");
+	await expect(text(main(page))).toContainText("Slugs, mostly.");
+	await expect.poll(() => act(page, "read", { path: "README.md" })).toContain("Swapped ");
+	await text(secondary(page)).click();
+	await emit(page, "menu", "undo");
+	await expect(text(secondary(page))).not.toContainText("Swapped ");
+	await page.waitForTimeout(600); // a second click soon after is a double-click, which counts once
+	await mark("README.md").click();
+	await expect(text(main(page))).toContainText("Allotment handbook");
+	await expect(text(secondary(page))).toContainText("Slugs, mostly.");
+	await row(page, "pests.md").click(); // closes it
+	await expect(secondary(page)).toBeEmpty();
+	await mark("README.md").click();
+	await expect(text(secondary(page))).toContainText("Allotment handbook");
+	await expect(main(page)).toContainText("Choose a document");
 });
 
 test("a click on the document in the secondary editor closes it, saved, and leaves the main one; so does Return", async ({ page }) => {
@@ -403,9 +429,9 @@ const favouriteOpen = async (page: Page, notebook: string): Promise<void> => {
 	await dialog(page).getByRole("button", { name: "Done" }).click();
 };
 /** Opens a second notebook below the first. */
-const another = async (page: Page, notebook = "Second"): Promise<void> => {
+const another = async (page: Page, notebook = "Second", nth = "Second"): Promise<void> => {
 	await pick(page, notebook, { "README.md": `# ${notebook}\n`, "b.md": "beta\n" });
-	await menu(page, "Open Another Notebook");
+	await menu(page, `Open ${nth} Notebook`);
 	await expect(name(page, notebook)).toBeVisible();
 };
 /** The names in the list, and the icons under them. */
@@ -429,7 +455,7 @@ test("the notebook's name opens the list of favourites; choosing one puts it in 
 	await pick(page, "Second", { "b.md": "beta\n" });
 	await name(page, "Allotment").click();
 	await expect(listed(page)).toHaveText(["Allotment"]);
-	await action(page, "Open Folder…").click();
+	await action(page, "Open Notebook").click();
 	await expect(books(page)).toHaveCount(1);
 	await name(page, "Second").click();
 	await listed(page).getByText("Allotment").click();
@@ -536,7 +562,7 @@ test("the favourites' names are the app's own, and show everywhere; each says wh
 	await favouriteOpen(page, "Allotment");
 	await pick(page, "Work", { "w.md": "work\n" });
 	await menu(page, "Favourite Notebooks");
-	await dialog(page).getByRole("button", { name: "Add a Folder…" }).click();
+	await dialog(page).getByRole("button", { name: "Add a Notebook…" }).click();
 	await expect(dialog(page).locator(".df-favourites-place")).toHaveText([/^~\/\d+\/Allotment$/, /^~\/\d+\/Work$/]);
 	await dialog(page).getByRole("textbox", { name: "Name of Allotment" }).fill("The plot");
 	await dialog(page).getByRole("button", { name: "Done" }).click(); // leaving the box keeps the name
@@ -544,7 +570,7 @@ test("the favourites' names are the app's own, and show everywhere; each says wh
 	await expect(dialog(page)).toHaveCount(0);
 	// A favourite opens as another notebook; one that is open can't be chosen again.
 	await page.getByRole("button", { name: "Notebooks menu" }).click();
-	await page.getByRole("menuitem", { name: "Open Another Notebook" }).click();
+	await page.getByRole("menuitem", { name: "Open Second Notebook" }).click();
 	await expect(page.getByRole("menuitem", { name: "The plot" })).toHaveAttribute("aria-disabled", "true");
 	await page.getByRole("menuitem", { name: "Work" }).click();
 	await expect(books(page)).toHaveCount(2);
@@ -563,17 +589,24 @@ test("the favourites' names are the app's own, and show everywhere; each says wh
 test("a pinned notebook stays: another opens below it, not in its place, and it can't be closed; an unpinned one gives way", async ({ page }) => {
 	await start(page);
 	await another(page);
+	const pin = (n: string): Locator => page.getByRole("button", { name: n, exact: true });
+	const opacity = (l: Locator): Promise<string> => l.evaluate((e) => getComputedStyle(e).opacity);
+	await page.mouse.move(700, 400);
+	expect(await opacity(pin("Pin Allotment"))).toBe("0"); // only with the pointer on the name
+	await name(page, "Allotment").hover();
+	expect(await opacity(pin("Pin Allotment"))).toBe("1");
+	await pin("Pin Allotment").click();
+	await page.mouse.move(700, 400);
+	expect(await opacity(pin("Unpin Allotment"))).toBe("1");
 	await name(page, "Allotment").click();
-	await action(page, "Pin Allotment (Keep It Here)").click();
-	await expect(action(page, "Unpin Allotment")).toBeFocused();
 	await expect(action(page, "Close Allotment")).toHaveCount(0);
 	await pick(page, "Third", { "c.md": "gamma\n" });
-	await action(page, "Open Folder…").click();
+	await action(page, "Open Notebook").click();
 	await expect(name(page, "Third")).toBeVisible();
 	await expect(books(page)).toHaveCount(3);
 	await pick(page, "Fourth", { "d.md": "delta\n" });
 	await name(page, "Third").click();
-	await action(page, "Open Folder…").click();
+	await action(page, "Open Notebook").click();
 	await expect(name(page, "Fourth")).toBeVisible();
 	await expect(name(page, "Third")).toHaveCount(0);
 	await expect(books(page)).toHaveCount(3);
@@ -585,7 +618,12 @@ test("a pinned notebook stays: another opens below it, not in its place, and it 
 	await expect(books(page)).toHaveCount(3);
 	await expect(page.locator(".df-notebook.is-pinned")).toHaveCount(1);
 	await name(page, "Allotment").click();
-	await action(page, "Unpin Allotment").click();
+	await page.keyboard.press("Escape");
+	await pin("Unpin Allotment").click();
+	await page.mouse.move(700, 400);
+	await page.locator("body").evaluate(() => (document.activeElement as HTMLElement).blur());
+	expect(await opacity(pin("Pin Allotment"))).toBe("0");
+	await name(page, "Allotment").click();
 	await expect(action(page, "Close Allotment")).toBeVisible();
 });
 
@@ -674,6 +712,28 @@ test("the home zone: what is dragged there stays at the top in the author's orde
 	expect(await act(page, "read", { path: "box/z.md" })).toBe("z\n");
 });
 
+test("dragging a row selects no text in the editors, and the empty home zone is a dashed row with a house and no words", async ({ page }) => {
+	await start(page);
+	await row(page, "README.md").click();
+	await text(main(page)).click({ position: { x: 120, y: 60 } });
+	const from = (await row(page, "plans").boundingBox())!;
+	await page.mouse.move(from.x + 20, from.y + 8);
+	await page.mouse.down();
+	await page.mouse.move(from.x + 60, from.y - 40, { steps: 4 });
+	await expect(home(page)).toBeVisible();
+	await expect(home(page)).toHaveText("");
+	await expect(home(page).locator(".sf-icon")).toBeVisible();
+	expect(await home(page).evaluate((e) => getComputedStyle(e.firstElementChild!).borderTopStyle)).toBe("dashed");
+	await page.mouse.move(700, 300, { steps: 4 });
+	expect(await page.evaluate(() => document.getSelection()!.toString())).toBe("");
+	await page.mouse.up();
+	await expect(home(page)).toBeHidden();
+	expect(await page.evaluate(() => document.getSelection()!.toString())).toBe("");
+	// A row still takes the keyboard from a press.
+	await row(page, "plans").click();
+	await expect(row(page, "plans")).toBeFocused();
+});
+
 test("with everything at home the zone scrolls, and there is still somewhere to drag things back to", async ({ page }) => {
 	const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`box/${i}.md`, "x\n"]));
 	await start(page, { files: many });
@@ -685,6 +745,33 @@ test("with everything at home the zone scrolls, and there is still somewhere to 
 	await dragRow(page, row(page, "box"), list);
 	await expect(home(page)).toBeHidden();
 	expect((await paths(list)).slice(0, 2)).toEqual(["box", "box/0.md"]);
+});
+
+test("a favourite opens from the dialog, in the notebook's place or beside the others, and the names count the notebooks", async ({ page }) => {
+	await start(page);
+	for (const n of ["Work", "Recipes"]) {
+		await pick(page, n, { "w.md": "work\n" });
+		await menu(page, "Favourite Notebooks");
+		await dialog(page).getByRole("button", { name: "Add a Notebook…" }).click();
+		await expect(dialog(page).getByRole("textbox", { name: `Name of ${n}` })).toBeVisible();
+		await dialog(page).getByRole("button", { name: "Done" }).click();
+	}
+	const press = async (n: string): Promise<void> => {
+		await menu(page, "Favourite Notebooks");
+		await dialog(page).getByRole("button", { name: n, exact: true }).click();
+		await expect(dialog(page)).toHaveCount(0);
+	};
+	await press("Open Notebook: Work");
+	await expect(name(page, "Work")).toBeVisible();
+	await expect(books(page)).toHaveCount(1);
+	await press("Open Second Notebook: Recipes");
+	await expect(books(page)).toHaveCount(2);
+	await menu(page, "Favourite Notebooks");
+	await expect(dialog(page).getByRole("button", { name: "Open Third Notebook: Work" })).toBeDisabled(); // it is open
+	await page.keyboard.press("Escape");
+	await pick(page, "Letters", { "l.md": "l\n" });
+	await menu(page, "Open Third Notebook", "Open Notebook"); // with favourites, a list of them first
+	await expect(books(page)).toHaveCount(3);
 });
 
 test("a notebook that has gone by the next start is named, and the others open", async ({ page }) => {
@@ -724,35 +811,35 @@ test("the chevron's menu is three icons: open a folder in the notebook's place, 
 	const item = (n: string): Locator => page.getByRole("menuitem", { name: n, exact: true });
 	const open = (): Promise<void> => page.getByRole("button", { name: "Notebooks menu" }).click();
 	await open();
-	const boxes = await Promise.all(["Open Folder…", "Open Another Notebook", "Favourite Notebooks"].map(async (n) => (await item(n).boundingBox())!));
+	const boxes = await Promise.all(["Open Notebook", "Open Second Notebook", "Favourite Notebooks"].map(async (n) => (await item(n).boundingBox())!));
 	expect(new Set(boxes.map((b) => b.y)).size).toBe(1); // side by side, and touching
 	expect([boxes[1].x - boxes[0].x, boxes[2].x - boxes[1].x]).toEqual([40, 40]);
 	expect((await page.getByRole("menu").boundingBox())!.width).toBe(132); // no wider than they are
 	await item("Favourite Notebooks").hover();
 	await expect(page.getByRole("tooltip")).toHaveText("Favourite Notebooks");
-	await item("Open Folder…").focus();
+	await item("Open Notebook").focus();
 	await page.keyboard.press("ArrowRight");
-	await expect(item("Open Another Notebook")).toBeFocused();
+	await expect(item("Open Second Notebook")).toBeFocused();
 	await page.keyboard.press("Escape");
-	await expect(page.getByRole("tooltip").filter({ hasText: "Open Another" })).toHaveCount(0); // it goes with the menu
+	await expect(page.getByRole("tooltip").filter({ hasText: "Open Second" })).toHaveCount(0); // it goes with the menu
 	await pick(page, "Recipes", { "a.md": "a\n" });
-	await menu(page, "Open Folder…");
+	await menu(page, "Open Notebook");
 	await expect(name(page, "Recipes")).toBeVisible();
 	await expect(books(page)).toHaveCount(1);
 	// With a favourite, opening another offers it, and the folder icon for any other folder.
 	await favouriteOpen(page, "Recipes");
 	await pick(page, "Second", { "b.md": "b\n" });
-	await menu(page, "Open Another Notebook", "Open Folder…");
+	await menu(page, "Open Second Notebook", "Open Notebook");
 	await expect(books(page)).toHaveCount(2);
 	// Being in a document is using its notebook: a folder opens in place of that one.
 	await open();
-	await expect(item("Open a folder in place of Second")).toBeVisible();
+	await expect(item("Open Notebook in Place of Second")).toBeVisible();
 	await page.keyboard.press("Escape");
 	await row(book(page, "Recipes"), "a.md").click();
 	await row(book(page, "Second"), "b.md").focus();
 	await text(main(page)).click();
 	await open();
-	await expect(item("Open a folder in place of Recipes")).toBeVisible();
+	await expect(item("Open Notebook in Place of Recipes")).toBeVisible();
 	await page.keyboard.press("Escape");
 	// The dialog adds the open ones that aren't favourites, and takes them off.
 	await menu(page, "Favourite Notebooks");
@@ -784,17 +871,62 @@ test("the icons are hover icons: grey, then amber, with no block behind them; a 
 		await expect.poll(() => style(icon, "background-color")).toBe("rgba(0, 0, 0, 0)");
 	};
 	await page.getByRole("button", { name: "Notebooks menu" }).click();
-	await check(page.getByRole("menuitem", { name: "Open Folder…" }));
+	await check(page.getByRole("menuitem", { name: "Open Notebook" }));
 	await page.keyboard.press("Escape");
 	await name(page, "Allotment").click();
-	await check(action(page, "Remove Allotment from Favourites"));
+	await check(action(page, "Open Notebook"));
+	expect(await style(action(page, "Remove Allotment from Favourites"), "color")).toBe(amber); // on, so amber without the pointer
 	expect(await style(listed(page).first(), "background-color")).toBe(blue);
 	await page.keyboard.press("Escape");
 	await menu(page, "Favourite Notebooks");
-	await check(dialog(page).getByRole("button", { name: "Remove Allotment from Favourites" }));
+	expect(await style(dialog(page).getByRole("button", { name: "Remove Allotment from Favourites" }), "color")).toBe(amber);
+	await dialog(page).getByRole("button", { name: "Remove Allotment from Favourites" }).click();
+	await check(dialog(page).getByRole("button", { name: "Add Allotment to Favourites" }));
 });
 
-test("the editors have storyForge's right-click menu, without its chapters and Codex, and no spelling marks", async ({ page }) => {
+test("the words selected can be linked to a page, or made into one, which opens beside them", async ({ page }) => {
+	await start(page, { files: { "notes/a.md": "Ask Jane about the cold frame.\n", "notes/seeds.md": "s\n", "b.md": "b\n" } });
+	await row(page, "notes").click();
+	await row(page, "a.md").click();
+	const words = text(main(page)).locator(".cm-line").first();
+	const choose = async (selected: string, item: string): Promise<void> => {
+		await words.evaluate((line, w) => {
+			const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+			for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+				const at = n.textContent!.indexOf(w);
+				if (at >= 0) document.getSelection()!.setBaseAndExtent(n, at, n, at + w.length);
+			}
+		}, selected);
+		await page.waitForTimeout(50); // the editor hears of the selection
+		await page.keyboard.press("Shift+F10");
+		await page.getByRole("menuitem", { name: item }).click();
+	};
+	const saved = (): Promise<unknown> => act(page, "read", { path: "notes/a.md" });
+	await text(main(page)).focus();
+	await choose("Jane", "New Page…");
+	const box = page.getByRole("dialog", { name: "New Page" });
+	await expect(box.getByRole("textbox")).toHaveValue("Jane");
+	await box.getByRole("button", { name: "Create and link" }).click();
+	await expect(box).toHaveCount(0);
+	await expect(row(page, "Jane.md")).toHaveAttribute("aria-description", "Open in the secondary editor");
+	await expect(text(main(page))).toBeFocused();
+	await expect.poll(saved).toBe("Ask [Jane](Jane.md) about the cold frame.\n");
+	expect(await act(page, "read", { path: "notes/Jane.md" })).toBe("");
+	await choose("cold frame", "Link to Page…");
+	const picker = page.getByRole("dialog", { name: "Link to Page" });
+	await expect(picker.locator(".sf-picker-row")).toHaveText(["b", "Jane", "seeds"]);
+	await picker.getByText("b", { exact: true }).click();
+	await picker.getByRole("button", { name: "Choose" }).click();
+	await expect.poll(saved).toBe("Ask [Jane](Jane.md) about the [cold frame](../b.md).\n");
+	// A name that is taken is offered as a link instead.
+	await choose("about", "New Page…");
+	await box.getByRole("textbox").fill("Seeds");
+	await page.keyboard.press("Enter");
+	await page.getByRole("dialog", { name: "That page exists" }).getByRole("button", { name: "Link to it" }).click();
+	await expect.poll(saved).toBe("Ask [Jane](Jane.md) [about](seeds.md) the [cold frame](../b.md).\n");
+});
+
+test("the editors have storyForge's right-click menu, with pages for its Codex and without its chapters, and no spelling marks", async ({ page }) => {
 	await start(page, { files: { "a.md": "One two three.\n\nSee [the plan](plan.md) here.\n", "b.md": "beta\n" } });
 	await row(page, "a.md").click();
 	await openBeside(page, "b.md");
@@ -806,12 +938,12 @@ test("the editors have storyForge's right-click menu, without its chapters and C
 	await expect(items).toHaveText(["Paste", "Select Paragraph", "Select All", "Find…", "Typewriter Scrolling", "Special Characters"]);
 	await choose("Select Paragraph");
 	await line.first().click({ button: "right", position: { x: 20, y: 10 } });
-	await expect(items).toHaveText(["Cut", "Copy", "Paste", "Bold", "Italic"]);
+	await expect(items).toHaveText(["Cut", "Copy", "Paste", "Bold", "Italic", "Link to Page…", "New Page…"]);
 	await expect(page.locator(".sf-menu-quiet")).toHaveText("3 words");
 	await choose("Bold");
 	await expect(line.first()).toHaveText("**One two three.**");
 	await line.nth(2).getByText("the plan").click({ button: "right" });
-	await expect(items).toHaveText(["Cut", "Copy", "Paste", "Remove Link"]);
+	await expect(items).toHaveText(["Open Link", "Cut", "Copy", "Paste", "Remove Link"]);
 	await choose("Remove Link");
 	await expect(line.nth(2)).toHaveText("See the plan here.");
 	// The secondary editor has no typewriter scrolling, as storyForge's Codex entry has none.

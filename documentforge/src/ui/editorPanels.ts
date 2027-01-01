@@ -10,6 +10,7 @@ import type { DocumentSession } from "../../../shared/saving/documentWriter";
 import { parseProseFile } from "../../../shared/saving/proseFile";
 import { noticeForOutsideChange, noticesForSave } from "../../../shared/saving/saveNotices";
 import { documentLinks } from "./documentLinks";
+import { pageMenu } from "./pageMenu";
 import { type DocumentFolder, DocumentRefused } from "../documentFolder";
 
 export type Slot = "main" | "secondary";
@@ -24,6 +25,8 @@ export interface PanelNotebook {
 	/** A document's text, for one that can be read but not edited. */
 	read(path: string): Promise<string>;
 	reveal(path: string): void;
+	/** Makes an empty page and lists it; false when it could not, and the author has been told. */
+	createPage(path: string): Promise<boolean>;
 }
 
 interface Occupant {
@@ -107,6 +110,22 @@ export class EditorPanels {
 		});
 	}
 
+	/** The two panels' documents change places. With one empty, the other's document goes there. Neither leaves the window, so nothing needs saving first. */
+	swap(): Promise<void> {
+		return this.inTurn(async () => {
+			const { main, secondary } = this.held;
+			if (!main && !secondary) return;
+			const was = [main, secondary].flatMap((o) => (o ? [{ view: o.mounted.view, top: o.mounted.view.scrollDOM.scrollTop, focused: o.mounted.view.hasFocus }] : []));
+			this.held.main = secondary;
+			this.held.secondary = main;
+			this.changed();
+			for (const w of was) {
+				w.view.scrollDOM.scrollTop = w.top;
+				if (w.focused) w.view.focus();
+			}
+		});
+	}
+
 	private async move(from: Slot, to: Slot): Promise<boolean> {
 		const displaced = this.held[to];
 		if (displaced && !(await this.settle(displaced))) return false;
@@ -141,12 +160,13 @@ export class EditorPanels {
 
 	private async mount(book: PanelNotebook, path: string): Promise<Occupant> {
 		const editor = el("div", { class: "sf-editor" });
+		// Beside the document the words are in, so neither takes the other's place.
+		const beside = (at: string, options?: { focus: boolean }): void => void this.open(this.where(book, at) ?? (this.where(book, path) === "secondary" ? "main" : "secondary"), book, at, options);
 		const links = documentLinks({
 			fromFile: path,
 			documents: () => book.folder.entries(),
 			readImage: (at) => book.folder.readImage(at),
-			// Beside the document the link is in, so neither takes the other's place.
-			openDocument: (at) => void this.open(this.where(book, at) ?? (this.where(book, path) === "secondary" ? "main" : "secondary"), book, at),
+			openDocument: (at) => beside(at),
 			openWeb: (url) => this.hooks.openWeb(url),
 		});
 		const release = (): void => links.images.release();
@@ -163,13 +183,14 @@ export class EditorPanels {
 			return { book, path, body: el("div", { class: "sf-editor-pane" }, banner, editor), mounted: mountReadOnlyEditor(editor, parseProseFile(text).body, { extras: [editorLinks(links, null)] }), release };
 		}
 		this.listen(book, session);
-		const occupant: Occupant = { book, path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { links, spelling: false, typewriter: null, extras: [contextMenu(this.textMenu(() => occupant))] }), release, session };
+		const occupant: Occupant = { book, path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { links, spelling: false, typewriter: null, extras: [contextMenu(this.textMenu(() => occupant, pageMenu({ fromFile: path, entries: () => book.folder.entries(), create: (at) => book.createPage(at), openBeside: (at) => beside(at, { focus: false }), links })))] }), release, session };
 		return occupant;
 	}
 
-	/** storyForge's right-click menu, without its chapter and Codex rows. As there, only the main editor has typewriter scrolling. */
-	private textMenu(of: () => Occupant): TextMenuHooks {
+	/** storyForge's right-click menu, with pages where that has the Codex, and no chapters. As there, only the main editor has typewriter scrolling. */
+	private textMenu(of: () => Occupant, own: TextMenuHooks["own"]): TextMenuHooks {
 		return {
+			own,
 			active: () => true,
 			typewriter: () => (this.held.main === of() ? { available: true, on: this.typewriterOn } : null),
 			toggleTypewriter: () => {

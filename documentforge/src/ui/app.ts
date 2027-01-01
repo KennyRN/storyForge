@@ -27,6 +27,9 @@ export interface Host {
 const GONE_AFTER_MS = 1000;
 const KEEP_VIEW_AFTER_MS = 400;
 
+/** What the next notebook opened beside the others is, by how many are open. The menu bar says the same (src-tauri/src/lib.rs). */
+const ORDINALS = ["Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
+
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 type Batch = { notebook: number; paths: string[]; rescan: boolean };
@@ -43,22 +46,23 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	let books: Notebook[] = [];
 	let heights: number[] = [];
 	let favourites: readonly FavouriteNotebook[] = [];
-	/** The notebook last used, in the left panel or an editor: Open Folder replaces it, unless it is pinned. */
+	/** The notebook last used, in the left panel or an editor: Open Notebook replaces it, unless it is pinned. */
 	let current: Notebook | null = null;
 	const inUse = (): Notebook | null => current ?? books[0] ?? null;
 	let widths: Widths | null = null;
 
 	// ------------------------------------------------------------------------------- the parts
 	const bookHost = el("div", { class: "df-notebooks" });
+	const openAnother = (): string => `Open ${ORDINALS[books.length - 1] ?? "Another"} Notebook`;
 	const menuButton = chevron(() => {
 		const book = inUse();
-		const openFolder = (instead: Notebook | null) => ({ iconElement: icon("folder-open", 24), onSelect: () => void choose("pick_folder", instead) });
-		const another = "Open Another Notebook";
+		const openNotebook = (instead: Notebook | null) => ({ iconElement: icon("folder-open", 24), onSelect: () => void choose("pick_folder", instead) });
+		const another = openAnother();
 		return [
 			// With several open, it takes the place of the one last used, so it names it.
-			{ ...openFolder(book), label: book && !book.pinned && books.length > 1 ? `Open a folder in place of ${label(book)}` : "Open Folder…" },
+			{ ...openNotebook(book), label: book && !book.pinned && books.length > 1 ? `Open Notebook in Place of ${label(book)}` : "Open Notebook" },
 			favourites.length
-				? { label: another, iconElement: icon("folder-plus", 24), submenu: [...favouriteRows(favourites).map((p, i) => ({ label: p.text, disabled: favourites[i].notebook !== null, onSelect: () => void choose("pick_favourite", null, { index: i }) })), { gap: true }, { ...openFolder(null), label: "Open Folder…" }] }
+				? { label: another, iconElement: icon("folder-plus", 24), submenu: [...favouriteRows(favourites).map((p, i) => ({ label: p.text, disabled: favourites[i].notebook !== null, onSelect: () => void choose("pick_favourite", null, { index: i }) })), { gap: true }, { ...openNotebook(null), label: "Open Notebook" }] }
 				: { label: another, iconElement: icon("folder-plus", 24), onSelect: () => void choose("pick_folder", null) },
 			{ label: "Favourite Notebooks", iconElement: icon("favourite", 24), onSelect: showFavourites },
 		];
@@ -79,7 +83,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	};
 	const panels = el("div", { class: "df-panels" }, treePanel, divider("Width of the notebooks", 1, () => drawn().tree, setWidth("tree")), hosts.main, divider("Width of the secondary editor", -1, () => drawn().secondary, setWidth("secondary")), hosts.secondary);
 	const startNote = el("p", { class: "sf-muted", text: "Open any folder to work on the markdown documents in it." });
-	const start = el("div", { class: "df-start" }, el("h1", { class: "df-start-title", text: "documentForge" }), startNote, button({ label: "Open Folder…", onClick: () => void choose("pick_folder", null) }));
+	const start = el("div", { class: "df-start" }, el("h1", { class: "df-start-title", text: "documentForge" }), startNote, button({ label: "Open Notebook", onClick: () => void choose("pick_folder", null) }));
 	// No title bar is drawn: an empty band across the top drags the window, as storyForge's does.
 	const band = el("div", { class: "df-titlebar", attrs: { "data-tauri-drag-region": "" } });
 	const noticeHost = el("div");
@@ -249,6 +253,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 			close: (b) => void closeBook(b),
 			openDocument: (slot, b, path) => void editors.open(slot, b, path),
 			closeDocument: (slot) => void editors.close(slot),
+			swapDocuments: () => void editors.swap(),
 			reveal: (b, path) => void host.invoke("reveal_document", { notebook: b.id, path }).catch((e) => notices.notify({ kind: "error", text: `Could not show ${baseName(path)}: ${saying(e)}` })),
 			create: async (b, kind, path) => {
 				try {
@@ -320,6 +325,8 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 			others: () => books.filter((b) => !favouriteOf(b)).map((b) => ({ name: b.info.name, place: b.info.place, add: () => toggleFavourite(b) })),
 			rename: (index, name) => changeFavourites("rename_favourite", { index, name }),
 			remove: (index) => changeFavourites("unfavourite_notebook", { index }),
+			open: (index, another) => void choose("pick_favourite", another ? null : inUse(), { index }),
+			another: openAnother,
 			add: () => changeFavourites("favourite_folder"),
 		});
 	}

@@ -95,6 +95,14 @@ export function textMenuRows(c: TextRowContext, own: readonly Row[] = []): Row[]
 	return [...own, ...(own.length ? group(cutCopyPaste) : cutCopyPaste), { ...edits({ id: "remove-link", label: "Remove Link" }), gapBefore: true }];
 }
 
+/** Why a link can't be made from a selection (`selectionLinkable`). */
+export const CROSSES = "The selection crosses a paragraph or touches a link, code or a comment.";
+
+/** Whether a selection may become a link: inside one paragraph (no blank line) and touching nothing protected. */
+export function selectionLinkable(text: string, touchesProtectedText: boolean): boolean {
+	return text.trim().length > 0 && !/\n\s*\n/.test(text) && !text.includes("\n") && !touchesProtectedText;
+}
+
 /** A shortcut in the platform's own form: ⌘ on the Mac; Ctrl+ on Windows. */
 export function shortcutText(mac: string, windows: boolean): string {
 	if (!windows) return mac;

@@ -15,6 +15,8 @@ export interface FileTreeHooks {
 	open(slot: Slot, path: string): void;
 	/** Closes the panel's document. */
 	close(slot: Slot): void;
+	/** The two panels' documents change places. */
+	swap(): void;
 	reveal(path: string): void;
 	/** Makes an empty page or a folder; false when it could not, and the author has been told. */
 	create(kind: NewKind, path: string): Promise<boolean>;
@@ -173,7 +175,7 @@ export class FileTree {
 		this.nodes = this.rows.map((r) => this.row(r));
 		const show = (): void => {
 			const nested = this.nested();
-			fill(this.homeHost, ...(nested.home.length ? nested.home : [el("p", { class: "df-home-empty sf-muted", text: "Drop here to keep at the top" })]));
+			fill(this.homeHost, ...(nested.home.length ? nested.home : [el("div", { class: "df-home-empty" }, icon("home"))]));
 			fill(this.list, ...nested.rest, this.rows.length === 0 && !this.draft ? el("p", { class: "df-tree-empty sf-muted", text: "There are no markdown documents in this folder." }) : null);
 			this.host.classList.toggle("has-home", nested.home.length > 0);
 			this.host.classList.toggle("is-all-home", nested.home.length > 0 && nested.rest.length === 0);
@@ -238,21 +240,20 @@ export class FileTree {
 			r.kind === "folder" ? icon("folder-filled") : null,
 		);
 		node.style.setProperty("--depth", String(r.depth));
-		if (slot === "main") node.append(el("span", { class: "df-row-action" }, icon("in-main"))); // a mark, not a button: the row itself opens it there
-		else if (r.kind === "file") {
-			// One button for the secondary editor: it opens the document there, and closes it again.
-			const there = slot === "secondary";
-			const beside = button({
-				iconElement: icon("in-secondary"),
-				tooltip: there ? "Close Secondary Editor" : "Open in Secondary Editor",
+		if (r.kind === "file") {
+			// Which panel it is in, and a click swaps the two panels' documents. On one that isn't open, the button that opens it on the right.
+			const mark = button({
+				iconElement: icon(slot === "main" ? "in-main" : "in-secondary"),
+				tooltip: slot ? "Swap Panels" : "Open in Secondary Editor",
 				onClick: (e) => {
 					e.stopPropagation();
-					there ? this.hooks.close("secondary") : this.hooks.open("secondary", r.path);
+					if (e.detail > 1) return; // a double-click is one choice, not "swap, then swap back"
+					slot ? this.hooks.swap() : this.hooks.open("secondary", r.path);
 				},
 			});
-			beside.classList.add("df-row-action");
-			beside.tabIndex = -1; // by keyboard it is in the row's menu
-			node.append(beside);
+			mark.classList.add("df-row-action");
+			mark.tabIndex = -1; // by keyboard it is in the row's menu
+			node.append(mark);
 		}
 		return node;
 	}
@@ -266,7 +267,7 @@ export class FileTree {
 		showMenu(
 			r.kind === "folder"
 				? [...this.newItems(r.path), { gap: true }, home, reveal]
-				: [{ label: "Open in Main Editor", onSelect: () => this.hooks.open("main", r.path) }, { label: "Open in Secondary Editor", onSelect: () => this.hooks.open("secondary", r.path) }, ...(slot ? [{ label: "Close", onSelect: () => this.hooks.close(slot) }] : []), { gap: true }, ...this.newItems(parentOf(r.path)), { gap: true }, home, reveal],
+				: [{ label: "Open in Main Editor", onSelect: () => this.hooks.open("main", r.path) }, { label: "Open in Secondary Editor", onSelect: () => this.hooks.open("secondary", r.path) }, ...(slot ? [{ label: "Swap Panels", onSelect: () => this.hooks.swap() }, { label: "Close", onSelect: () => this.hooks.close(slot) }] : []), { gap: true }, ...this.newItems(parentOf(r.path)), { gap: true }, home, reveal],
 			menuPoint(at),
 			{ label: r.name },
 		);

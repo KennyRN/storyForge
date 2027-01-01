@@ -89,6 +89,7 @@
 	--ts-list-size: 16px;
 	--ts-list-var: normal;
 	--purpose-list: var(--purpose-text);
+	--purpose-list-beside: var(--role-accent-pressed); /* the row of the document in the secondary editor */
 
 	--gap: 28px; /* between two panels' cards, half on each side of the divider */
 	--half-gap: 14px;

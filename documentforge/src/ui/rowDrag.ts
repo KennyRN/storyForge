@@ -31,6 +31,15 @@ export function installRowDrag(tree: HTMLElement, home: HTMLElement, list: HTMLE
 		const r = of.getBoundingClientRect();
 		return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
 	};
+	// A press on a row would begin a selection, which then grows over the editors' text as the pointer moves (in WebKit whatever the rows' own
+	// `user-select` says). Refusing it also refuses the focus, so that is given by hand.
+	tree.addEventListener("mousedown", (e) => {
+		if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest("button, input")) return;
+		const row = e.target.closest<HTMLElement>(".df-row");
+		if (!row) return;
+		e.preventDefault();
+		row.focus({ preventScroll: true });
+	});
 	tree.addEventListener("pointerdown", (down) => {
 		if (down.button !== 0 || down.pointerType === "touch" || !(down.target instanceof Element) || down.target.closest("button, input")) return;
 		const path = down.target.closest<HTMLElement>(".df-row")?.dataset.path;

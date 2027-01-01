@@ -1,5 +1,5 @@
 import { button } from "../../../shared/kit/button";
-import { el } from "../../../shared/kit/dom";
+import { el, fill } from "../../../shared/kit/dom";
 import { attachTooltip, hideTooltip } from "../../../shared/kit/tooltip";
 import { mountSelectList, type SelectRow, type SelectState } from "../../../shared/kit/selectList";
 import type { DocumentFolder } from "../documentFolder";
@@ -38,6 +38,7 @@ export interface NotebookHooks {
 
 	openDocument(slot: Slot, book: Notebook, path: string): void;
 	closeDocument(slot: Slot): void;
+	swapDocuments(): void;
 	reveal(book: Notebook, path: string): void;
 	create(book: Notebook, kind: NewKind, path: string): Promise<boolean>;
 	where(book: Notebook, path: string): Slot | null;
@@ -62,6 +63,7 @@ export class Notebook implements PanelNotebook {
 	private readonly treeHost = el("div", { class: "df-tree" });
 	private readonly nameHost = el("div", { class: "df-notebook-name" });
 	private readonly fold: HTMLButtonElement;
+	private readonly pin: HTMLButtonElement;
 	private isPinned = false;
 	private isCollapsed = false;
 	private readonly state: SelectState = { expanded: false };
@@ -77,11 +79,15 @@ export class Notebook implements PanelNotebook {
 		this.id = info.notebook;
 		this.fold = el("button", { class: "sf-button sf-button--icon df-notebook-fold", attrs: { type: "button", "aria-label": "Documents" }, on: { click: () => this.foldClicked() } }, icon("chevron"));
 		attachTooltip(this.fold, () => (this.isCollapsed ? "Show Documents" : "Hide Documents"));
-		const head = el("div", { class: "df-notebook-head" }, this.fold, this.nameHost, el("span", { class: "df-notebook-pinned" }, icon("pin", 14)));
+		// A line while the pointer is on the name, to pin it with; solid, and always there, once it is pinned.
+		this.pin = el("button", { class: "sf-button sf-button--icon df-notebook-pin", attrs: { type: "button", "aria-label": "Pin" }, on: { click: () => this.pinClicked() } });
+		attachTooltip(this.pin, () => (this.isPinned ? "Unpin" : "Pin"));
+		const head = el("div", { class: "df-notebook-head" }, this.fold, this.nameHost, this.pin);
 		this.element = el("section", { class: "df-notebook" }, head, this.note, this.treeHost);
 		this.tree = new FileTree(this.treeHost, {
 			open: (slot, path) => hooks.openDocument(slot, this, path),
 			close: (slot) => hooks.closeDocument(slot),
+			swap: () => hooks.swapDocuments(),
 			reveal: (path) => this.reveal(path),
 			create: (kind, path) => hooks.create(this, kind, path),
 			where: (path) => hooks.where(this, path),
@@ -124,6 +130,10 @@ export class Notebook implements PanelNotebook {
 		this.hooks.reveal(this, path);
 	}
 
+	createPage(path: string): Promise<boolean> {
+		return this.hooks.create(this, "file", path);
+	}
+
 	/** Draws the name and, if it is open, the list again. */
 	drawName(): void {
 		const label = this.hooks.label(this);
@@ -156,6 +166,15 @@ export class Notebook implements PanelNotebook {
 		const says = `${this.isCollapsed ? "Show" : "Hide"} the documents in ${this.hooks.label(this)}`;
 		this.fold.setAttribute("aria-label", says);
 		this.fold.setAttribute("aria-expanded", String(!this.isCollapsed));
+		this.pin.setAttribute("aria-label", `${this.isPinned ? "Unpin" : "Pin"} ${this.hooks.label(this)}`);
+		fill(this.pin, icon(this.isPinned ? "pinned" : "pin", 16));
+	}
+	private pinClicked(): void {
+		hideTooltip();
+		this.isPinned = !this.isPinned;
+		this.drawName(); // it can be closed, or no longer can
+		this.hooks.onArranged();
+		this.pin.focus();
 	}
 	private foldClicked(): void {
 		hideTooltip();
@@ -170,7 +189,7 @@ export class Notebook implements PanelNotebook {
 		return favouriteRows(favourites).map((r, i) => ({ ...r, active: favourites[i].notebook === this.id }));
 	}
 
-	/** What can be done with this notebook, as icons under the names. The pin and the heart are the ones that undo it once it is done. */
+	/** What can be done with this notebook, as icons under the names. The heart is solid, and undoes it, once it is a favourite. */
 	private actions(): HTMLElement {
 		const { hooks } = this;
 		const name = hooks.label(this);
@@ -185,27 +204,18 @@ export class Notebook implements PanelNotebook {
 			this.select.render();
 			act();
 		};
-		// The list stays open after these two, so that the icon is seen to change.
-		const again = (of: string): void => this.nameHost.querySelector<HTMLElement>(of)?.focus();
-		const pin = action(this.isPinned ? "unpin" : "pin", this.isPinned ? `Unpin ${name}` : `Pin ${name} (Keep It Here)`, () => {
-			hideTooltip();
-			this.isPinned = !this.isPinned;
-			this.drawName();
-			hooks.onArranged();
-			again(".df-pin");
-		});
-		pin.classList.add("df-pin");
 		const isFavourite = hooks.favourites().some((p) => p.notebook === this.id);
 		const heart = action(isFavourite ? "unfavourite" : "favourite", isFavourite ? `Remove ${name} from Favourites` : `Add ${name} to Favourites`, () => {
 			hideTooltip();
-			void hooks.toggleFavourite(this).then(() => again(".df-heart"));
+			// The list stays open, so that the icon is seen to change.
+			void hooks.toggleFavourite(this).then(() => this.nameHost.querySelector<HTMLElement>(".df-heart")?.focus());
 		});
 		heart.classList.add("df-heart");
+		heart.classList.toggle("is-active", isFavourite);
 		return el(
 			"div",
 			{ class: "df-notebook-actions" },
-			action("folder-open", "Open Folder…", closing(() => hooks.openFolder(this))),
-			pin,
+			action("folder-open", "Open Notebook", closing(() => hooks.openFolder(this))),
 			heart,
 			hooks.canClose(this) ? action("close", `Close ${name}`, closing(() => hooks.close(this))) : null,
 		);

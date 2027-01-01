@@ -128,9 +128,6 @@ fn use_folder(app: tauri::AppHandle, state: State<'_, AppState>, replace: Option
     let folder = state.chosen.lock().unwrap().take().ok_or_else(|| FsError::new("UNKNOWN", "no folder was chosen", None))?;
     let info = open_notebook(&app, folder.clone(), replace)?;
     let _ = state.machine.set("recent", &recent::to_text(&recent::remember(state.recent(), &folder.root().to_string_lossy())));
-    if let Ok(menu) = build_menu(&app) {
-        let _ = app.set_menu(menu);
-    }
     notebooks_changed(&app);
     Ok(info)
 }
@@ -149,7 +146,14 @@ fn open_notebook(app: &tauri::AppHandle, folder: Arc<Folder>, replace: Option<u3
     Ok(info)
 }
 
-/// Remembers which notebooks are open, for the next start, and names them in the window's title (which Windows and the Dock show).
+/// Draws the menu bar again: it lists the recent folders, and counts the open notebooks.
+fn refresh_menu(app: &tauri::AppHandle) {
+    if let Ok(menu) = build_menu(app) {
+        let _ = app.set_menu(menu);
+    }
+}
+
+/// Remembers which notebooks are open, for the next start, and names them in the menu bar and in the window's title (which Windows and the Dock show).
 fn notebooks_changed(app: &tauri::AppHandle) {
     let state = app.state::<AppState>();
     let roots = state.notebooks.lock().unwrap().roots();
@@ -158,6 +162,7 @@ fn notebooks_changed(app: &tauri::AppHandle) {
         let names: Vec<_> = roots.iter().map(|r| recent::folder_name(r)).collect();
         let _ = w.set_title(&format!("{} - documentForge", names.join(", ")));
     }
+    refresh_menu(app);
 }
 
 /// Opens the notebooks that were open last, in their order. One that can't be opened now (a disk that isn't connected, say) is named in
@@ -174,6 +179,7 @@ async fn reopen_folders(app: tauri::AppHandle, state: State<'_, AppState>) -> Re
             Err(_) => failed.push(recent::folder_name(root)),
         }
     }
+    refresh_menu(&app);
     Ok(json!({ "opened": opened, "failed": failed }))
 }
 
@@ -407,6 +413,13 @@ fn restore_window_state(app: &tauri::AppHandle) {
     }
 }
 
+/// What the next notebook opened beside the others is called, as the window says it (`ORDINALS` in src/ui/app.ts).
+fn open_another(app: &tauri::AppHandle) -> String {
+    const ORDINALS: [&str; 9] = ["Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
+    let open = app.state::<AppState>().notebooks.lock().unwrap().roots().len();
+    format!("Open {} Notebook…", ORDINALS.get(open.max(1) - 1).unwrap_or(&"Another"))
+}
+
 /// The menu bar. Everything but Quit is sent to the window as a `menu` event. Quit, Undo and Redo are our own items: the system's
 /// Quit would not save first, and its Undo and Redo act on the web view's history, which the editor does not use.
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
@@ -420,7 +433,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     for (i, root) in recents.iter().enumerate() {
         recent_menu.append(&item(&format!("recent:{i}"), &recent::folder_name(root), None)?)?;
     }
-    let file = Submenu::with_items(app, "File", true, &[&item("open-folder", "Open Folder…", Some("CmdOrCtrl+O"))?, &item("open-another", "Open Another Notebook…", Some("Shift+CmdOrCtrl+O"))?, &recent_menu])?;
+    let file = Submenu::with_items(app, "File", true, &[&item("open-folder", "Open Notebook…", Some("CmdOrCtrl+O"))?, &item("open-another", &open_another(app), Some("Shift+CmdOrCtrl+O"))?, &recent_menu])?;
     // On Windows the editor's own keys do undo and redo, so the items carry none and one keystroke can't do both.
     let edit = Submenu::with_items(
         app,

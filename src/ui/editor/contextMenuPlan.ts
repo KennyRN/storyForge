@@ -1,7 +1,7 @@
-import { PASTE_REASON, READ_ONLY, shortcutText, textMenuRows, unlinked, whichMenu, wholeLink, type MenuKind, type Row } from "../../../shared/editor/contextMenuPlan";
+import { CROSSES, PASTE_REASON, READ_ONLY, selectionLinkable, shortcutText, textMenuRows, unlinked, whichMenu, wholeLink, type MenuKind, type Row } from "../../../shared/editor/contextMenuPlan";
 
 /** storyForge's own rows in the right-click menu (Brief 28): the chapter's neighbours and the Codex. The rest, and the menus' rules, are the shared editor's. Pure and DOM-free. */
-export { PASTE_REASON, shortcutText, unlinked, whichMenu, wholeLink };
+export { PASTE_REASON, selectionLinkable, shortcutText, unlinked, whichMenu, wholeLink };
 
 export interface RowContext {
 	kind: MenuKind;
@@ -25,8 +25,6 @@ export interface RowContext {
 	pasteWorks: boolean;
 }
 
-const CROSSES = "The selection crosses a paragraph or touches a link, code or a comment.";
-
 /** The app's own rows of a menu. Greyed, never hidden. */
 export function ownRows(c: Omit<RowContext, "typewriterOn" | "typewriterAvailable" | "wordsInSelection" | "pasteWorks">): Row[] {
 	const unless = (reason: string | null, r: Row): Row => (reason === null ? r : { ...r, disabled: true, reason });
@@ -49,9 +47,4 @@ export function ownRows(c: Omit<RowContext, "typewriterOn" | "typewriterAvailabl
 /** The whole menu, as the author sees it. */
 export function menuRows(c: RowContext): Row[] {
 	return textMenuRows({ kind: c.kind, readOnly: c.readOnly, typewriter: c.inChapter ? { on: c.typewriterOn, available: c.typewriterAvailable } : null, wordsInSelection: c.wordsInSelection, pasteWorks: c.pasteWorks }, ownRows(c));
-}
-
-/** Whether a selection may become a link: inside one paragraph (no blank line) and touching nothing protected. */
-export function selectionLinkable(text: string, touchesProtectedText: boolean): boolean {
-	return text.trim().length > 0 && !/\n\s*\n/.test(text) && !text.includes("\n") && !touchesProtectedText;
 }

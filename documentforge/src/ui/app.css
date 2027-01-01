@@ -202,21 +202,26 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 .df-notebook.is-collapsed .df-notebook-fold .sf-icon {
 	transform: rotate(-90deg);
 }
-/* Says that it is pinned. The list under the name is where that changes. */
-.df-notebook-pinned {
+/* The pin, at the other end of it: a line under the pointer, solid while it is pinned. */
+.df-notebook-pin {
 	position: absolute;
 	top: 50%;
-	right: 10px;
-	display: none;
+	right: 6px;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
 	transform: translateY(-50%);
-	color: var(--purpose-text-muted);
-	pointer-events: none;
+	opacity: 0;
 }
-.df-notebook.is-pinned .df-notebook-pinned {
-	display: block;
+.df-notebook-head:hover .df-notebook-pin,
+.df-notebook-pin:focus-visible,
+.is-pinned .df-notebook-pin {
+	opacity: 1;
 }
-.df-notebook.is-pinned .sf-select-current {
-	padding-right: 32px;
+.is-pinned .df-notebook-pin {
+	color: var(--purpose-accent); /* amber while it is on (the style guide, 9.2.2) */
 }
 /* Collapsed, a notebook is its name and no more, and the others have the room. */
 .df-notebook.is-collapsed {
@@ -246,7 +251,7 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	cursor: pointer;
 }
 .sf-select-current {
-	padding: 6px 14px 6px 30px; /* room for the arrow that hides the documents */
+	padding: 6px 32px 6px 30px; /* room for the arrow that hides the documents, and for the pin */
 	border-radius: 10px;
 	background: var(--purpose-editor-bg);
 	color: var(--purpose-accent);
@@ -313,6 +318,15 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	height: 32px;
 	padding: 0;
 }
+/* Choosing a page to link to: rows as in the style guide, 4.3. */
+.sf-picker-row input {
+	accent-color: var(--purpose-accent);
+}
+.sf-picker-row:hover,
+.sf-picker-row:has(:checked) {
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
+}
 /* The favourites' dialog. */
 .df-favourites {
 	display: flex;
@@ -365,7 +379,8 @@ h3.df-favourites-title {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.df-field {
+.df-field,
+.sf-field {
 	width: 100%;
 	padding: 6px 8px;
 	height: 32px;
@@ -428,17 +443,32 @@ h3.df-favourites-title {
 	max-height: calc(100% - 48px);
 }
 .df-home-empty {
-	margin: var(--space-2);
-	text-align: center;
-	line-height: 1.4;
+	display: flex;
+	align-items: center;
+	height: 28px;
+	padding: 0 8px;
+	border: 1px dashed var(--purpose-control-border);
+	border-radius: 4px;
+	color: var(--purpose-text-muted);
+}
+.df-home.is-over > .df-home-empty {
+	border-color: var(--purpose-accent);
+	color: var(--purpose-accent);
 }
 .df-tree.is-dragging,
 .df-tree.is-dragging * {
 	cursor: grabbing;
 }
-.df-tree > .is-over {
-	box-shadow: inset 0 0 0 1px var(--purpose-accent);
-	border-radius: 10px;
+/* Where a drop lands: a dashed edge, amber under the pointer. The empty home zone has its own. */
+.is-dragging.has-home > .df-home,
+.df-tree > .df-list.is-over {
+	outline: 1px dashed var(--purpose-control-border);
+	outline-offset: -3px;
+	border-radius: 10px 10px 0 0;
+}
+.is-dragging.has-home > .df-home.is-over,
+.df-tree > .df-list.is-over {
+	outline-color: var(--purpose-accent);
 }
 .df-drop-line {
 	position: absolute;
@@ -556,13 +586,14 @@ h3.df-favourites-title {
 .df-row:focus-visible {
 	outline-offset: -2px;
 }
-/* Open in the secondary editor: a quieter block. Each has its panel's mark: one chevron for the centre, two for the right. */
-.df-row.is-beside {
-	background: var(--purpose-raised-hover);
-}
+/* Open in the secondary editor: a darker block, in the same family. Each has its panel's mark: one chevron for the centre, two for the right. */
 .df-row:hover,
 .df-row.is-here {
 	background: var(--purpose-list);
+	color: var(--purpose-editor-bg);
+}
+.df-row.is-beside {
+	background: var(--purpose-list-beside);
 	color: var(--purpose-editor-bg);
 }
 /* At the row's right end, over it, so that a row is as tall with them as without. */
