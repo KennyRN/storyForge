@@ -84,6 +84,19 @@ test.describe("the editing side", () => {
 		await tools(page).locator(".sf-editing-find").last().click();
 		expect(await selected(page)).toBe("suddenly");
 		await expect(page.locator(".sf-edit-mark", { hasText: "suddenly" })).toBeInViewport();
+		// One colour for the tool's row, its finds in the panel and its marks in the chapter.
+		const colour = (sel: string, prop: string) => page.locator(sel).first().evaluate((n, p) => getComputedStyle(n).getPropertyValue(p), prop);
+		const own = new Set<string>();
+		for (const name of ["Homophones", "Filler words"]) {
+			await tool(page, name).click();
+			await page.mouse.move(600, 790);
+			const row = await colour(".sf-editing-tool.is-active", "background-color");
+			expect(await colour(".sf-editing-find strong", "color")).toBe(row);
+			expect(await colour(".sf-edit-mark", "color")).toBe(row);
+			expect(await colour(".sf-edit-mark", "text-decoration-color")).toBe(row);
+			own.add(row);
+		}
+		expect(own.size).toBe(2);
 		await go(page, "Storytelling");
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
 	});

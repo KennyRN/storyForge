@@ -68,6 +68,12 @@
 
 /* The editing side (decisions 180 and 181): the tools on a card at the top of the panel. With no Codex entry open the card fills the panel; with one, the panel splits:
    the tools are as tall as what they show, up to three fifths of the panel (then they scroll), and the entry has the rest, --gap below. */
+/* The editing side: each tool's own colour, for its title, its highlighted row and its finds (the panel's rows and bodies and the marks carry `data-edit-tool`). */
+[data-edit-tool] { --edit-tool: var(--purpose-edit-mark); }
+[data-edit-tool="spelling"] { --edit-tool: var(--purpose-edit-spelling); }
+[data-edit-tool="grammar"] { --edit-tool: var(--purpose-edit-grammar); }
+[data-edit-tool="tenses"] { --edit-tool: var(--purpose-edit-tenses); }
+[data-edit-tool="homophones"] { --edit-tool: var(--purpose-edit-homophones); }
 .sf-editing-tools { flex: 1; min-height: 0; padding: 0 var(--gap) 0 var(--half-gap); display: flex; flex-direction: column; }
 .sf-editing-tools[hidden] { display: none; }
 .sf-slot--tools:not(.has-entry) .sf-lore-host { display: none; }
@@ -80,13 +86,16 @@
 .sf-editing-hint[hidden] { display: none; }
 .sf-editing-name { flex: 1; min-width: 0; font-family: var(--ts-body-bold-family); font-weight: var(--ts-body-bold-weight); font-size: var(--ts-body-bold-size); font-variation-settings: var(--ts-body-bold-var); }
 .sf-editing-count { flex: none; color: var(--purpose-text-muted); font-variant-numeric: tabular-nums; }
-/* Rule 1: the open tool, and the row under the pointer, are highlighted as in the Codex list, in the card's own colour on the accent. */
+.sf-editing-tool { color: var(--edit-tool); }
+.sf-editing-snippet strong { color: var(--edit-tool); font-family: var(--ts-body-bold-family); font-weight: var(--ts-body-bold-weight); font-size: var(--ts-body-bold-size); font-variation-settings: var(--ts-body-bold-var); }
+/* The open tool, and the row under the pointer, are highlighted in the tool's own colour (Kenny, 1 January 2027), with the card's colour on it. */
 .sf-editing-tool:hover,
 .sf-editing-tool.is-active,
-.sf-editing-find:hover { background: var(--purpose-accent); color: var(--purpose-editor-bg); }
+.sf-editing-find:hover { background: var(--edit-tool); color: var(--purpose-editor-bg); }
 .sf-editing-tool:hover .sf-editing-count,
 .sf-editing-tool.is-active .sf-editing-count,
-.sf-editing-find:hover .sf-editing-count { color: inherit; }
+.sf-editing-find:hover .sf-editing-count,
+.sf-editing-find:hover .sf-editing-snippet strong { color: inherit; }
 .sf-editing-tool:focus-visible,
 .sf-editing-find:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: -2px; }
 .sf-editing-body { padding: 4px 0 8px; }
@@ -96,4 +105,3 @@
 .sf-editing-find:hover .sf-editing-note { color: inherit; }
 .sf-editing-choice { display: flex; align-items: center; gap: var(--space-2); padding: 4px 10px 8px; }
 .sf-editing-snippet { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sf-editing-snippet strong { font-family: var(--ts-body-bold-family); font-weight: var(--ts-body-bold-weight); font-size: var(--ts-body-bold-size); font-variation-settings: var(--ts-body-bold-var); }

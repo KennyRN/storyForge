@@ -105,6 +105,7 @@
   --ef-green: var(--role-accent); /* the app's "green" role is its accent, amber (shown as Amber) */
   --ef-success: var(--notification-success);
   --ef-aqua: var(--flash-b01);
+  --ef-violet: var(--flash-c01);
   --ef-purple: var(--flash-d01);
   --ef-blue: var(--blue-an00);
   --ef-grey0: var(--ambient-dk05);

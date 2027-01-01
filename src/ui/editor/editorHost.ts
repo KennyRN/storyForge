@@ -18,7 +18,7 @@ import { noticeIcon } from "../kit/noticeIcons";
  */
 export type Slot = "centre" | "lore" | "codex" | "archive";
 export const SLOTS: readonly Slot[] = ["centre", "lore", "codex", "archive"];
-/** The slots whose editors are checked for spelling and grammar: the library side's. The storytelling side's two are not (decisions 179 and 180). */
+/** The slots whose editors have the webview's own spelling and grammar marks: the library side's. Storytelling has none (decisions 179 and 180), and editing has only its Spelling tool's (Kenny, 1 January 2027). */
 const CHECKED: readonly Slot[] = ["codex", "archive"];
 
 /** A box the author types in: a text field, a name box, an editor. */
@@ -55,8 +55,6 @@ export class EditorHost {
 		model.subscribe("project", () => {
 			if (!model.running) this.dropAll();
 		});
-		// Spelling follows the side: on in the editing side's chapter and Codex entry, off on the storytelling side.
-		model.subscribe("face", () => { for (const s of SLOTS) this.slots[s].occupant?.mounted.setSpelling?.(this.checked(s)); });
 		// Typewriter scrolling follows its settings live, wherever they were changed.
 		model.subscribe("settings", () => this.slots.centre.occupant?.mounted.setTypewriter?.(model.typewriterLine()));
 	}
@@ -82,10 +80,6 @@ export class EditorHost {
 			createEntry: (name) => model.createCodexEntry(name),
 			openEntry: (path) => void model.followCodexLink(path),
 		};
-	}
-
-	private checked(slot: Slot): boolean {
-		return CHECKED.includes(slot) || this.model.nav.face === "editing";
 	}
 
 	/**
@@ -115,10 +109,10 @@ export class EditorHost {
 		return slot ? this.slots[slot].occupant!.mounted.view.state.doc.toString() : null;
 	}
 
-	/** Marks places in the text of the editor that holds `path` (the editing tools; an empty list clears them). Display only. */
-	markText(path: string, ranges: readonly MarkRange[]): void {
+	/** Marks places in the text of the editor that holds `path`, in the colour of the editing tool `tool` (an empty list clears them). Display only. */
+	markText(path: string, ranges: readonly MarkRange[], tool = ""): void {
 		const slot = this.where(path);
-		if (slot) showMarks(this.slots[slot].occupant!.mounted.view, ranges);
+		if (slot) showMarks(this.slots[slot].occupant!.mounted.view, ranges, tool);
 	}
 
 	/** Goes to a place in the text of the editor that holds `path`, selecting it. */
@@ -270,7 +264,7 @@ export class EditorHost {
 			const editorHost = el("div", { class: "sf-editor" });
 			const covered = (): boolean => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false);
 			const links = this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive");
-			const mounted = session ? mountSessionEditor(editorHost, session, { covered, typing: () => this.model.typingOptions(), links, onUpdate: (c, n) => this.emitText(path, c, n), spelling: this.checked(slot), ...(slot === "lore" || (slot === "centre" && isLibraryChapterPath(path)) ? { extras: [contextMenu(this.menuHooks(slot === "centre"), covered, links.source)] } : {}), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
+			const mounted = session ? mountSessionEditor(editorHost, session, { covered, typing: () => this.model.typingOptions(), links, onUpdate: (c, n) => this.emitText(path, c, n), spelling: CHECKED.includes(slot), ...(slot === "lore" || (slot === "centre" && isLibraryChapterPath(path)) ? { extras: [contextMenu(this.menuHooks(slot === "centre"), covered, links.source)] } : {}), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
 			occupant = { path: session?.path ?? project.entry(path)?.path ?? path, mounted, session, offs: [] };
 			trackWriting(mounted.view);
 			if (session) this.watch(occupant, session);

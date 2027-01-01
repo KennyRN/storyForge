@@ -36,8 +36,8 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 	const rows = EDITING_CHECKS.map((check) => {
 		const id = `sf-editing-${check.id}`;
 		const count = el("span", { class: "sf-editing-count" });
-		const button = el("button", { class: "sf-editing-tool", attrs: { type: "button", "aria-expanded": "false", "aria-controls": id }, on: { click: () => toggle(check.id) } }, el("span", { class: "sf-editing-name", text: check.label }), count);
-		const body = el("div", { class: "sf-editing-body", attrs: { id, role: "region", "aria-label": check.label } });
+		const button = el("button", { class: "sf-editing-tool", dataset: { editTool: check.id }, attrs: { type: "button", "aria-expanded": "false", "aria-controls": id }, on: { click: () => toggle(check.id) } }, el("span", { class: "sf-editing-name", text: check.label }), count);
+		const body = el("div", { class: "sf-editing-body", dataset: { editTool: check.id }, attrs: { id, role: "region", "aria-label": check.label } });
 		body.hidden = true;
 		return { check, button, count, body };
 	});
@@ -134,7 +134,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 			}
 		}
 		card.scrollTop = scrolled;
-		if (path) model.editors?.markText(path, (open && findsOf(open)) || []);
+		if (path) model.editors?.markText(path, (open && findsOf(open)) || [], open ?? "");
 	};
 
 	const check = (): void => {

@@ -82,6 +82,11 @@ test.describe("the editor", () => {
 		expect(await checked(library)).toBe(true);
 		await open(page, "lore", JANE);
 		expect(await checked(".sf-slot--lore .cm-content")).toBe(false);
+		// Off in editing too, where the Spelling tool does the marking.
+		await page.evaluate(() => window.__app.showSide("editing"));
+		await expect(page.locator(".sf-editing-tool").first()).toBeVisible();
+		expect(await checked(".sf-slot--centre .cm-content")).toBe(false);
+		expect(await checked(".sf-slot--lore .cm-content")).toBe(false);
 	});
 
 	test.describe("the dressing", () => {

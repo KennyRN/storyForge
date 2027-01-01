@@ -1,4 +1,4 @@
-import { Annotation, Compartment, EditorState, Transaction, type ChangeSet, type Extension } from "@codemirror/state";
+import { Annotation, EditorState, Transaction, type ChangeSet, type Extension } from "@codemirror/state";
 import { EditorView, drawSelection, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
 import { redoKeymap } from "./redoKeymap";
@@ -56,8 +56,6 @@ export interface MountedEditor {
 	view: EditorView;
 	/** Typewriter scrolling, at a height or off (null). Only a chapter's editor has it. */
 	setTypewriter?(line: TypewriterLine | null): void;
-	/** Spelling and grammar marks on or off, live (the editing side checks the chapter; the storytelling side doesn't). */
-	setSpelling?(on: boolean): void;
 	destroy(): void;
 }
 
@@ -70,7 +68,6 @@ export interface MountedEditor {
 export type TextUpdate = (changes: ChangeSet, lengthBefore: number) => void;
 
 export function mountSessionEditor(parent: HTMLElement, session: EditorDocument, options: { covered?: () => boolean; typing?: () => TypingEditorOptions; links?: EditorLinks; onUpdate?: TextUpdate; spelling?: boolean; typewriter?: TypewriterLine | null; extras?: readonly Extension[] } = {}): MountedEditor {
-	const spellingSlot = new Compartment();
 	const writer = options.typewriter === undefined ? null : typewriter(options.typewriter);
 	const view: EditorView = new EditorView({
 		parent,
@@ -84,7 +81,7 @@ export function mountSessionEditor(parent: HTMLElement, session: EditorDocument,
 				...common,
 				...(writer ? [writer.extension] : []),
 				...(options.extras ?? []), // what only this app has (storyForge's right-click menu)
-				spellingSlot.of(spelling(options.spelling === true)),
+				spelling(options.spelling === true),
 				// The typing aids (docs/typing-aids.md): they only react to the author's own typing, each change its own undo step.
 				...(options.typing ? [typingAids(options.typing, { links: options.links })] : options.links ? [editorLinks(options.links, null)] : []),
 				// While an overview covers this editor it refuses every change that isn't a reload from disk, whatever its
@@ -111,7 +108,6 @@ export function mountSessionEditor(parent: HTMLElement, session: EditorDocument,
 	});
 	return {
 		view,
-		setSpelling: (on: boolean) => view.dispatch({ effects: spellingSlot.reconfigure(spelling(on)) }),
 		...(writer ? { setTypewriter: (line: TypewriterLine | null) => writer.set(view, line) } : {}),
 		destroy() {
 			off();

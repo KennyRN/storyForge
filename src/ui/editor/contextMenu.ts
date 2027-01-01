@@ -25,7 +25,7 @@ import { isolateHistory } from "@codemirror/commands";
  * the library side's texts get none, so they keep the system's menu (spelling is on there, decision 180).
  */
 export interface EditorMenuHooks {
-	/** False where the system's menu stays (the library side, the editing side: spelling is on there). */
+	/** False where the system's menu stays (the library side, where spelling is on, and for now the editing side). */
 	active(): boolean;
 	/** The chapter editor (all the rows) or a Codex entry (without the chapter rows and Typewriter Scrolling). */
 	inChapter: boolean;

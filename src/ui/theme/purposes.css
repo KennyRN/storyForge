@@ -73,7 +73,12 @@
 	--purpose-find-current: var(--ef-orange);
 	/* The current match's fill, today the same as the other matches'. */
 	--purpose-find-current-fill: var(--ef-bg2);
-	--purpose-edit-mark: var(--ef-yellow); /* the editing side: the line under each find of the open tool */
+	/* The editing side (Kenny, 1 January 2027): each tool's title, its highlighted row and its finds are one colour, in the panel and in the chapter. The four main checks have a flash colour each; the rest share blue-an00. */
+	--purpose-edit-mark: var(--ef-blue);
+	--purpose-edit-spelling: var(--ef-orange);
+	--purpose-edit-grammar: var(--ef-violet);
+	--purpose-edit-tenses: var(--ef-aqua);
+	--purpose-edit-homophones: var(--ef-purple);
 	/* The chapter's formatting colours are the author's to change (the Fonts page, theme/formatting.ts); these, and the links', quotes', code's and table headings' below, are where they start. */
 	--purpose-emphasis-bold: var(--ef-orange);
 	--purpose-emphasis-italic: var(--ef-orange);

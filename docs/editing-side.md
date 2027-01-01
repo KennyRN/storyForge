@@ -9,6 +9,8 @@ A third side, built from storytelling's parts (decisions 179 to 181): the same l
 - **The checks Kenny asked for** (1 January 2027): spelling, grammar, tenses, homophones and passive sentences, at the top of the list. All but homophones come from the checking helper, which holds Harper: `docs/checker.md`.
 - **The first tools** (`src/core/editingChecks.ts`, pure): repeated words (within 40 words, leaving out common words and Codex names), doubled words, filler words, filter words, adverbs, and long sentences (40 words or more). **They are a first guess, not a ruling:** each is one entry in a table and one list of finds. Opening a tool lists its finds and underlines them in the chapter (`src/ui/editor/editMarks.ts`); choosing a find selects it there.
 - **The tools only read.** They follow the chapter through `EditorHost.watchText`; nothing they do changes the text, the undo history or a file (an architecture test, and a byte-for-byte interface test).
+- **The webview's own red underlines are off on this side** (Kenny, 1 January 2027, replacing decision 180 here), in the chapter and in the Codex entry beside it: only the Spelling tool marks spelling.
+- **Each tool has its own colour** (Kenny, 1 January 2027), on its title, its highlighted row, and its finds in the panel and the chapter: spelling bronze (`flash-a01`), grammar violet (`flash-c01`), tenses grey-green (`flash-b01`), homophones purple (`flash-d01`), and `blue-an00` for the rest. The purposes are `--purpose-edit-*`.
 - **Changing between storytelling and editing ends the writing session** (decision 180, point 5), by way of the library too.
 - Editing shares storytelling's panel widths, so no panel moves between the two and no new setting is stored.
 
@@ -17,6 +19,5 @@ A third side, built from storytelling's parts (decisions 179 to 181): the same l
 - **The session's "made in editing" flag** (decision 179, point 6). It adds a key to the session files, whose form isn't ruled. Until then a session on this side is an ordinary one, and its words count in the storytelling figures.
 - **Making a correction by clicking it.** The tools show corrections; the author types them.
 - **The list of words the author often misspells**, name consistency and the author's own replacement rules (Kenny, 1 January 2027: next).
-- The webview's own red underlines are still on here beside the Spelling tool (decisions 179 and 180). Whether both should stay is for Kenny's look.
 - **The chapter flags and the app's own right-click menu** (decisions 179 and 180).
 - **Kenny's own icon.** The menu's is a stand-in, Tabler's pencil.
