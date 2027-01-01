@@ -109,11 +109,11 @@ test.describe("the icons are plain and take the colour round them", () => {
 		expect(await paint(series.locator("svg path").first(), "fill")).toBe(PARCHMENT);
 	});
 
-	test("the one add icon is the hollow circle plus, wherever something is added", async ({ page }) => {
+	test("the add icon is the hollow circle plus, except for a new Codex note, which has Kenny's square plus", async ({ page }) => {
 		await openProject(page);
 		const CIRCLE = /^M3 12C3 16\.97/;
 		const d = (l: Locator) => l.locator("svg path").first().getAttribute("d");
-		expect(await d(page.getByRole("button", { name: "New note" }))).toMatch(CIRCLE);
+		expect(await d(page.getByRole("button", { name: "New note" }))).toMatch(/^M12\.5 21h-7\.5/);
 		await page.getByRole("button", { name: "Chapters" }).click();
 		expect(await d(page.getByRole("button", { name: "Add the next chapter" }))).toMatch(CIRCLE);
 		await page.keyboard.press("Escape");

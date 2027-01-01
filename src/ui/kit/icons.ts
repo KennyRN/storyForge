@@ -22,7 +22,6 @@ import {
 	X,
 	type IconNode,
 } from "lucide";
-import { CIRCLE_PLUS } from "./circlePlus";
 
 /** Tabler's `filter` (MIT; Icon Licences.md; supplied by Kenny): the Codex strip's filter by type. */
 const FILTER: IconNode = [
@@ -37,7 +36,12 @@ const FOLDER_PLUS: IconNode = [
 	["path", { d: "M16 19h6" }],
 	["path", { d: "M19 16v6" }],
 ];
-const ADD: IconNode = [["path", { d: CIRCLE_PLUS }]];
+/** Tabler's `square-plus-2` (supplied by Kenny, 1 January 2027): a new Codex note, beside the new folder's own plus. */
+const SQUARE_PLUS: IconNode = [
+	["path", { d: "M12.5 21h-7.5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v7.5" }],
+	["path", { d: "M16 19h6" }],
+	["path", { d: "M19 16v6" }],
+];
 /** The filled folder: the Codex list's folder icon (solid, drawn with fill and no stroke). */
 const FOLDER_FILLED: IconNode = [
 	["path", { d: "M9 3a1 1 0 0 1 .608 .206l.1 .087l2.706 2.707h6.586a3 3 0 0 1 2.995 2.824l.005 .176v8a3 3 0 0 1 -2.824 2.995l-.176 .005h-14a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-11a3 3 0 0 1 2.824 -2.995l.176 -.005h4z" }],
@@ -53,7 +57,6 @@ const ICONS = {
 	"chevron-down": ChevronDown,
 	"chevron-right": ChevronRight,
 	file: File,
-	"circle-plus": ADD,
 	folder: Folder,
 	"folder-open": FolderOpen,
 	"folder-plus": FOLDER_PLUS,
@@ -67,6 +70,7 @@ const ICONS = {
 	pencil: Pencil,
 	plus: Plus,
 	settings: Settings,
+	"square-plus": SQUARE_PLUS,
 	warning: TriangleAlert,
 	close: X,
 } satisfies Record<string, IconNode>;

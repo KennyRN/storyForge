@@ -10,6 +10,7 @@
 - Changed: **the stats are always blue** (blue-an00).
 - Changed: **the sidebar width sliders are only in Settings ▸ General ▸ sidebar widths.**
 - Changed: **Settings has new icons**, and Palettes is gone from its list.
+- Changed: **the New note button above the Codex list has a new icon**, a square with a plus at its corner, to match New folder.
 - Removed: View ▸ Theme Mode, the three toggles and the palette maker.
 
 ## 1.15.0: every side in the theme mode, Forge Temper, and one look for menus

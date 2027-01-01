@@ -386,7 +386,7 @@ export function mountCodexTree(host: HTMLElement, model: AppModel, options: { he
 		fill(
 			strip,
 			button({ icon: "folder-plus", name: "New folder", tooltip: noWriting() ?? "New folder", disabled: readOnly(), kind: "quiet", onClick: () => beginDraft("folder") }),
-			button({ icon: "circle-plus", name: "New note", tooltip: noWriting() ?? "New note", disabled: readOnly(), kind: "quiet", onClick: () => beginDraft("note") }),
+			button({ icon: "square-plus", name: "New note", tooltip: noWriting() ?? "New note", disabled: readOnly(), kind: "quiet", onClick: () => beginDraft("note") }),
 			filterButton,
 		);
 	};
