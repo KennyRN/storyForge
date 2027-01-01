@@ -90,12 +90,6 @@ describe("the chapter's scores", () => {
 		expect(scores.paragraphs.map((p) => p.words)).toEqual([6, 3]);
 		expect(scores.ease).toBeNull(); // too few words
 	});
-	it("marks five sentences in a row of much the same length, and speech breaks the run", () => {
-		const alike = (lengths: number[], speech = -1) => examineChapter(lengths.map((n, i) => (i === speech ? `“Z${words(n)}.”` : `Z${words(n)}.`)).join(" ")).scores.sentences.map((s) => !!s.alike);
-		expect(alike([30, 10, 12, 14, 11, 15, 30])).toEqual([false, true, true, true, true, true, false]);
-		expect(alike([10, 12, 14, 11])).not.toContain(true);
-		expect(alike([10, 12, 14, 11, 15], 2)).not.toContain(true);
-	});
 });
 
 const OWN = EDITING_CHECKS.filter((c) => !c.helper) as { id: OwnCheckId }[];

@@ -168,16 +168,11 @@ test.describe("the editing side", () => {
 		await expect(page.getByRole("tooltip")).toContainText("Rough reading age");
 		await scores.getByRole("button", { name: /longest 66$/ }).click();
 		expect(await selected(page)).toMatch(/^“You came,”/);
-		const strip = await box(page, ".sf-score-strip");
-		await page.mouse.move(strip.x + 1, strip.y + 20);
-		await expect(scores).toContainText("Sentences16 words");
-		await page.mouse.click(strip.x + 1, strip.y + 20);
-		expect(await selected(page)).toMatch(/^The lantern swung .* wet boards\.$/);
-		// They follow the typing: a new longest sentence and paragraph.
+		// They follow the typing: a new longest paragraph.
 		await page.evaluate(() => window.__app.editors!.focus("centre"));
 		await page.keyboard.press(DOC_END);
 		await page.keyboard.type(` On${" on".repeat(69)}.`);
-		await expect(scores.getByRole("img")).toHaveAccessibleName(/^\d+ sentences, the longest 70 words/);
+		await expect(scores.getByRole("button", { name: /longest 9\d$/ })).toBeVisible();
 		await go(page, "Storytelling");
 		await expect(scores).toBeHidden();
 	});

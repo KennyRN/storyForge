@@ -117,6 +117,3 @@
 .sf-score-go:disabled { cursor: default; }
 .sf-score-go:hover:not(:disabled) { color: var(--purpose-accent); }
 .sf-score-go:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 2px; border-radius: 2px; }
-.sf-score-strip { display: block; box-sizing: border-box; width: calc(100% - 20px); height: 36px; margin: 2px 10px; cursor: pointer; }
-.sf-score-strip path { fill: var(--purpose-decoration); }
-.sf-score-strip path.is-alike { fill: var(--purpose-edit-mark); }

@@ -38,9 +38,6 @@ export const REPEAT_WINDOW = 40;
 export const LONG_SENTENCE = 40;
 /** This many sentences in a row that begin with one word are pointed at. */
 export const OPENINGS_RUN = 3;
-/** This many sentences in a row are alike when the longest and the shortest are within ALIKE_WORDS words of each other. */
-export const ALIKE_RUN = 5;
-const ALIKE_WORDS = 5;
 
 export const EDITING_CHECKS: readonly EditingCheck[] = [
 	{ id: "spelling", label: "Spelling", hint: "Words that may be misspelt. Codex names and your word list count as correct.", helper: true },
@@ -136,8 +133,6 @@ export interface Stretch {
 	from: number;
 	to: number;
 	words: number;
-	/** A sentence in a run of sentences of much the same length. */
-	alike?: true;
 }
 /** What is said of the whole chapter, in the box below the tools (Kenny, 1 January 2027). Headings, code and the rest of what the checks pass over aren't counted. */
 export interface ChapterScores {
@@ -170,20 +165,6 @@ function divide(body: string): { sentences: Stretch[]; paragraphs: Stretch[] } {
 		lineFrom = lineTo + 1;
 	}
 	return { sentences, paragraphs };
-}
-
-/** Marks the runs of narrated sentences of much the same length; speech, often short by nature, ends a run. */
-function markAlike(sentences: readonly Stretch[], speech: readonly Span[]): void {
-	for (let i = 0; i < sentences.length; i++) {
-		let [low, high, end] = [Infinity, 0, i];
-		for (; end < sentences.length && end < i + ALIKE_RUN && !touches(speech, sentences[end].from, sentences[end].to); end++) {
-			const nextLow = Math.min(low, sentences[end].words);
-			const nextHigh = Math.max(high, sentences[end].words);
-			if (nextHigh - nextLow > ALIKE_WORDS) break;
-			[low, high] = [nextLow, nextHigh];
-		}
-		if (end - i === ALIKE_RUN) for (let k = i; k < end; k++) sentences[k].alike = true;
-	}
 }
 
 function repeatedOpenings(body: string, sentences: readonly Stretch[], speech: readonly Span[]): EditingFind[] {
@@ -254,7 +235,6 @@ export function examineChapter(text: string, names: Iterable<string> = [], tree:
 	const speech = speechRanges(text);
 	finds.long = sentences.filter((s) => s.words >= LONG_SENTENCE).map(({ from, to, words }) => ({ from, to, words }));
 	finds.openings = repeatedOpenings(body, sentences, speech);
-	markAlike(sentences, speech);
 	for (const id of ["repeats", "fillers", "filters"] as const) finds[id].sort((a, b) => a.from - b.from);
 	return { finds, scores: { ease: readingEase(body.match(WORD) ?? [], sentences.length), sentences, paragraphs } };
 }
