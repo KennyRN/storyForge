@@ -66,7 +66,7 @@ export function openHistoryDialog(model: AppModel): void {
 	history.draw();
 }
 
-/** The history itself, wherever it is put: the dialog above, and the theme mode's centre (Brief 27 §5). `remembered` is where the author is in it, which its owner keeps. */
+/** The history itself, wherever it is put: the dialog above. `remembered` is where the author is in it, which its owner keeps. */
 export function historyView(model: AppModel, remembered: HistoryPlace): { element: HTMLElement; draw(): void; dispose(): void } {
 	const body = el("div", { class: "sf-history" });
 	let generation = 0;

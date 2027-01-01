@@ -115,65 +115,22 @@ test("in a read-only project the strip's icons are greyed out, with the reason a
 	expect(await btn.evaluate((e) => getComputedStyle(e).opacity)).not.toBe("1");
 });
 
-// The Codex colour setting (decision 62).
-const PROJECT = "_backstage/storyforge/project.md";
-const tokens: Record<string, string> = { text: "--purpose-codex-choice-text", yellow: "--purpose-codex-choice-yellow", green: "--purpose-codex-choice-green", aqua: "--purpose-codex-choice-aqua", blue: "--purpose-codex-choice-blue", purple: "--purpose-codex-choice-purple", orange: "--purpose-codex-choice-orange", grey: "--purpose-codex-choice-grey" };
-// The strip's icons rest on grey0 (#7a8478) whatever the Codex colour.
-const rests: Record<string, string> = Object.fromEntries(["text", "yellow", "green", "aqua", "blue", "purple", "orange", "grey"].map((c) => [c, "rgb(123, 125, 129)"]));
 const resolved = (page: Page, token: string) => page.evaluate((t) => { const d = document.createElement("i"); d.style.color = `var(${t})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, token);
-const read = (page: Page, p: string): Promise<string | null> => page.evaluate((x) => window.__preview.read(x).catch(() => null), p);
-
-test.describe("the Codex colour setting", () => {
-	test("each choice recolours the whole list on both sides at once (the stored key is read; nothing is written by the app)", async ({ page }) => {
-		await openProject(page);
-		expect(await read(page, PROJECT)).toBeNull(); // opening writes nothing
-		let last = "";
-		for (const choice of ["yellow", "green", "aqua", "blue", "purple", "orange", "grey"]) {
-			last = `---\nformat-version: 1\ncodex-colour: ${choice}\n---\n`;
-			await seedProjectMd(page, `codex-colour: ${choice}`); // the Codex colour was a Settings swatch until decision 198; it is a stored key still
-			const want = await resolved(page, tokens[choice]);
-			await expect.poll(() => tree(page).evaluate((e) => getComputedStyle(e).color)).toBe(want);
-			expect(await tree(page).locator(".sf-codex-name").first().evaluate((e) => getComputedStyle(e).color)).toBe(want);
-			expect(await tree(page).locator("svg").first().evaluate((e) => getComputedStyle(e).color)).toBe(want);
-			await expect.poll(() => page.getByRole("button", { name: "New folder" }).evaluate((e) => getComputedStyle(e).color)).toBe(rests[choice]); // at rest (after its colour transition)
-		}
-		expect(await read(page, PROJECT)).toBe(last); // only what the test itself wrote
-		await flipFace(page);
-		await page.getByRole("tab", { name: "codex" }).click();
-		const grey = await resolved(page, tokens.grey);
-		expect(await tree(page).evaluate((e) => getComputedStyle(e).color)).toBe(grey); // the library side's list wears it too
-		expect(await tree(page).locator("svg").first().evaluate((e) => getComputedStyle(e).color)).toBe(grey);
-	});
-
-	test("an unknown value falls back to the default and the file is not rewritten", async ({ page }) => {
-		await openPreview(page);
-		const original = "---\ncodex-colour: red\n---\n";
-		await page.evaluate((t) => window.__preview.touch("_backstage/storyforge/project.md", t), original);
-		await page.reload();
-		await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
-		await page.locator("[data-recent='0']").click();
-		await page.waitForFunction(() => !!window.__app?.editors);
-		expect(await tree(page).evaluate((e) => getComputedStyle(e).color)).toBe(await resolved(page, tokens.text));
-		expect(await read(page, PROJECT)).toBe(original);
-	});
-});
 
 test.describe("decision 67", () => {
-	test("the keyboard focus ring stays visible on a highlighted row with green chosen: it is not the highlight's colour", async ({ page }) => {
+	test("the keyboard focus ring stays visible on a highlighted row and is not the highlight's colour", async ({ page }) => {
 		await openProject(page);
-		await seedProjectMd(page, "codex-colour: green");
 		await row(page, "Sam").click(); // selected: highlighted
 		await expect(page.locator(".sf-slot--lore .cm-content")).toBeFocused(); // the note has opened and taken its focus; only then is the row focused
 		await row(page, "Sam").focus();
 		await page.keyboard.press(SHIFT_TAB);
 		await page.keyboard.press(TAB); // by the keyboard, so the ring shows
 		await expect(row(page, "Sam")).toBeFocused();
-		const [ring, block, text] = await row(page, "Sam").evaluate((e) => { const s = getComputedStyle(e); return [s.outlineColor, s.backgroundColor, getComputedStyle(e.querySelector(".sf-codex-name")!).color]; });
+		const [ring, block] = await row(page, "Sam").evaluate((e) => { const s = getComputedStyle(e); return [s.outlineColor, s.backgroundColor]; });
 		expect(await row(page, "Sam").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
-		expect(block).toBe(await resolved(page, "--purpose-codex-choice-green"));
+		expect(block).toBe(await resolved(page, "--purpose-codex"));
 		expect(ring).not.toBe(block);
-		expect(ring).toBe(await resolved(page, "--purpose-text")); // fg, drawn as the ring when the Codex colour is green
-		void text;
+		expect(ring).toBe(await resolved(page, "--purpose-focus-ring"));
 	});
 
 	for (const side of SIDES) {

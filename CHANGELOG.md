@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: the Fonts page replaces the theme mode
+
+- Changed: **the theme mode is now one simple page, Fonts** (Settings ▸ Fonts). It shows the storytelling side over a sample chapter, with one list of fonts, weights and sizes, and nothing reaches your project until you press Save. Reset to Defaults puts every font and formatting colour back.
+- Changed: **everything starts in SN Pro**, except the storytelling side's left sidebar, which is Sofia Sans, and the Codex list, which is Sofia Sans Semi Condensed there and on the Codex page. A font you have already chosen is kept.
+- New: **the sidebar font**, which the series name, novel title and selected chapter follow unless you choose another for one of them.
+- Changed: **bold, italic, bold italic, links, block quotes, code and table headings can each have any of Forge: Temper's colours**, except the ones kept for notifications.
+- Changed: **Forge: Temper is the only theme for now.** Saved themes, palettes and the other colour settings no longer change how the app looks. Their files and settings stay in your project, untouched.
+- Changed: **the stats are always blue** (blue-an00).
+- Changed: **the sidebar width sliders are only in Settings ▸ General ▸ sidebar widths.**
+- Changed: **Settings has new icons**, and Palettes is gone from its list.
+- Removed: View ▸ Theme Mode, the three toggles and the palette maker.
+
 ## 1.15.0: every side in the theme mode, Forge Temper, and one look for menus
 
 - New: **three toggles at the top of the theme mode's right panel: Storytelling, Editing and storyForge.** Each shows that side and only its own formatting options. The editing side is new there, with its tools over the sample chapter and a colour for the underline beneath what they find. The notices tab belongs to Storytelling alone.

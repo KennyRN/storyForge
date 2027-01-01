@@ -435,50 +435,6 @@ describe("the typing settings (docs/typing-aids.md §8)", () => {
 	});
 });
 
-describe("the Codex colour (decision 62)", () => {
-	const put = (root: string, body: string) => {
-		fs.mkdirSync(path.join(root, "_backstage/storyforge"), { recursive: true });
-		fs.writeFileSync(path.join(root, PROJECT_SETTINGS_PATH), `---\nformat-version: 1\n${body}---\n`);
-	};
-	it("defaults to the text colour; a known choice is read from project.md; an unknown or wrong-kind value falls back and is never rewritten", async () => {
-		const root = copyFixture("series");
-		expect((await loadSettings(await open(root), reader(root))).values.codexColour).toBe("text");
-		put(root, "codex-colour: purple\n");
-		const ok = await loadSettings(await open(root), reader(root));
-		expect(ok.values.codexColour).toBe("purple");
-		expect(ok.sources.codexColour).toBe("project.md");
-		for (const text of ["codex-colour: red\n", "codex-colour: 4\n", "codex-colour: [aqua]\n"]) {
-			put(root, text);
-			const before = snapshot(root);
-			const bad = await loadSettings(await open(root), reader(root));
-			expect(bad.values.codexColour).toBe("text");
-			expect(bad.sources.codexColour).toBe("default");
-			expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
-		}
-	});
-
-	it("setting the default on a project with no project.md writes nothing; a change writes only project.md and only its key", async () => {
-		const plain = copyFixture("series");
-		const plainProject = await open(plain);
-		const plainSettings = await loadSettings(plainProject, reader(plain));
-		const plainBefore = snapshot(plain);
-		await setSetting(plainProject, plainSettings, "codexColour", "text");
-		expect(diffSnapshots(plainBefore, snapshot(plain)).changed).toEqual([]);
-		expect(diffSnapshots(plainBefore, snapshot(plain)).added).toEqual([]);
-
-		const root = copyFixture("series");
-		put(root, "x-future-key: kept\n");
-		const project = await open(root);
-		const s = await loadSettings(project, reader(root));
-		const before = snapshot(root);
-		await setSetting(project, s, "codexColour", "aqua");
-		const text = fs.readFileSync(path.join(root, PROJECT_SETTINGS_PATH), "utf8");
-		expect(text).toContain("codex-colour: aqua");
-		expect(text).toContain("x-future-key: kept");
-		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([PROJECT_SETTINGS_PATH]);
-	});
-});
-
 describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 81)", () => {
 	const put = (root: string, body: string) => {
 		fs.mkdirSync(path.join(root, "_backstage/storyforge"), { recursive: true });
@@ -487,10 +443,10 @@ describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 
 	it("every part starts as the author's defaults; Fraunces' Softness is 0", async () => {
 		const root = copyFixture("series");
 		const v = (await loadSettings(await open(root), reader(root))).values;
-		expect([v.appearanceCodexFont, v.appearanceCodexWeight, v.appearanceCodexSize]).toEqual(["SN Pro", 400, 1]);
-		expect([v.appearanceNovelFont, v.appearanceNovelWeight, v.appearanceNovelSize]).toEqual(["Sofia Sans", 900, 1]);
-		expect([v.appearanceSeriesFont, v.appearanceSeriesWeight, v.appearanceSeriesSize]).toEqual(["Sofia Sans", 600, 0.75]);
-		expect([v.appearanceChapterFont, v.appearanceChapterWeight, v.appearanceChapterSize]).toEqual(["SN Pro", 300, 1.375]);
+		expect([v.appearanceCodexFont, v.appearanceCodexWeight, v.appearanceCodexSize]).toEqual(["Sofia Sans Semi Condensed", 400, 1]);
+		expect([v.appearanceNovelFont, v.appearanceNovelWeight, v.appearanceNovelSize]).toEqual(["base", 900, 1]);
+		expect([v.appearanceSeriesFont, v.appearanceSeriesWeight, v.appearanceSeriesSize]).toEqual(["base", 600, 0.75]);
+		expect([v.appearanceChapterFont, v.appearanceChapterWeight, v.appearanceChapterSize]).toEqual(["base", 300, 1.375]);
 		expect(v.storyKind).toBe("series");
 	});
 	it("valid values are read; a font that no longer exists (or 'current look'), an out-of-range size or weight, or a wrong kind falls back and is never rewritten", async () => {
@@ -501,7 +457,7 @@ describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 
 		put(root, "appearance-codex-font: Comic Sans\nappearance-novel-font: null\nappearance-codex-weight: 450\nappearance-codex-size: 3\nappearance-codex-soft: 101\nappearance-codex-wonk: yes\nappearance-novel-size: 2.5\nstory-kind: both\n");
 		const before = snapshot(root);
 		const bad = (await loadSettings(await open(root), reader(root))).values;
-		expect([bad.appearanceCodexFont, bad.appearanceNovelFont, bad.appearanceCodexWeight, bad.appearanceCodexSize, bad.appearanceNovelSize, bad.storyKind]).toEqual(["SN Pro", "Sofia Sans", 400, 1, 1, "series"]);
+		expect([bad.appearanceCodexFont, bad.appearanceNovelFont, bad.appearanceCodexWeight, bad.appearanceCodexSize, bad.appearanceNovelSize, bad.storyKind]).toEqual(["Sofia Sans Semi Condensed", "base", 400, 1, 1, "series"]);
 		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		// the ranges are per part: the Codex list and the selected chapter stop at 1.75, the titles at 2
 		put(root, "appearance-chapter-size: 1.8\nappearance-series-size: 1.8\n");
@@ -513,7 +469,7 @@ describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 
 		const project = await open(root);
 		const s = await loadSettings(project, reader(root));
 		const untouched = snapshot(root);
-		await setSetting(project, s, "appearanceCodexFont", "SN Pro");
+		await setSetting(project, s, "appearanceCodexFont", "Sofia Sans Semi Condensed");
 		expect(diffSnapshots(untouched, snapshot(root)).changed).toEqual([]);
 		expect(fs.existsSync(path.join(root, PROJECT_SETTINGS_PATH))).toBe(false);
 		await setSetting(project, s, "appearanceCodexFont", "Sofia Sans Condensed");
@@ -580,13 +536,13 @@ describe("setSetting: checked against the file (decision 96)", () => {
 		const root = copyFixture("series");
 		const project = await open(root);
 		const current = await loadSettings(project, reader(root));
-		await setSetting(project, current, "codexColour", "green");
-		fs.writeFileSync(PROJECT_MD(root), fs.readFileSync(PROJECT_MD(root), "utf8").replace("green", "blue").replace(/\n---\n$/, "\nstory-kind: standalone\n---\n"));
+		await setSetting(project, current, "linkColour", "purple");
+		fs.writeFileSync(PROJECT_MD(root), fs.readFileSync(PROJECT_MD(root), "utf8").replace("purple", "blue").replace(/\n---\n$/, "\nstory-kind: standalone\n---\n"));
 		await project.refresh(PROJECT_SETTINGS_PATH);
-		const out = await setSetting(project, current, "codexColour", "yellow");
-		expect(out).toEqual({ key: "codexColour", replaced: "blue" });
+		const out = await setSetting(project, current, "linkColour", "yellow");
+		expect(out).toEqual({ key: "linkColour", replaced: "blue" });
 		const text = fs.readFileSync(PROJECT_MD(root), "utf8");
-		expect(text).toContain("codex-colour: yellow");
+		expect(text).toContain("link-colour: yellow");
 		expect(text).toContain("story-kind: standalone");
 	});
 
@@ -605,7 +561,7 @@ describe("setSetting: checked against the file (decision 96)", () => {
 		const project = await open(root);
 		const current = await loadSettings(project, reader(root));
 		await setSetting(project, current, "storyKind", "standalone");
-		await setSetting(project, current, "codexColour", "green");
+		await setSetting(project, current, "linkColour", "purple");
 		fs.rmSync(PROJECT_MD(root));
 		await project.refresh(PROJECT_SETTINGS_PATH);
 		await refreshSettings(project, current, reader(root));
@@ -614,7 +570,7 @@ describe("setSetting: checked against the file (decision 96)", () => {
 		expect(text).toContain("format-version: 1");
 		expect(text).toContain("show-session-readout: true");
 		expect(text).not.toContain("story-kind");
-		expect(text).not.toContain("codex-colour");
+		expect(text).not.toContain("link-colour");
 	});
 });
 
@@ -631,13 +587,13 @@ describe("refreshSettings: a file that can't be used mid-session (decision 99)",
 		await project.refresh(PROJECT_SETTINGS_PATH);
 		await refreshSettings(project, current, reader(root));
 		expect(current.frozen).toBe("unreadable");
-		await expect(setSetting(project, current, "codexColour", "green")).rejects.toBeInstanceOf(ReadOnlyProjectError);
+		await expect(setSetting(project, current, "linkColour", "purple")).rejects.toBeInstanceOf(ReadOnlyProjectError);
 		fs.writeFileSync(PROJECT_MD(root), good.replace("standalone", "series"));
 		await project.refresh(PROJECT_SETTINGS_PATH);
 		expect((await refreshSettings(project, current, reader(root))).changed).toEqual(["storyKind"]);
 		expect(current.frozen).toBeUndefined();
 		expect(current.readOnly).toBe(false);
-		await setSetting(project, current, "codexColour", "green");
+		await setSetting(project, current, "linkColour", "purple");
 	});
 
 	it("newer: settings writes are refused from the moment it is seen", async () => {
@@ -689,103 +645,24 @@ describe("Fraunces' Softness reaches the drawing and Wonk is always off (decisio
 	});
 });
 
-describe("the data colour (Brief 15)", () => {
-	const PROJECT_MD = (root: string) => path.join(root, PROJECT_SETTINGS_PATH);
-	const put = (root: string, body: string) => {
-		fs.mkdirSync(path.join(root, "_backstage/storyforge"), { recursive: true });
-		fs.writeFileSync(PROJECT_MD(root), `---\nformat-version: 1\n${body}---\n`);
-	};
-	it("is aqua with no key; opening such a project leaves the folder byte-identical", async () => {
-		const root = copyFixture("series");
-		const before = snapshot(root);
-		const s = await loadSettings(await open(root), reader(root));
-		expect(s.values.dataColour).toBe("aqua");
-		expect(s.sources.dataColour).toBe("default");
-		expect(diffSnapshots(before, snapshot(root))).toMatchObject({ changed: [], added: [] });
-	});
-
-	it("reads the five role names; red, green, hex values and other kinds draw blue and are never rewritten", async () => {
-		const root = copyFixture("series");
-		for (const c of ["yellow", "aqua", "blue", "orange", "purple"]) {
-			put(root, `data-colour: ${c}\n`);
-			expect((await loadSettings(await open(root), reader(root))).values.dataColour).toBe(c);
-		}
-		for (const text of ["data-colour: red\n", "data-colour: green\n", "data-colour: '#e67e80'\n", "data-colour: 4\n", "data-colour: [aqua]\n"]) {
-			put(root, text);
-			const before = snapshot(root);
-			const bad = await loadSettings(await open(root), reader(root));
-			expect(bad.values.dataColour).toBe("aqua");
-			expect(bad.sources.dataColour).toBe("default");
-			expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
-		}
-	});
-
-	it("is written only on a change, as the role name, and nothing else changes", async () => {
-		const plain = copyFixture("series");
-		const plainProject = await open(plain);
-		const plainSettings = await loadSettings(plainProject, reader(plain));
-		const plainBefore = snapshot(plain);
-		await setSetting(plainProject, plainSettings, "dataColour", "aqua");
-		expect(diffSnapshots(plainBefore, snapshot(plain))).toMatchObject({ changed: [], added: [] });
-
-		const root = copyFixture("series");
-		put(root, "x-future-key: kept\n");
-		const project = await open(root);
-		const s = await loadSettings(project, reader(root));
-		const before = snapshot(root);
-		await setSetting(project, s, "dataColour", "purple");
-		const text = fs.readFileSync(PROJECT_MD(root), "utf8");
-		expect(text).toContain("data-colour: purple");
-		expect(text).not.toMatch(/#[0-9a-f]{6}/i);
-		expect(text).toContain("x-future-key: kept");
-		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([PROJECT_SETTINGS_PATH]);
-	});
-
-	it("an unrelated settings write leaves an unknown or excluded data-colour value untouched (as an older build's writer does)", async () => {
-		const root = copyFixture("series");
-		put(root, "data-colour: red\nx-future-key: kept\n");
-		const project = await open(root);
-		const s = await loadSettings(project, reader(root));
-		await setSetting(project, s, "storyKind", "standalone");
-		const text = fs.readFileSync(PROJECT_MD(root), "utf8");
-		expect(text).toContain("data-colour: red\nx-future-key: kept\n");
-		expect(text).toContain("story-kind: standalone");
-	});
-
-	it("an outside change applies live, through the re-read", async () => {
-		const root = copyFixture("series");
-		put(root, "data-colour: aqua\n");
-		const project = await open(root);
-		const current = await loadSettings(project, reader(root));
-		expect(current.values.dataColour).toBe("aqua");
-		put(root, "data-colour: orange\n");
-		await project.refresh(PROJECT_SETTINGS_PATH);
-		const out = await refreshSettings(project, current, reader(root));
-		expect(out.changed).toEqual(["dataColour"]);
-		expect(current.values.dataColour).toBe("orange");
-	});
-});
-
-describe("the text colours (Brief 17): selection, bold, italic and bold italic", () => {
+describe("the formatting colours (the Fonts page)", () => {
 	const PROJECT_MD = (root: string) => path.join(root, PROJECT_SETTINGS_PATH);
 	const put = (root: string, body: string) => {
 		fs.mkdirSync(path.join(root, "_backstage/storyforge"), { recursive: true });
 		fs.writeFileSync(PROJECT_MD(root), `---\nformat-version: 1\n${body}---\n`);
 	};
 	// The key, the setting, its default, what it accepts, and what it must not (excluded or unknown: draws the default, never rewritten).
+	const OK = ["amber-an00", "flash-b01", "blue-tn01", "text", "yellow", "aqua", "blue", "orange", "purple"]; // Temper's names, and an older build's words
+	const BAD = ["red", "green", "grey", "notification-error", "flash-z09", "'#dbbc7f'", "4", "[flash-a01]"];
 	const CASES = [
-		{ file: "chapter-bar-colour", key: "chapterBarColour", def: "steel", ok: ["steel", "data", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "text", "'#dbbc7f'", "4"] },
-		{ file: "selection-colour", key: "selectionColour", def: "blue", ok: ["plum", "blue", "green", "grey"], bad: ["red", "aqua", "orange", "purple", "text", "'#5c3f4f'", "4", "[blue]"] },
-		{ file: "bold-colour", key: "boldColour", def: "orange", ok: ["text", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "'#dbbc7f'", "4"] },
-		{ file: "italic-colour", key: "italicColour", def: "orange", ok: ["text", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "'#dbbc7f'", "4"] },
-		{ file: "small-heading-colour", key: "smallHeadingColour", def: "text", ok: ["text", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "'#dbbc7f'", "4"] },
-		{ file: "library-header-colour", key: "libraryHeaderColour", def: "text", ok: ["text", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "muted", "4"] },
-		{ file: "placed-colour", key: "placedColour", def: "green", ok: ["text", "yellow", "green", "aqua", "blue", "purple", "orange", "grey"], bad: ["red", "muted", "grey0", "'#a7c080'", "4"] },
-		{ file: "unplaced-colour", key: "unplacedColour", def: "green", ok: ["text", "yellow", "green", "aqua", "blue", "purple", "orange", "grey"], bad: ["red", "muted", "grey0", "4"] },
-		{ file: "data-label-colour", key: "dataLabelColour", def: "muted", ok: ["text", "muted", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "4"] },
-		{ file: "data-value-colour", key: "dataValueColour", def: "text", ok: ["text", "muted", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "4"] },
-		{ file: "rail-colour", key: "railColour", def: "bg2", ok: ["bg1", "bg2", "bg3", "bg4"], bad: ["grey0", "grey1", "grey2", "yellow", "aqua", "blue", "orange", "purple", "red", "green", "grey", "text", "bg5", "4"] }, // a stored grey or data colour (1.11.1 and earlier) draws the default (decision 155)
-		{ file: "bold-italic-colour", key: "boldItalicColour", def: "orange", ok: ["text", "yellow", "aqua", "blue", "orange", "purple"], bad: ["red", "green", "grey", "'#dbbc7f'", "4"] },
+		{ file: "bold-colour", key: "boldColour", def: "flash-a01", ok: OK, bad: BAD },
+		{ file: "italic-colour", key: "italicColour", def: "flash-a01", ok: OK, bad: BAD },
+		{ file: "bold-italic-colour", key: "boldItalicColour", def: "flash-a01", ok: OK, bad: BAD },
+		{ file: "link-colour", key: "linkColour", def: "blue-an00", ok: OK, bad: BAD },
+		{ file: "quote-colour", key: "quoteColour", def: "ambient-dk00", ok: OK, bad: BAD },
+		{ file: "quote-edge-colour", key: "quoteEdgeColour", def: "ambient-dk06", ok: OK, bad: BAD },
+		{ file: "code-colour", key: "codeColour", def: "ambient-dk01", ok: OK, bad: BAD },
+		{ file: "table-heading-colour", key: "tableHeadingColour", def: "text-dk00", ok: OK, bad: BAD },
 	] as const;
 
 	it("every key has its default with no key at all; opening such a project leaves the folder byte-identical", async () => {
@@ -797,6 +674,19 @@ describe("the text colours (Brief 17): selection, bold, italic and bold italic",
 			expect(s.sources[c.key]).toBe("default");
 		}
 		expect(diffSnapshots(before, snapshot(root))).toMatchObject({ changed: [], added: [] });
+	});
+
+	it("the colour keys that Forge: Temper now fixes, and the theme key, are never read and stay in the file through a save", async () => {
+		const root = copyFixture("series");
+		const old = "theme: themes/Mine.md\ncodex-colour: purple\ndata-colour: orange\nselection-colour: green\nrail-colour: bg4\n";
+		put(root, old);
+		const project = await open(root);
+		const s = await loadSettings(project, reader(root));
+		for (const key of ["theme", "codexColour", "dataColour", "selectionColour", "railColour"]) expect(Object.keys(s.values)).not.toContain(key);
+		await setSetting(project, s, "linkColour", "flash-b01");
+		const text = fs.readFileSync(PROJECT_MD(root), "utf8");
+		expect(text).toContain(old);
+		expect(text).toContain("link-colour: flash-b01");
 	});
 
 	it("the retired highlight-colour key (decision 157) is never read, and is left on disk through an unrelated write", async () => {
@@ -870,7 +760,7 @@ describe("Inter is gone and Sofia Sans takes its place (Brief 18)", () => {
 		const before = snapshot(root);
 		const project = await open(root);
 		const s = await loadSettings(project, reader(root));
-		expect([s.values.appearanceNovelFont, s.values.appearanceSeriesFont, s.values.appearanceCodexFont]).toEqual(["Sofia Sans", "Sofia Sans", "SN Pro"]);
+		expect([s.values.appearanceNovelFont, s.values.appearanceSeriesFont, s.values.appearanceCodexFont]).toEqual(["base", "base", "Sofia Sans Semi Condensed"]);
 		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		// an unrelated write leaves the old value alone too
 		await setSetting(project, s, "storyKind", "standalone");
@@ -886,7 +776,7 @@ describe("Inter is gone and Sofia Sans takes its place (Brief 18)", () => {
 		const project = await open(root);
 		const s = await loadSettings(project, reader(root));
 		const v = s.values;
-		expect([v.typeInterfaceFont, v.typeWritingFont, v.appearanceCodexFont, v.appearanceNovelFont, v.appearanceSeriesFont, v.appearanceChapterFont, v.typeBodyFont]).toEqual(["SN Pro", "SN Pro", "SN Pro", "Sofia Sans", "Sofia Sans", "SN Pro", "base"]);
+		expect([v.typeInterfaceFont, v.typeWritingFont, v.appearanceCodexFont, v.appearanceNovelFont, v.appearanceSeriesFont, v.appearanceChapterFont, v.typeBodyFont]).toEqual(["SN Pro", "SN Pro", "Sofia Sans Semi Condensed", "base", "base", "base", "base"]);
 		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		await setSetting(project, s, "storyKind", "standalone");
 		const text = fs.readFileSync(path.join(root, PROJECT_SETTINGS_PATH), "utf8");
@@ -938,11 +828,11 @@ describe("the type styles' settings (Brief 18)", () => {
 		expect(text).toContain("appearance-hint-size: 30");
 		expect(text).toContain("x-future-key: kept");
 	});
-	it("a Navigator part can follow the Interface font, and a stored Inter still draws its default", async () => {
+	it("the Codex list can follow the sidebar font, and a stored Inter still draws its default", async () => {
 		const root = copyFixture("series");
 		put(root, "appearance-codex-font: base\nappearance-novel-font: Inter\n");
 		const s = await loadSettings(await open(root), reader(root));
-		expect([s.values.appearanceCodexFont, s.values.appearanceNovelFont]).toEqual(["base", "Sofia Sans"]);
+		expect([s.values.appearanceCodexFont, s.values.appearanceNovelFont]).toEqual(["base", "base"]);
 	});
 });
 

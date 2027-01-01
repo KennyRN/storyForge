@@ -495,29 +495,18 @@ test.describe("the chapter length bar (decision 160)", () => {
 		await expect(strip(page)).toHaveAttribute("aria-label", /^Chapter length: 2\d of 2,500 words$/);
 	});
 
-	test("its colour is the steel blue until the author chooses one of the five or same as the data bars", async ({ page }) => {
-		const FILL: Record<string, string> = { yellow: "rgb(218, 197, 151)", aqua: "rgb(135, 192, 166)", blue: "rgb(130, 159, 196)", orange: "rgb(229, 158, 119)", purple: "rgb(208, 157, 207)" };
-		const colour = (): Promise<string> => strip(page).locator(".sf-length-fill").evaluate((e) => getComputedStyle(e).backgroundColor);
-		const rail = (): Promise<string> => strip(page).locator(".sf-length-rail").evaluate((e) => getComputedStyle(e).backgroundColor);
-		const set = (text: string) => page.evaluate(async ({ path, text }) => {
+	test("its colour is the steel blue, and the keys that once changed it do nothing and stay in the file", async ({ page }) => {
+		const part = (name: string): Promise<string> => strip(page).locator(name).evaluate((e) => getComputedStyle(e).backgroundColor);
+		await openWith(page, 100);
+		expect(await part(".sf-length-fill")).toBe("rgb(130, 159, 196)");
+		expect(await part(".sf-length-rail")).toBe("rgb(43, 46, 51)"); // the working background, bg0
+		const text = "---\nformat-version: 1\ndata-colour: orange\nchapter-bar-colour: purple\nstory-kind: standalone\n---\n";
+		await page.evaluate(async ({ path, text }) => {
 			await window.__preview.touch(path, text);
 			window.__preview.emit("watch-batch", { paths: [path], rescan: false });
 		}, { path: SETTINGS, text });
-		await openWith(page, 100);
-		expect(await colour()).toBe(FILL.blue); // the default data colour
-		expect(await rail()).toBe("rgb(43, 46, 51)"); // the working background, bg0
-		await set("---\nformat-version: 1\ndata-colour: orange\n---\n");
-		await expect.poll(colour).toBe(FILL.blue); // nothing chosen: the steel blue, not the data colour
-		await set("---\nformat-version: 1\ndata-colour: orange\nchapter-bar-colour: data\n---\n");
-		await expect.poll(colour).toBe(FILL.orange); // "same as the data bars" follows the data colour
-		for (const [name, rgb] of Object.entries(FILL)) {
-			await set(`---\nformat-version: 1\ndata-colour: orange\nchapter-bar-colour: ${name}\n---\n`);
-			await expect.poll(colour).toBe(rgb);
-		}
-		for (const bad of ["red", "green", "grey"]) {
-			await set(`---\nformat-version: 1\ndata-colour: orange\nchapter-bar-colour: ${bad}\n---\n`);
-			await expect.poll(colour).toBe(FILL.blue); // an excluded or unknown value draws the default (the steel blue)
-		}
-		expect(await onDisk(page, SETTINGS)).toContain("chapter-bar-colour: grey"); // and is never rewritten
+		await expect(page.locator(".sf-nav-series")).toHaveCount(0); // the file has been read again
+		expect(await part(".sf-length-fill")).toBe("rgb(130, 159, 196)");
+		expect(await onDisk(page, SETTINGS)).toBe(text);
 	});
 });

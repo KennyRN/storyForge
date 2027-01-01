@@ -1,11 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { flipFace, openPreview, openSettingsDialog } from "./helpers";
 
-// Brief 17 (decision 122): the colour round. The selection (the bug and the setting), find matches, the Text colours in Settings.
+// Brief 17 (decision 122): the colour round. The selection, find matches, and the formatting colours, which the Fonts page sets.
 
 const SETTINGS = "_backstage/storyforge/project.md";
 const BLUE = "rgb(41, 73, 111)"; // the default selection (round two)
-const PLUM = "rgb(92, 63, 79)";
 const BG2 = "rgb(81, 84, 89)";
 const CM_FOCUSED_BUG = "rgb(215, 212, 240)"; // CodeMirror's own, #d7d4f0
 
@@ -75,21 +74,18 @@ test.describe("the selection", () => {
 		expect(await line.evaluate((e) => getComputedStyle(e, "::selection").backgroundColor)).toBe(BLUE);
 	});
 
-	test("page text and text boxes take the chosen colour through ::selection, and with the window not active it is bg2", async ({ page }) => {
+	test("page text and text boxes take the app's colour through ::selection, and with the window not active it is bg2", async ({ page }) => {
 		await openProject(page);
 		const selectionOf = () => page.evaluate(() => getComputedStyle(document.querySelector(".sf-nav-lead") ?? document.body, "::selection").backgroundColor);
 		await page.evaluate(() => { document.documentElement.dataset.window = "active"; });
 		expect(await selectionOf()).toBe(BLUE);
-		await outside(page, "---\nformat-version: 1\nselection-colour: green\n---\n");
-		const rounded = async () => ((await selectionOf()).match(/-?[\d.]+/g) ?? []).map((n) => Number(n).toFixed(3)); // the engines write a mixed colour to different lengths
-		await expect.poll(rounded).toEqual(["0.385", "0.004", "0.023"]);
 		// The app marks the page when the window loses or gets focus; inactive, the same text draws neutral bg2.
 		await page.evaluate(() => window.dispatchEvent(new Event("blur")));
 		await expect(page.locator("html")).toHaveAttribute("data-window", /active|inactive/);
 		await page.evaluate(() => { document.documentElement.dataset.window = "inactive"; });
 		expect(await selectionOf()).toBe(BG2);
 		await page.evaluate(() => { document.documentElement.dataset.window = "active"; });
-		expect(await rounded()).toEqual(["0.385", "0.004", "0.023"]);
+		expect(await selectionOf()).toBe(BLUE);
 	});
 });
 
@@ -115,7 +111,7 @@ test.describe("find matches", () => {
 test.describe("bold, italic and bold italic colours", () => {
 	const FG = "rgb(188, 170, 141)";
 	const MUTED = "rgb(149, 151, 154)";
-	const COLOURS: Record<string, string> = { yellow: "rgb(218, 197, 151)", aqua: "rgb(135, 192, 166)", blue: "rgb(130, 159, 196)", orange: "rgb(229, 158, 119)", purple: "rgb(208, 157, 207)" };
+	const COLOURS: Record<string, string> = { yellow: "rgb(218, 197, 151)", aqua: "rgb(135, 192, 166)", blue: "rgb(130, 159, 196)", orange: "rgb(229, 158, 119)", purple: "rgb(208, 157, 207)", "flash-c01": "rgb(168, 166, 250)" };
 	const css = (loc: Locator, prop: string) => loc.first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
 	async function write(page: Page, text: string): Promise<Locator> {
 		const content = page.locator(".sf-slot--centre .cm-content");
@@ -128,8 +124,8 @@ test.describe("bold, italic and bold italic colours", () => {
 	test('"Text colour" draws as before: fg, a real 700 and a real italic', async ({ page }) => {
 		await openProject(page);
 		await outside(page, "---\nformat-version: 1\nbold-colour: text\nitalic-colour: text\nbold-italic-colour: text\n---\n");
-		await expect(page.locator("html")).toHaveAttribute("data-bold-italic-colour", "text");
 		const content = await write(page, "a **bold** and *italic* and ***both*** x\nplain");
+		await expect.poll(() => css(content.locator(".sf-strong.sf-em"), "color")).toBe(FG);
 		for (const [sel, weight, style] of [[".sf-strong:not(.sf-em)", "700", "normal"], [".sf-em:not(.sf-strong)", "400", "italic"], [".sf-strong.sf-em", "700", "italic"]] as const) {
 			const span = content.locator(sel);
 			expect(await css(span, "color"), sel).toBe(FG);
@@ -141,12 +137,11 @@ test.describe("bold, italic and bold italic colours", () => {
 	});
 
 	for (const [key, selector, other] of [["bold-colour", ".sf-strong:not(.sf-em)", ".sf-em:not(.sf-strong)"], ["italic-colour", ".sf-em:not(.sf-strong)", ".sf-strong:not(.sf-em)"], ["bold-italic-colour", ".sf-strong.sf-em", ".sf-strong:not(.sf-em)"]] as const) {
-		test(`${key}: each of the five colours applies to its own kind only; red, green and unknown draw the default orange; weight and italic are unchanged`, async ({ page }) => {
+		test(`${key}: an older build's five words and Temper's own names apply to its own kind only; red, green and unknown draw the default orange; weight and italic are unchanged`, async ({ page }) => {
 			await openProject(page);
 			const content = await write(page, "a **bold** and *italic* and ***both*** x\nplain");
 			for (const [name, rgb] of Object.entries(COLOURS)) {
 				await outside(page, `---\nformat-version: 1\n${key}: ${name}\n---\n`);
-				await expect(page.locator("html")).toHaveAttribute(`data-${key}`, name);
 				await expect.poll(() => css(content.locator(selector), "color")).toBe(rgb);
 				expect(await css(content.locator(other), "color")).toBe(COLOURS.orange); // the other kinds keep their own (the default, orange): no mixing
 			}

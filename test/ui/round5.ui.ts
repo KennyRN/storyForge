@@ -78,7 +78,7 @@ test("Settings' left-hand list has Kenny's icons (Backups: the Back Up shield) b
 test("no page of Settings has a header inside it, and Writing has four sub-pages", async ({ page }) => {
 	await openProject(page);
 	await openSettingsDialog(page);
-	const subs: Record<string, string[]> = { General: ["general", "sidebar widths"], Palettes: [], Writing: ["typing behaviours", "names", "shortcodes", "special characters"], Sessions: [], Backups: [] };
+	const subs: Record<string, string[]> = { General: ["general", "sidebar widths"], Writing: ["typing behaviours", "names", "shortcodes", "special characters"], Sessions: [], Backups: [] };
 	for (const [top, list] of Object.entries(subs)) {
 		await dialog(page).locator(".sf-settings-tabs").getByRole("tab", { name: top.toLowerCase(), exact: true }).click();
 		if (top === "Writing") expect(await dialog(page).locator(".sf-settings-subtabs").getByRole("tab").allInnerTexts()).toEqual(list);

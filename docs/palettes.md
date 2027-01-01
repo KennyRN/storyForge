@@ -1,3 +1,5 @@
+> **Not in the app now (1 January 2027).** Palettes and saved themes went with the theme mode; the code was last whole at commit `9de9e52`. Files already in `_backstage/storyforge/palettes/` and `themes/` are neither read nor changed.
+
 # Palettes and saved themes (Brief 26, H1)
 
 Branch `theme-mode`, surveyed at app version 1.13.0, after the commit "the tabs are the library side's own icons; the panel widths tab is two Settings sliders" (decision 195). **Nothing in the app has changed for this document.** Mock-ups (2x, drawn as static HTML, rough like Brief 25's; Chromium) are in `docs/palettes-mockups/` (`mockup.html` and six PNGs). H1 stops here for rulings.

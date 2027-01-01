@@ -139,6 +139,7 @@
 	font-size: 0.9em;
 }
 .sf-table-head {
+	color: var(--purpose-table-head);
 	font-weight: 600;
 }
 .sf-hr {

@@ -15,8 +15,8 @@ const WAIT_MS = 300;
  * **The tools only read.** They follow the chapter's text through `EditorHost.watchText`, as the read-only chapter text does, and never reach the
  * prose writer, a session or the disk (an architecture test). Changing the words is the author's own typing in the chapter.
  */
-export function mountEditingTools(host: HTMLElement, model: AppModel, opts: { /** The tool that starts open (the theme mode, so its underlines are there to be seen). */ open?: EditingCheckId } = {}): () => void {
-	let open: EditingCheckId | null = opts.open ?? null;
+export function mountEditingTools(host: HTMLElement, model: AppModel): () => void {
+	let open: EditingCheckId | null = null;
 	let path: string | null = null;
 	let text: string | null = null;
 	let finds: EditingFinds | null = null;

@@ -191,8 +191,8 @@ try {
 	else console.log("opening the project (with project-started and book-started in it) wrote nothing: every file byte for byte as before");
 	if (hasReadout()) problems.push("the session readout was showing before anything was switched on");
 	windowShot("sync-before");
-	// 1. Outside: switch the readout on and the Codex colour to green.
-	writeFileSync(settingsFile, base("show-session-readout: true\ncodex-colour: green\n"));
+	// 1. Outside: switch the readout on and bold to green-blue.
+	writeFileSync(settingsFile, base("show-session-readout: true\nbold-colour: flash-b01\n"));
 	if (!(await until(() => hasReadout(), 8000))) problems.push("the session readout did not appear after project.md was changed from outside");
 	await sleep(600);
 	windowShot("sync-after-outside-edit");

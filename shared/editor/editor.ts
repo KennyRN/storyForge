@@ -48,7 +48,7 @@ const common = [
 
 /**
  * The webview's own spelling and grammar marks, on or off for one editor. The attribute is on the whole editor as well as its text, so the find
- * and replace boxes follow it too. An editor that doesn't ask (the theme mode's specimen, a read-only view) has them off.
+ * and replace boxes follow it too. An editor that doesn't ask (the Fonts page's sample chapter, a read-only view) has them off.
  */
 const spelling = (on: boolean) => [EditorView.contentAttributes.of({ spellcheck: String(on) }), EditorView.editorAttributes.of({ spellcheck: String(on) })];
 
@@ -121,7 +121,7 @@ export function mountSessionEditor(parent: HTMLElement, session: EditorDocument,
 }
 
 /**
- * The theme mode's specimen (Brief 25 §2.5): the chapter editor's own extensions (the typing aids, the dressing, find and the links) over a
+ * The Fonts page's sample chapter (Brief 25 §2.5): the chapter editor's own extensions (the typing aids, the dressing, find and the links) over a
  * piece of text that belongs to nobody. Editable, in memory only: it takes no `EditorDocument`, imports no writer and no tracker, and reports
  * nothing to either. An architecture test keeps it so.
  */

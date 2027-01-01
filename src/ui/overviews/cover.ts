@@ -9,7 +9,7 @@ import { menuPoint, showMenu } from "../kit/menu";
 import type { AppModel } from "../model";
 
 const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
-/** What each window's model has drawn: blob URLs by cover, kept until the file changes (its name, size or time), and the covers already reported as not showing, by version (one notice per failure, not one per redraw). Kept by model, so the theme mode's sample never takes the place of the project's covers. */
+/** What each window's model has drawn: blob URLs by cover, kept until the file changes (its name, size or time), and the covers already reported as not showing, by version (one notice per failure, not one per redraw). Kept by model, so the Fonts page's sample never takes the place of the project's covers. */
 interface CoverMemory {
 	shown: Map<string, { version: string; url: string }>;
 	reported: Set<string>;
@@ -20,7 +20,7 @@ const memoryOf = (model: AppModel): CoverMemory => {
 	if (!m) memories.set(model, (m = { shown: new Map(), reported: new Set() }));
 	return m;
 };
-/** Lets go of a model's pictures (the theme mode closing). */
+/** Lets go of a model's pictures (the Fonts page closing). */
 export function forgetCovers(model: AppModel): void {
 	for (const { url } of memories.get(model)?.shown.values() ?? []) URL.revokeObjectURL(url);
 	memories.delete(model);

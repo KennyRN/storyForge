@@ -22,17 +22,17 @@ test.describe("settings sections", () => {
 		await openProject(page);
 		await openSettings(page);
 		const tabs = dialog(page).locator(".sf-settings-tabs").getByRole("tab");
-		expect(await tabs.allInnerTexts()).toEqual(["general", "palettes", "writing", "sessions", "backups"]);
-		expect(await dialog(page).locator(".sf-settings-subtabs").getByRole("tab").allInnerTexts()).toEqual(["general", "sidebar widths"]); // General is one entry with three sub-pages
+		expect(await tabs.allInnerTexts()).toEqual(["general", "writing", "sessions", "backups"]);
+		expect(await dialog(page).locator(".sf-settings-subtabs").getByRole("tab").allInnerTexts()).toEqual(["general", "sidebar widths"]); // General is one entry with two sub-pages
 		await expect(dialog(page).locator(".sf-settings-tabs").getByRole("tab", { name: "general", exact: true })).toHaveAttribute("aria-selected", "true");
 		await expect(dialog(page).getByRole("tabpanel")).toHaveCount(1);
 		await expect(dialog(page).getByLabel("Opens in")).toBeVisible();
 		await expect(dialog(page).getByLabel("Series numbering")).toBeVisible(); // general and story are one sub-page (Brief 19)
 		await dialog(page).locator(".sf-settings-tabs").getByRole("tab", { name: "general", exact: true }).focus();
 		await page.keyboard.press("ArrowDown");
-		await expect(dialog(page).getByRole("tab", { name: "palettes", exact: true })).toHaveAttribute("aria-selected", "true");
-		await expect(dialog(page).getByRole("tab", { name: "palettes", exact: true })).toBeFocused();
-		await expect(dialog(page).getByText("appearance", { exact: true })).toHaveCount(0); // every colour and text style is in the theme mode (decision 205)
+		await expect(dialog(page).getByRole("tab", { name: "writing", exact: true })).toHaveAttribute("aria-selected", "true");
+		await expect(dialog(page).getByRole("tab", { name: "writing", exact: true })).toBeFocused();
+		await expect(dialog(page).getByRole("button", { name: "fonts", exact: true })).toBeVisible(); // under the sections: it opens a page of the window, so it is not a tab
 		expect(await projectMd(page)).toBe("");
 	});
 
@@ -51,29 +51,18 @@ test.describe("settings sections", () => {
 
 });
 
-test.describe("the data colour (Brief 15)", () => {
-	test("bg_dim on each of the five colours is 4.5:1 or more, and on the frame's grey0 3:1 or more, by measurement; the heatmap keeps blue", async ({ page }) => {
+test.describe("the progress bars' colour", () => {
+	test("a name on the bar reads 4.5:1 or more by measurement, and the heatmap shares the bar's colour", async ({ page }) => {
 		await openProject(page);
 		const lum = (c: string): number => {
 			const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
 			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 		};
 		const ratio = (a: string, b: string): number => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-		const colours = await page.evaluate(() => {
-			const probe = (v: string): string => { const i = document.createElement("i"); i.style.color = `var(${v})`; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-			const out: Record<string, { fill: string; text: string; frame: string; heat: string }> = {};
-			for (const c of ["yellow", "aqua", "blue", "orange", "purple"]) {
-				document.documentElement.dataset.dataColour = c;
-				out[c] = { fill: probe("--purpose-data-fill"), text: probe("--purpose-text-on-data"), frame: probe("--purpose-data-frame"), heat: probe("--purpose-heat-d") };
-			}
-			return out;
-		});
-		expect(new Set(Object.values(colours).map((c) => c.fill)).size).toBe(5);
-		for (const [name, c] of Object.entries(colours)) {
-			expect(ratio(c.text, c.fill), `${name}: name on the bar`).toBeGreaterThanOrEqual(4.5);
-			// Fix 11: the rail is bg2 (decision 155) and the names stay bg_dim across the fill and the rail (decision 158): 1.57:1 over the rail, accepted by Kenny
-			expect(ratio(c.text, c.frame), `${name}: name on the default rail (decision 158)`).toBeGreaterThan(1.4);
-			expect(c.heat, `${name}: the heatmap does not follow`).toBe(colours.aqua.fill);
-		}
+		const [fill, text, frame, heat] = await page.evaluate(() => ["data-fill", "text-on-data", "data-frame", "heat-d"].map((p) => { const i = document.createElement("i"); i.style.color = `var(--purpose-${p})`; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }));
+		expect(fill).toBe("rgb(135, 192, 166)");
+		expect(ratio(text, fill)).toBeGreaterThanOrEqual(4.5);
+		expect(ratio(text, frame)).toBeGreaterThan(1.4); // the name over the empty rail (decision 158), accepted by Kenny
+		expect(heat).toBe(fill);
 	});
 });

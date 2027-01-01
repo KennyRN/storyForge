@@ -196,7 +196,7 @@ test.describe("the Codex card on the storytelling side", () => {
 		expect(top).toBe(true);
 	});
 
-	test("every Codex colour is at least 4.5:1 on the card, and the card's colour on it (the highlight) the same", async ({ page }) => {
+	test("the Codex list's text is at least 4.5:1 on the card, and the card's colour on it (the highlight) the same", async ({ page }) => {
 		await openProject(page);
 		const worst = await page.evaluate(() => {
 			const lum = (c: string) => { const [r, g, b] = c.match(/\d+/g)!.slice(0, 3).map((x) => { const v = Number(x) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -204,7 +204,7 @@ test.describe("the Codex card on the storytelling side", () => {
 			const probe = (v: string) => { const d = document.createElement("i"); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
 			const card = probe("--purpose-editor-bg");
 			const out: Record<string, number> = {};
-			for (const name of ["text", "yellow", "green", "aqua", "blue", "purple", "orange", "grey"]) out[name] = ratio(probe(`--purpose-codex-choice-${name}`), card);
+			for (const name of ["codex", "text"]) out[name] = ratio(probe(`--purpose-${name}`), card);
 			return out;
 		});
 		for (const [name, r] of Object.entries(worst)) expect(r, name).toBeGreaterThanOrEqual(4.5);

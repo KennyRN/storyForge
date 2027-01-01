@@ -8,7 +8,7 @@ const MARGIN = 3 / 24;
  * The library tabs' icon line, measured once (Tweaks 2, §1.1; Brief 31): where the drawing begins and ends, not the icon element's box, which includes the
  * grid's own margin. Everything that lines up with the tabs uses these two lines: the titles' baseline sits on `bottom` (the novel and series pages, and the
  * series context panel's title), and the Codex and Archive pages start at `top`. Null when the tabs are not on that stage (the storytelling side), or it isn't
- * drawn (hidden under the theme mode).
+ * drawn (hidden under the Fonts page).
  */
 export function tabIconLine(stage: ParentNode): { top: number; bottom: number } | null {
 	const icon = stage.querySelector(".sf-rail .sf-tab svg")?.getBoundingClientRect();

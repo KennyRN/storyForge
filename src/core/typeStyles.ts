@@ -1,12 +1,12 @@
 /**
  * The type styles (Brief 18, decision 123): every piece of text in the app is drawn by one named style, and the author can change a style's
- * font, weight and size in Settings ▸ Appearance. Two base fonts (Interface and Writing) are what the styles follow unless one names its own.
+ * font, weight and size on the Fonts page (Settings ▸ Fonts). The base fonts are what the styles follow unless one names its own: Interface and Writing, and Sidebar for everything in the storytelling side's left panel.
  * Pure data and small functions; the drawing is `ui/appearance.ts`, the sizes' ranges are docs/type-styles.md §4.
  */
 import { FAMILY_INFO, isFontFamily, nearestWeight, type FontFamily } from "./fontFamilies";
 
-export type BaseFont = "interface" | "writing";
-export const BASE_FONTS: readonly BaseFont[] = ["interface", "writing"];
+export type BaseFont = "interface" | "sidebar" | "writing";
+export const BASE_FONTS: readonly BaseFont[] = ["interface", "sidebar", "writing"];
 /** The value a style's font holds when it follows its base font. */
 export const FOLLOW = "base";
 export type StyleFont = FontFamily | typeof FOLLOW;
@@ -15,7 +15,7 @@ export interface TypeStyle {
 	id: string;
 	name: string;
 	/** Which base font it follows until it names its own. */
-	base: BaseFont;
+	base: "interface" | "writing";
 	weight: number;
 	/** Pixels. */
 	size: number;
@@ -48,8 +48,11 @@ export type TypeStyleId = (typeof TYPE_STYLES)[number]["id"];
 export const INTERFACE_STYLES = TYPE_STYLES.filter((s) => s.base === "interface");
 export const WRITING_STYLES = TYPE_STYLES.filter((s) => s.base === "writing");
 
-/** The base fonts' defaults: SN Pro for both (Brief 31; the Interface was Atkinson Hyperlegible Next from 1.11.1); a stored value that no longer exists draws the default. */
-export const BASE_DEFAULTS: Record<BaseFont, FontFamily> = { interface: "SN Pro", writing: "SN Pro" };
+/**
+ * The base fonts' defaults: SN Pro, except in the storytelling side's left sidebar, which is Sofia Sans throughout (Kenny, 1 January 2027; its Codex list names
+ * Sofia Sans Semi Condensed for itself, `APPEARANCE_DEFAULTS`). A stored value that no longer exists draws the default.
+ */
+export const BASE_DEFAULTS: Record<BaseFont, FontFamily> = { interface: "SN Pro", sidebar: "Sofia Sans", writing: "SN Pro" };
 
 export const styleOf = (id: string): TypeStyle => TYPE_STYLES.find((s) => s.id === id) as TypeStyle;
 export const isStyleFont = (v: unknown): v is StyleFont => v === FOLLOW || isFontFamily(v);

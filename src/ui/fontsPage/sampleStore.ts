@@ -1,7 +1,7 @@
 import { BackendError, type Backend, type ScanEntry, type Stat, type TempLeftover } from "../../core/backend/types";
 
 /**
- * The theme mode's sample project's store (Brief 25, decision 183): an in-memory Backend that is built once, while the sample is made, and
+ * The Fonts page's sample project's store (Brief 25, decision 183): an in-memory Backend that is built once, while the sample is made, and
  * then **frozen**. A frozen store refuses every write by throwing (so a wrong route is caught by a test, never silently accepted), and keeps
  * a list of what it refused. Nothing here touches the disk, and nothing is ever read from one. Small and purpose-made: the test helpers
  * under `test/` are not reused.
@@ -32,7 +32,7 @@ export class SampleStore implements Backend {
 	private guardWrite(op: string, path: string): void {
 		if (!this.frozen) return;
 		this.refused.push(`${op}:${path}`);
-		throw new BackendError("EACCES", "The theme mode's sample is read-only.", path);
+		throw new BackendError("EACCES", "The Fonts page's sample is read-only.", path);
 	}
 
 	private addFolder(path: string): void {

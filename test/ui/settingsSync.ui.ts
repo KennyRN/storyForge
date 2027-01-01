@@ -22,24 +22,19 @@ const outside = (page: Page, text: string) =>
 const onDisk = (page: Page): Promise<string | null> => page.evaluate((p) => window.__preview.read(p), SETTINGS);
 
 test.describe("settings changed elsewhere", () => {
-	test("an outside change to the data colour applies at once, and the re-read writes nothing; a hand-edited red draws blue", async ({ page }) => {
-		await openProject(page);
-		const text = "---\nformat-version: 1\ndata-colour: purple\n---\n";
-		await outside(page, text);
-		await expect(page.locator("html")).toHaveAttribute("data-data-colour", "purple");
-		expect(await onDisk(page)).toBe(text);
-		const red = "---\nformat-version: 1\ndata-colour: red\n---\n";
-		await outside(page, red);
-		await expect(page.locator("html")).toHaveAttribute("data-data-colour", "aqua");
-		expect(await onDisk(page)).toBe(red);
-	});
+	const bold = (page: Page) => page.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--purpose-emphasis-bold)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
 
-	test("an outside change to the Codex colour applies at once, and the re-read writes nothing", async ({ page }) => {
+	test("an outside change to a formatting colour and a font applies at once, and the re-read writes nothing; a hand-edited red draws the default", async ({ page }) => {
 		await openProject(page);
-		const text = "---\nformat-version: 1\ncodex-colour: green\n---\n";
+		const text = "---\nformat-version: 1\nbold-colour: flash-d01\nappearance-interface-font: Aleo\n---\n";
 		await outside(page, text);
-		await expect(page.locator("html")).toHaveAttribute("data-codex-colour", "green");
+		await expect.poll(() => bold(page)).toBe("rgb(208, 157, 207)");
+		expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?Aleo/);
 		expect(await onDisk(page)).toBe(text);
+		const red = "---\nformat-version: 1\nbold-colour: red\n---\n";
+		await outside(page, red);
+		await expect.poll(() => bold(page)).toBe("rgb(229, 158, 119)");
+		expect(await onDisk(page)).toBe(red);
 	});
 
 	test("an open settings dialog follows an outside change", async ({ page }) => {
@@ -91,14 +86,14 @@ test.describe("a settings file that can't be used", () => {
 
 	test("deleted: a quiet notice once, and the last values stay", async ({ page }) => {
 		await openProject(page);
-		await outside(page, "---\nformat-version: 1\ncodex-colour: green\n---\n");
-		await expect(page.locator("html")).toHaveAttribute("data-codex-colour", "green");
+		await outside(page, "---\nformat-version: 1\nseries-numbering-style: roman-upper\n---\n");
+		await expect.poll(() => page.evaluate(() => window.__app?.running?.settings.values.seriesNumberingStyle)).toBe("roman-upper");
 		await page.evaluate(async (p) => {
 			await window.__preview.rename(p, "_backstage/storyforge/project-gone.md");
 			window.__preview.emit("watch-batch", { paths: [p], rescan: false });
 		}, SETTINGS);
 		await expect(page.getByRole("status").filter({ hasText: "return to their defaults" })).toHaveCount(1);
-		await expect(page.locator("html")).toHaveAttribute("data-codex-colour", "green"); // last values stay
+		expect(await page.evaluate(() => window.__app?.running?.settings.values.seriesNumberingStyle)).toBe("roman-upper"); // last values stay
 	});
 
 	test("newer format: a sticky notice with Close and Reopen, and settings can't be changed", async ({ page }) => {

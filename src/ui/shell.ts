@@ -62,7 +62,7 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	const lengthBar = el("div", {});
 	const centreWrap = el("div", { class: "sf-centre-wrap" }, centre, overview, library, lengthBar);
 	const lore = el("aside", { class: "sf-slot sf-slot--lore", attrs: { "aria-label": "Context" } });
-	// The editor host fills and empties its element; the bottom row (the special-characters button) lives below it, not inside it.
+	// The editor host fills and empties its element; the bottom row lives below it, not inside it.
 	// A note, when there is one, sits on a card inside the host; the host's padding is the card's margin (the one gap, `--gap`).
 	const loreHost = el("div", { class: "sf-lore-host" });
 	const loreRow = el("div", { class: "sf-context-row" });

@@ -1,3 +1,5 @@
+> **Not in the app now (1 January 2027).** Kenny rolled the theme mode back to one page, Fonts (`src/ui/fontsPage/`, opened from Settings). This document describes what was built before that; the code was last whole at commit `9de9e52`. Themes are on the roadmap to be built again.
+
 # Theme mode (Brief 25): H1 survey, partial (second pass)
 
 Branch `theme-mode`, from `main` at `92d3103` (v1.13.0). Nothing in the app has changed. **This is a partial H1:** the code survey is done. The mock-ups, the passages and the two engine checks are not (see "Not yet done").

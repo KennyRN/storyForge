@@ -89,7 +89,7 @@ export function textField(spec: FieldSpec, bin?: FieldBin): TextField {
 		});
 
 	const view: EditorView = new EditorView({ parent: wrapper, state: makeState("") });
-	trackWriting(view); // the special-characters button puts a character in the field the author last wrote in
+	trackWriting(view); // Edit ▸ Special Characters puts a character in the field the author last wrote in
 	const textNow = (): string => view.state.doc.toString();
 	const state = new FieldState({
 		...spec,

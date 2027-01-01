@@ -1,5 +1,5 @@
 /**
- * What the library side of the theme mode shows beside *Hereward the Wake* (Brief 27 §3): the series, two more novels, synopses, a plot note and an archived
+ * What the sample project's library holds beside *Hereward the Wake* (Brief 27 §3): the series, two more novels, synopses, a plot note and an archived
  * entry. **The two other novels, and every word here, are invented for the sample;** none of it is Kingsley's, and the series description says so on screen.
  */
 export const SPECIMEN_DESCRIPTION = "Three novels of the fens after the Conquest. *Hereward the Wake* is Charles Kingsley’s; the other two are invented for this sample, and nobody has written them.";

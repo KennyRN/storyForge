@@ -1,5 +1,5 @@
 /**
- * The theme mode's sample Codex (Brief 25 §2.3): people and places named in chapter XXIX, written fresh for the specimen. Between them the notes
+ * The Fonts page's sample Codex (Brief 25 §2.3): people and places named in chapter XXIX, written fresh for the specimen. Between them the notes
  * carry every element the editor dresses: bold, italic, bold italic, a link, a block quote, inline code, a table and the five GFM alerts.
  * Types are the registry's own (person, place, populace), so the type icons show.
  */

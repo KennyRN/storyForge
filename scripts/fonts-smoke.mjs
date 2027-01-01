@@ -190,15 +190,15 @@ try {
 	check(soft === plain, "a stored Softness is never read (1.10.0): Fraunces draws the same whatever the key holds");
 	const big = await measure("Sofia Sans at 1.5 rem", { font: "Sofia Sans", weight: 400, size: 1.5 });
 	check(big > drawn["Sofia Sans"] * 1.3, "a size of 1.5 rem draws larger than 1 rem");
-	// The two base fonts (Brief 18). The Codex list is a Navigator part that can follow the Interface font; its widths are what is read. (The start screen
+	// The two base fonts (Brief 18). The Codex list is a Navigator part that can follow the sidebar font; its widths are what is read. (The start screen
 	// draws the defaults whatever project.md holds, and a card's text is not exposed through accessibility, so it can't be the probe.)
-	const follows = await measure("the Codex list follows the Interface font (SN Pro, the default)", { font: "base", weight: 400, size: 1 });
-	check(follows === drawn["SN Pro"], "a Codex list that follows the Interface font draws in it (SN Pro, the default)");
-	const aleo = await measure("the Interface font changed to Aleo", { font: "base", weight: 400, size: 1 }, ["appearance-interface-font: Aleo"]);
-	check(aleo === drawn.Aleo, "changing the Interface font changes a part that follows it (it draws exactly as Aleo does)");
-	const ownA = await measure("Codex names Courier Prime, Interface font Aleo", { font: "Courier Prime", weight: 400, size: 1 }, ["appearance-interface-font: Aleo"]);
-	const ownB = await measure("Codex names Courier Prime, Interface font Fraunces", { font: "Courier Prime", weight: 400, size: 1 }, ["appearance-interface-font: Fraunces"]);
-	check(ownA === ownB && ownA === drawn["Courier Prime"], "a part that names its own font does not move when the Interface font does");
+	const follows = await measure("the Codex list follows the sidebar font (Sofia Sans, the default)", { font: "base", weight: 400, size: 1 });
+	check(follows === drawn["Sofia Sans"], "a Codex list that follows the sidebar font draws in it (Sofia Sans, the default)");
+	const aleo = await measure("the sidebar font changed to Aleo", { font: "base", weight: 400, size: 1 }, ["appearance-sidebar-font: Aleo"]);
+	check(aleo === drawn.Aleo, "changing the sidebar font changes a part that follows it (it draws exactly as Aleo does)");
+	const ownA = await measure("Codex names Courier Prime, sidebar font Aleo", { font: "Courier Prime", weight: 400, size: 1 }, ["appearance-sidebar-font: Aleo"]);
+	const ownB = await measure("Codex names Courier Prime, sidebar font Fraunces", { font: "Courier Prime", weight: 400, size: 1 }, ["appearance-sidebar-font: Fraunces"]);
+	check(ownA === ownB && ownA === drawn["Courier Prime"], "a part that names its own font does not move when the sidebar font does");
 	const writing = await measure("the Writing font changed to Aleo (the interface must not move)", { font: "base", weight: 400, size: 1 }, ["appearance-writing-font: Aleo"]);
 	check(writing === follows, "the Writing font leaves the interface alone");
 } finally {

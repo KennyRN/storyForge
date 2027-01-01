@@ -122,10 +122,10 @@ test.describe("the icons are plain and take the colour round them", () => {
 		expect(await d(page.locator(".sf-zone-add").first())).toMatch(CIRCLE);
 	});
 
-	test("Settings' five sections each have their icon", async ({ page }) => {
+	test("Settings' sections and Fonts each have their icon", async ({ page }) => {
 		await openProject(page);
 		await openSettingsDialog(page);
-		expect(await page.locator(".sf-settings-tab svg").evaluateAll((all) => all.map((e) => (e as SVGElement).dataset.icon))).toEqual(["settings", "palette", "keyboard", "clipboard", "backup"]);
+		expect(await page.locator(".sf-settings-tab svg").evaluateAll((all) => all.map((e) => (e as SVGElement).dataset.icon))).toEqual(["settings", "keyboard", "clipboard", "backup", "fonts"]);
 		await shot(page, "icons-settings");
 	});
 });
@@ -142,13 +142,14 @@ test.describe("notifications have their own face", () => {
 		await shot(page, "notice-atkinson");
 	});
 
-	test("Atkinson is in no font list, and a project that stored it draws SN Pro and keeps its file as it was", async ({ page }) => {
+	test("Atkinson is in no font list, and a project that stored it draws the defaults and keeps its file as it was", async ({ page }) => {
 		const stored = "appearance-interface-font: Atkinson Hyperlegible Next\nappearance-codex-font: Atkinson Hyperlegible Next\n";
 		await openProject(page, stored);
 		expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?SN Pro\b/);
-		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?SN Pro\b/);
-		await page.evaluate(() => window.__preview.emit("menu", "theme-mode"));
-		await expect(page.getByLabel("interface font", { exact: true })).toBeVisible();
+		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Sofia Sans Semi Condensed\b/);
+		await openSettingsDialog(page);
+		await page.getByRole("dialog").getByRole("button", { name: "fonts", exact: true }).click();
+		await expect(page.getByLabel("Interface Font", { exact: true })).toBeVisible();
 		expect((await page.locator("select option").allTextContents()).filter((t) => /Atkinson/i.test(t))).toEqual([]);
 		expect(await page.evaluate(() => window.__preview.read("_backstage/storyforge/project.md"))).toBe(`---\nformat-version: 1\n${stored}---\n`);
 	});

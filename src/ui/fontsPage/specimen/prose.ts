@@ -1,5 +1,5 @@
 /**
- * The theme mode's specimen text (Brief 25, decision 182): chapter XXIX of Charles Kingsley's *Hereward the Wake* (1866; public domain),
+ * The Fonts page's sample chapter text (Brief 25, decision 182): chapter XXIX of Charles Kingsley's *Hereward the Wake* (1866; public domain),
  * prepared once and frozen in the house style: spaced en dashes in place of Kingsley's dashes, italics as emphasis, a chapter heading and
  * a scene break, and one added line of the special characters. Nothing here is read from or written to a project or the disk.
  */

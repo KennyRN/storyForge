@@ -66,11 +66,11 @@ test.describe("SN Pro", () => {
 
 	test("the Codex list, on the storytelling side and on the library side", async ({ page }) => {
 		await openProject(page);
-		// The Codex list is the author's choice (default SN Pro since Brief 31), on both sides (the library side took the storytelling side's settings in Fix 7 polish).
-		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toContain("SN Pro");
+		// The Codex list is the author's choice: Sofia Sans Semi Condensed until then, on both sides (Kenny, 1 January 2027).
+		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Sofia Sans Semi Condensed\b/);
 		await flipSide(page);
 		await page.getByRole("tab", { name: "codex" }).click();
-		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toContain("SN Pro");
+		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Sofia Sans Semi Condensed\b/);
 		await shot(page, "look-codex-library");
 	});
 
@@ -95,8 +95,8 @@ test.describe("SN Pro", () => {
 		const interfaceFamily = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-interface").trim());
 		for (const [what, loc] of [
 			["the body", page.locator("body")],
-			["the stats", page.locator(".sf-stats")],
-			["the stats", page.locator(".sf-stats-value")],
+			["the centre", page.locator(".sf-slot--centre")],
+			["the context panel", page.locator(".sf-slot--lore")],
 		] as [string, Locator][]) {
 			const family = (await style(loc.first())).family;
 			expect(family, what).toMatch(/^"?SN Pro"?/); // first, with Arial then the system's as the fallback for characters it lacks: never the system font itself

@@ -13,7 +13,7 @@ import { averagePace, bookOfChapter } from "../../../core/sessionFigures";
 import { heatScale, heatStep } from "../../screens/history/heatmap";
 import { chapterLengthBarState } from "../../overviews/bars";
 
-describe("the theme mode's sample project", () => {
+describe("the Fonts page's sample project", () => {
 	it("has a planned chapter length of 2,500, so the chapter length bar is shown, nearly full, on entering", async () => {
 		const s = await buildSampleProject();
 		const target = readBookFrontmatter(s.project, s.book)?.plannedChapterLength ?? null;

@@ -6,12 +6,12 @@ import type { AppModel } from "./model";
 import { openRenameCodex } from "./screens/renameCodex";
 import { openNewProject } from "./screens/start";
 import { openSettings } from "./screens/settings";
-import { isThemeModeOpen, themeModeFind, themeModeFlip, toggleThemeMode } from "./themeMode/themeMode";
+import { fontsPageFind, isFontsPageOpen } from "./fontsPage/fontsPage";
 
 /** Items that need a project open. */
-const NEEDS_PROJECT = ["new-chapter", "close-project", "find", "replace", "flip-face", "toggle-lore", "backup-now", "settings", "archive", "rename", "theme-mode", "typewriter-scrolling"];
-/** While the theme mode is open (Brief 25, decision 188): the real window is hidden and inert, so everything that acts on it is off, and so is Settings, so Appearance can't change under the sandbox. */
-const OFF_IN_THEME_MODE = ["new-chapter", "close-project", "toggle-lore", "backup-now", "settings", "archive", "rename", "typewriter-scrolling"];
+const NEEDS_PROJECT = ["new-chapter", "close-project", "find", "replace", "flip-face", "toggle-lore", "backup-now", "settings", "archive", "rename", "typewriter-scrolling"];
+/** While the Fonts page is open the real window is hidden and inert, so everything that acts on it is off, and so is Settings, so nothing can change under the sample. */
+const OFF_ON_FONTS_PAGE = ["flip-face", "new-chapter", "close-project", "toggle-lore", "backup-now", "settings", "archive", "rename", "typewriter-scrolling"];
 
 /** Which of the app's own menu items apply now (Edit's Undo and Redo, Open and New Project, Quit are always on). */
 export function menuState(model: AppModel): Record<string, boolean> {
@@ -27,7 +27,7 @@ export function menuState(model: AppModel): Record<string, boolean> {
 	state["archive"] = writable && !!sel && (sel.kind === "chapter" || sel.kind === "codex-note" || sel.kind === "codex-folder");
 	state["rename"] = writable && !!sel;
 	state["special-characters"] = open && writingState().state.ok; // the submenu (Brief 31): there is somewhere to put one
-	if (isThemeModeOpen()) for (const id of OFF_IN_THEME_MODE) state[id] = false;
+	if (isFontsPageOpen()) for (const id of OFF_ON_FONTS_PAGE) state[id] = false;
 	return state;
 }
 
@@ -158,19 +158,16 @@ export function handleMenu(model: AppModel, id: string): boolean {
 			void model.addNextChapter();
 			return true;
 		case "find":
-			if (!themeModeFind(false)) model.editors?.find(false);
+			if (!fontsPageFind(false)) model.editors?.find(false);
 			return true;
 		case "replace":
-			if (!themeModeFind(true)) model.editors?.find(true);
-			return true;
-		case "theme-mode":
-			if (requireProject()) void toggleThemeMode(model);
+			if (!fontsPageFind(true)) model.editors?.find(true);
 			return true;
 		case "typewriter-scrolling":
 			if (requireProject()) void model.toggleTypewriter().finally(() => resendMenuState());
 			return true;
 		case "flip-face":
-			if (requireProject() && !themeModeFlip()) model.flipFace(); // in the theme mode it flips the specimen, never the window under it
+			if (requireProject() && !isFontsPageOpen()) model.flipFace(); // the Fonts page shows the storytelling side only, and never changes the window under it
 			return true;
 		case "toggle-lore":
 			if (requireProject()) model.toggleLoreSlot();

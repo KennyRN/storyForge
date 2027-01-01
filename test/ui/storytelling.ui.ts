@@ -285,9 +285,9 @@ test.describe("the storytelling face", () => {
 			await expect(page.getByRole("dialog")).toBeVisible();
 		});
 
-		test("the whole section is grey1", async ({ page }) => {
+		test("the whole section is blue-an00 (Kenny, 1 January 2027)", async ({ page }) => {
 			await openProject(page);
-			for (const sel of [".sf-stats", ".sf-stats-chart", ".sf-stats-count", ".sf-stats-value"]) expect(await page.locator(sel).evaluate((e) => getComputedStyle(e).color), sel).toBe("rgb(149, 151, 154)");
+			for (const sel of [".sf-stats", ".sf-stats-chart", ".sf-stats-count", ".sf-stats-value"]) expect(await page.locator(sel).evaluate((e) => getComputedStyle(e).color), sel).toBe("rgb(130, 159, 196)");
 		});
 
 		test("the chapter count follows typing once it is saved", async ({ page }) => {

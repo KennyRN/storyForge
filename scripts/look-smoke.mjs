@@ -140,11 +140,10 @@ writeFileSync(
 		.replace("      - Codex/Sam.md\n  f-places:", "      - Codex/Sam.md\n      - f-houses\n  f-houses:\n    name: Houses\n    order:\n      - f-ravens\n  f-ravens:\n    name: Ravens\n    order:\n      - f-nest\n  f-nest:\n    name: The Nest\n    order:\n      - Codex/Óswyg.md\n  f-places:")
 		.replace("  Codex/Windows.md: populace\n", "  Codex/Windows.md: populace\n  Codex/Óswyg.md: person\n"),
 );
-// LOOK_CODEX_COLOUR=green (or any choice) sets the project's Codex colour, to take the pictures in that colour.
 // The storytelling side's Codex list is the author's choice of font (decision 84): this check is of SN Pro in it, so the project chooses it
 // (400 at 1 rem, the 16 px it was drawn at before).
 mkdirSync(join(project, "_backstage/storyforge"), { recursive: true });
-writeFileSync(join(project, "_backstage/storyforge/project.md"), `---\nformat-version: 1\n${process.env.LOOK_CODEX_COLOUR ? `codex-colour: ${process.env.LOOK_CODEX_COLOUR}\n` : ""}appearance-codex-font: SN Pro\nappearance-codex-weight: 400\nappearance-codex-size: 1\n${process.env.LOOK_READOUT ? "show-session-readout: true\n" : ""}---\n`);
+writeFileSync(join(project, "_backstage/storyforge/project.md"), `---\nformat-version: 1\nappearance-codex-font: SN Pro\nappearance-codex-weight: 400\nappearance-codex-size: 1\n${process.env.LOOK_READOUT ? "show-session-readout: true\n" : ""}---\n`);
 const data = join(home, DATA_FOLDER);
 mkdirSync(data, { recursive: true });
 writeFileSync(join(data, "recent.json"), JSON.stringify([project]));
@@ -332,7 +331,7 @@ try {
 	expectWidth("a plot note", widthOf("AXStaticText", "wwwwwwwwww", 1), 113, 108);
 	windowShot("plot-note");
 	// The Writing font (Brief 18): changed outside (the file, which the app reads live), it changes the writing surfaces and nothing else.
-	writeFileSync(join(project, "_backstage/storyforge/project.md"), `---\nformat-version: 1\n${process.env.LOOK_CODEX_COLOUR ? `codex-colour: ${process.env.LOOK_CODEX_COLOUR}\n` : ""}appearance-codex-font: SN Pro\nappearance-codex-weight: 400\nappearance-codex-size: 1\nappearance-writing-font: Courier Prime\n${process.env.LOOK_READOUT ? "show-session-readout: true\n" : ""}---\n`);
+	writeFileSync(join(project, "_backstage/storyforge/project.md"), `---\nformat-version: 1\nappearance-codex-font: SN Pro\nappearance-codex-weight: 400\nappearance-codex-size: 1\nappearance-writing-font: Courier Prime\n${process.env.LOOK_READOUT ? "show-session-readout: true\n" : ""}---\n`);
 	await sleep(2500);
 	const changed = widthOf("AXStaticText", "wwwwwwwwww", 1);
 	if (changed === null) problems.push("the plot note's line was not found after the Writing font changed");

@@ -17,7 +17,7 @@ export const INSERTION_EVENT = "input.type";
 export type WritingState = { ok: true } | { ok: false; reason: string };
 
 let last: EditorView | null = null;
-/** While the theme mode is open it claims the menu for its own specimen editor: no other editor can take the place or be written in (decision 192, 5). */
+/** While the Fonts page is open it claims the menu for its sample chapter: no other editor can take the place or be written in (decision 192, 5). */
 let claim: EditorView | null = null;
 /** Before any editor has been focused: the open chapter, if it has one. */
 let fallback: () => EditorView | null = () => null;
@@ -46,7 +46,7 @@ export function arriveWriting(view: EditorView): void {
 }
 
 /**
- * The theme mode takes Edit ▸ Special Characters for its specimen editor, and only that one: while it holds the claim the menu's target is that view whatever else
+ * The Fonts page takes Edit ▸ Special Characters for its sample chapter, and only that one: while it holds the claim the menu's target is that view whatever else
  * is focused or opened, so a character can't reach the hidden real chapter. The returned function gives it back exactly as it was (the real
  * place was never touched).
  */
@@ -55,18 +55,6 @@ export function claimWriting(view: EditorView): () => void {
 	notify();
 	return () => {
 		if (claim === view) claim = null;
-		notify();
-	};
-}
-
-/**
- * Notes where the author was writing, for the theme mode: its library side's fields register themselves as they take focus. The returned function puts the
- * real place back as it was.
- */
-export function holdWriting(): () => void {
-	const held = last;
-	return () => {
-		last = held;
 		notify();
 	};
 }

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { APPEARANCE_DEFAULTS } from "../../app/settings";
 import { FAMILY_INFO } from "../../core/fontFamilies";
-import { BASE_DEFAULTS, TYPE_STYLES } from "../../core/typeStyles";
+import { BASE_DEFAULTS, FOLLOW, TYPE_STYLES } from "../../core/typeStyles";
 import { APPEARANCE_BASE_PX } from "../../app/settings";
 
 /** Brief 18 (decision 123): every piece of text is drawn by a named type style; no rule names a font, a size or a weight of its own. */
@@ -104,6 +104,7 @@ describe("the type styles", () => {
 		const text = readFileSync(path.join(uiRoot, "theme", "typeStyles.css"), "utf8");
 		const prop = (name: string): string => (new RegExp(`--${name}:\\s*([^;]+);`).exec(text)?.[1] ?? "").trim();
 		expect(prop("font-interface")).toBe(FAMILY_INFO[BASE_DEFAULTS.interface].css);
+		expect(prop("font-sidebar")).toBe(FAMILY_INFO[BASE_DEFAULTS.sidebar].css);
 		expect(prop("font-writing")).toBe(FAMILY_INFO[BASE_DEFAULTS.writing].css);
 		for (const s of TYPE_STYLES) {
 			expect(prop(`ts-${kebab(s.id)}-weight`), s.id).toBe(String(s.weight));
@@ -113,7 +114,7 @@ describe("the type styles", () => {
 		for (const [part, d] of Object.entries(APPEARANCE_DEFAULTS)) {
 			expect(prop(`ap-${part}-weight`), part).toBe(String(d.weight));
 			expect(prop(`ap-${part}-size`), part).toBe(`${d.size * APPEARANCE_BASE_PX}px`);
-			expect(prop(`ap-${part}-family`), part).toBe(FAMILY_INFO[d.font].css);
+			expect(prop(`ap-${part}-family`), part).toBe(d.font === FOLLOW ? "var(--font-sidebar)" : FAMILY_INFO[d.font].css);
 		}
 	});
 

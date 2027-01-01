@@ -37,7 +37,7 @@ export function mountChapterContext(host: HTMLElement, model: AppModel): () => v
 		bin.clear();
 		shown = null;
 		host.replaceChildren();
-		writingPlaceGone(); // the special-characters button re-reads where the author was
+		writingPlaceGone(); // the special characters' menu re-reads where the author was
 	};
 
 	/** The PoV and Location rows (rebuilt whenever the library changes). */

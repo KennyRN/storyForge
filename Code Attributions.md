@@ -90,6 +90,6 @@ The prose dressing (`shared/editor/dressing.ts`, `dressingView.ts`) is storyForg
 
 The window's colours are **Everforest** (sainnhe, MIT; see `Theme Licences.md`); the Soft Dark values were checked against the project's `palette.md`.
 
-## The theme mode's specimen text (Brief 25)
+## The Fonts page's sample text (Brief 25)
 
-The sample chapter in the theme mode (`src/ui/themeMode/specimen/prose.ts`) is chapter XXIX of Charles Kingsley's *Hereward the Wake* (1866), which is in the public domain. It is the author's own prepared copy: the publisher's header, footer and name are removed, and nothing is reworded. This passage has been converted from the original to British publishing standards: British spelling, single quotation marks and the punctuation of New Hart's Rules (Oxford University Press). The sample Codex entries are written for the specimen and quote the chapter only in single lines.
+The sample chapter on the Fonts page (`src/ui/fontsPage/specimen/prose.ts`) is chapter XXIX of Charles Kingsley's *Hereward the Wake* (1866), which is in the public domain. It is the author's own prepared copy: the publisher's header, footer and name are removed, and nothing is reworded. The few lines under its heading that show formatting are storyForge's own, and say so (`formatting.ts`). This passage has been converted from the original to British publishing standards: British spelling, single quotation marks and the punctuation of New Hart's Rules (Oxford University Press). The sample Codex entries are written for the specimen and quote the chapter only in single lines.

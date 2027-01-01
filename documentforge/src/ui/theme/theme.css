@@ -27,6 +27,7 @@
 	--purpose-emphasis-italic: var(--ef-orange);
 	--purpose-emphasis-bold-italic: var(--ef-orange);
 	--purpose-link: var(--ef-aqua);
+	--purpose-table-head: var(--purpose-text);
 	--purpose-menu-bg: var(--ef-bg1);
 	--purpose-row-chosen: var(--purpose-accent);
 	--purpose-on-row-chosen: var(--purpose-text-on-accent);

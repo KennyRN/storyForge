@@ -3,7 +3,7 @@ import { openWindowsNames } from "./summary";
 import { settingLabel } from "./settingNames";
 import type { AutomaticBackupFrequency } from "../../core/backup";
 import { SESSION_LIMITS, setSetting, type ProjectSettings, type StoryKind } from "../../app/settings";
-import { mountPaletteMaker, type PaletteMaker } from "./paletteMaker";
+import { openFontsPage } from "../fontsPage/fontsPage";
 import { button } from "../kit/button";
 import { navIcon, type NavIconName } from "../kit/navIcons";
 import { bringForward, openDialog } from "../kit/dialog";
@@ -12,14 +12,14 @@ import { typingSection } from "./typingSettings";
 import { widthsSettings } from "./widthsSettings";
 import type { AppModel } from "../model";
 
-const PAGES = ["General", "Palettes", "Writing", "Sessions", "Backups"] as const;
+const PAGES = ["General", "Writing", "Sessions", "Backups"] as const;
 type Page = (typeof PAGES)[number];
-/** General and Writing are single entries with sub-pages across the top of their panes. Every colour and text style lives in the theme mode (decisions 198 and 205): the keys the old Appearance page wrote are still read, and never rewritten. */
+/** General and Writing are single entries with sub-pages across the top of their panes. Fonts and the chapter's formatting colours have a page of their own, which Fonts in the list opens (`fontsPage/`). */
 const GENERAL_PAGES = ["general", "sidebar widths"] as const;
 const WRITING_PAGES = ["typing behaviours", "names", "shortcodes", "special characters"] as const;
 const SUB_PAGES: Partial<Record<Page, readonly string[]>> = { General: GENERAL_PAGES, Writing: WRITING_PAGES };
-/** Each entry of the left-hand list has its icon: Tabler's filled ones, and the Back Up shield. */
-const SETTINGS_ICONS: Record<Page, NavIconName> = { General: "settings", Palettes: "palette", Writing: "keyboard", Sessions: "clipboard", Backups: "backup" };
+/** Each entry of the left-hand list has its icon: Kenny's settings and keyboard, the stats' own clipboard, and the Navigate menu's Back Up shield. */
+const SETTINGS_ICONS: Record<Page, NavIconName> = { General: "settings", Writing: "keyboard", Sessions: "clipboard", Backups: "backup" };
 const FREQUENCIES: Record<AutomaticBackupFrequency, string> = { "every-open": "Every time the project opens", daily: "Once a day", weekly: "Once a week" };
 
 /**
@@ -93,7 +93,6 @@ export function openSettings(model: AppModel): void {
 	const row = (label: string, control: HTMLElement): HTMLElement => el("label", { class: "sf-setting-row" }, el("span", { class: "sf-setting-label", text: settingLabel(label) }), control);
 
 	let page: Page = "General";
-	let maker: PaletteMaker | null = null; // the Palettes page's one maker, kept for the dialog's life
 	let subPage: string = GENERAL_PAGES[0]; // the sub-page of the page shown (General or Writing); the first when a page is chosen
 	const body = el("div", { class: "sf-settings" });
 	// Which control an event came from, for the synchronous part of its handler (change() reads it): a change, a click or Return in a box.
@@ -147,12 +146,7 @@ export function openSettings(model: AppModel): void {
 		};
 		const windowsNamesRow = (): HTMLElement => el("div", { class: "sf-setting-row" }, el("span", { class: "sf-setting-label", text: settingLabel("Names Windows can't use") }), button({ label: "Show…", kind: "quiet", onClick: () => openWindowsNames(model) }));
 		const pick = (m: Record<string, HTMLElement[]>): HTMLElement[] => m[subPage] ?? []; // the sub-page of General or Writing
-		const paletteMakerPage = (): HTMLElement => {
-		// One maker for the dialog's life: a redraw puts the same element back, so rows being edited are never lost.
-		maker ??= mountPaletteMaker({ lib: () => model.themeLib, notify: (n) => model.notices.notify(n), writeBlocked: () => (running.readOnlyReason ?? (settings.readOnly || settings.frozen ? "settings can’t be changed" : null)) });
-		return maker.element;
-	};
-	const pages: Record<Page, HTMLElement[]> = {
+		const pages: Record<Page, HTMLElement[]> = {
 			General: pick({
 				general: [
 					section("Interface", [
@@ -167,7 +161,6 @@ export function openSettings(model: AppModel): void {
 				],
 				"sidebar widths": [section("Sidebar widths", [widthsSettings(model)])],
 			}),
-			Palettes: [paletteMakerPage()],
 			Writing: pick(Object.fromEntries(Object.entries(typingSection({ settings: settings.values, off, change, check, select, notify: (text) => model.notices.notify({ kind: "warning", text }) })).map(([k, v]) => [k, [section("Typing", v)]]))),
 			Sessions: [
 				section("Sessions", [
@@ -221,6 +214,8 @@ export function openSettings(model: AppModel): void {
 				}, navIcon(SETTINGS_ICONS[p], "28px"), el("span", { class: "sf-settings-tab-label", text: settingLabel(p) })), // drawn as in the Navigate menu
 			);
 		});
+		// Fonts is a page of the window, not of this dialog: a button under the sections, which closes Settings and opens it.
+		const fonts = el("button", { class: "sf-settings-tab sf-settings-open", attrs: { type: "button" }, on: { click: () => (dialog.close(), void openFontsPage(model)) } }, navIcon("fonts", "28px"), el("span", { class: "sf-settings-tab-label", text: settingLabel("Fonts") }));
 		const subList = SUB_PAGES[page] ?? [];
 		const subtabs = el("div", { class: "sf-settings-subtabs", attrs: { role: "tablist", "aria-label": settingLabel(page) } });
 		subList.forEach((p, i) => {
@@ -263,7 +258,7 @@ export function openSettings(model: AppModel): void {
 		const before = body.querySelector<HTMLElement>(".sf-settings-page");
 		const scroll = before && before.dataset.key === pageKey ? before.scrollTop : 0;
 		const slider = document.activeElement instanceof HTMLInputElement && document.activeElement.type === "range" && body.contains(document.activeElement) ? document.activeElement.getAttribute("aria-label") : null;
-		body.replaceChildren(tabs, el("div", { class: "sf-settings-pane" }, ...(subList.length ? [subtabs] : []), panel));
+		body.replaceChildren(el("div", { class: "sf-settings-list" }, tabs, fonts), el("div", { class: "sf-settings-pane" }, ...(subList.length ? [subtabs] : []), panel));
 		if (slider) panel.querySelector<HTMLElement>(`input[type=range][aria-label="${slider}"]`)?.focus({ preventScroll: true }); // a key on a slider redraws the page: focus stays on its slider
 		panel.scrollTop = scroll;
 		body.querySelectorAll("select").forEach((s) => {
@@ -322,7 +317,7 @@ export function openSettings(model: AppModel): void {
 		title: "Settings",
 		key: "settings",
 		body,
-		buttons: [{ label: "Done", kind: "primary", onClick: () => ((maker as PaletteMaker | null)?.dirty() ? ((maker as PaletteMaker).requestClose(() => dialog.close()), false) : undefined) }], // unsaved palette rows ask first (Save, Discard or Keep editing)
+		buttons: [{ label: "Done", kind: "primary" }],
 		focus: (panel) => panel.querySelector<HTMLElement>(".sf-settings-tab.is-active"),
 		onClose: () => (unsubscribe(), clearTimeout(holdTimer), window.removeEventListener("pointerup", release, true), window.removeEventListener("pointercancel", release, true), window.removeEventListener("blur", release)),
 	});

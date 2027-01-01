@@ -1,4 +1,5 @@
 import { isFontFamily, type FontFamily } from "../core/fontFamilies";
+import { isFormattingColour, type FormattingColour, type TemperColour } from "../core/temperColours";
 import { BASE_DEFAULTS, FOLLOW, TYPE_STYLES, isStyleFont, isStyleSize, type StyleFont, type TypeStyleId } from "../core/typeStyles";
 /**
  * Settings (decision 23; docs/tauri-shell.md §7).
@@ -29,34 +30,26 @@ export const PLUGIN_DATA_PATH = ".obsidian/plugins/storyforge/data.json";
 /** The highest `format-version` this build understands. A higher one opens the project read-only. */
 export const SUPPORTED_FORMAT = 1;
 
-/** The Codex list's colour (decisions 62 and 67): the default text colour, or one of Everforest's foreground colours (not red, which is trouble). Green, blue and orange are reserved elsewhere (decision 8); for the Codex list only, that is amended. */
-export const CODEX_COLOURS = ["text", "yellow", "green", "aqua", "blue", "purple", "orange", "grey"] as const;
-export type CodexColour = (typeof CODEX_COLOURS)[number];
-
-/** The data colour (Brief 15, amending decision 8): one per project, chosen by the author, for every data bar. Stored as the role name. Red is trouble and green is the accent, so neither is offered. */
-export const DATA_COLOURS = ["yellow", "aqua", "blue", "orange", "purple"] as const;
-export type DataColour = (typeof DATA_COLOURS)[number];
-
-/** The chapter length bar's colour (Brief 20, decision 160): `data` (the default, the project's data colour as it is now) or one of the five. Stored as the role name, written only on a change. */
-export const CHAPTER_BAR_COLOURS = ["steel", "data", ...DATA_COLOURS] as const;
-export type ChapterBarColour = (typeof CHAPTER_BAR_COLOURS)[number];
-
 /** Typewriter scrolling's set height (Brief 23): the middle of the chapter box, or a third of the way down. */
 export const TYPEWRITER_LINES = ["middle", "third"] as const;
 export type TypewriterLine = (typeof TYPEWRITER_LINES)[number];
 
-/** The text colours (Brief 17, decision 122), each stored as a role name like `data-colour`. The selection: blue (the default), plum (Everforest's visual background), green, yellow or grey (red is trouble). The highlight and the three emphasis colours take the same five colours as the data bars (red and green are excluded, decision 8); an emphasis colour may also be "text" (none: the text colour). */
-export const SELECTION_COLOURS = ["plum", "blue", "green", "grey"] as const;
-export type SelectionColour = (typeof SELECTION_COLOURS)[number];
-export const EMPHASIS_COLOURS = ["text", ...DATA_COLOURS] as const;
-export type EmphasisColour = (typeof EMPHASIS_COLOURS)[number];
-
-/** The data label's and the data's colours (round five): the text colour, the muted grey, or one of the five. */
-export const LABEL_COLOURS = ["text", "muted", ...DATA_COLOURS] as const;
-export type LabelColour = (typeof LABEL_COLOURS)[number];
-/** The bar's rail (the frame round a chapter bar): a background colour only, bg1 to bg4 (Everforest has no bg5), bg2 by default, the no-cover box's fill (decision 155). A stored grey or data colour (1.11.1 and earlier) draws the default and is never rewritten. */
-export const RAIL_COLOURS = ["bg1", "bg2", "bg3", "bg4"] as const;
-export type RailColour = (typeof RAIL_COLOURS)[number];
+/**
+ * The colours the author can choose (the Fonts page): bold, italic, bold italic, links and the rest of the chapter's formatting. Each is one of Forge: Temper's own
+ * colour names (`core/temperColours.ts`); every other colour is Temper's, fixed. The five emphasis words an older build stored (`orange`, `text`, …) are still read.
+ */
+export const FORMATTING_KEYS = ["boldColour", "italicColour", "boldItalicColour", "linkColour", "quoteColour", "quoteEdgeColour", "codeColour", "tableHeadingColour"] as const;
+export type FormattingKey = (typeof FORMATTING_KEYS)[number];
+export const FORMATTING_DEFAULTS: Readonly<Record<FormattingKey, TemperColour>> = {
+	boldColour: "flash-a01",
+	italicColour: "flash-a01",
+	boldItalicColour: "flash-a01",
+	linkColour: "blue-an00",
+	quoteColour: "ambient-dk00",
+	quoteEdgeColour: "ambient-dk06",
+	codeColour: "ambient-dk01",
+	tableHeadingColour: "text-dk00",
+};
 
 /** One story or a series of them (decision 81): whether the storytelling side shows a series line. Missing or unknown means a series. */
 export type StoryKind = "series" | "standalone";
@@ -73,12 +66,12 @@ export const APPEARANCE_SIZE_STEP = 0.125;
 export const APPEARANCE_SIZE_STEP_SHIFT = 0.25;
 /** The base the Appearance sizes (stored in rem) are drawn against, in pixels. One constant for every size, so a later base-size setting scales them all together. The app's own root font size is not changed. */
 export const APPEARANCE_BASE_PX = 16;
-/** The author's defaults for each part (decision 84): font, weight and size in rem. A stored value that no longer exists falls back to these and is never rewritten. */
-export const APPEARANCE_DEFAULTS: Record<AppearancePart, { font: FontFamily; weight: number; size: number }> = {
-	codex: { font: "SN Pro", weight: 400, size: 1 },
-	novel: { font: "Sofia Sans", weight: 900, size: 1 },
-	series: { font: "Sofia Sans", weight: 600, size: 0.75 },
-	chapter: { font: "SN Pro", weight: 300, size: 1.375 },
+/** The author's defaults for each part (decision 84; Kenny, 1 January 2027): font, weight and size in rem. `FOLLOW` is the sidebar font, Sofia Sans until the author chooses another. A stored value that no longer exists falls back to these and is never rewritten. */
+export const APPEARANCE_DEFAULTS: Record<AppearancePart, { font: StyleFont; weight: number; size: number }> = {
+	codex: { font: "Sofia Sans Semi Condensed", weight: 400, size: 1 },
+	novel: { font: FOLLOW, weight: 900, size: 1 },
+	series: { font: FOLLOW, weight: 600, size: 0.75 },
+	chapter: { font: FOLLOW, weight: 300, size: 1.375 },
 };
 type Cap<P extends string> = Capitalize<P>;
 export type AppearanceKeys = {
@@ -92,9 +85,9 @@ export type AppearanceKeys = {
 export const appearanceKey = <S extends "Font" | "Weight" | "Size">(part: AppearancePart, what: S) => `appearance${part[0].toUpperCase()}${part.slice(1)}${what}` as keyof AppearanceKeys & `appearance${string}${S}`;
 
 
-/** The type styles' keys (Brief 18): the two base fonts, then font, weight, size (pixels) and Softness for each style. `type<Style><What>`, stored as `appearance-<style>-<what>`. */
+/** The type styles' keys (Brief 18): the three base fonts, then font, weight, size (pixels) and Softness for each style. `type<Style><What>`, stored as `appearance-<style>-<what>`. */
 type StyleCap<I extends string> = Capitalize<I>;
-export type TypeStyleKeys = { typeInterfaceFont: FontFamily; typeWritingFont: FontFamily } & {
+export type TypeStyleKeys = { typeInterfaceFont: FontFamily; typeSidebarFont: FontFamily; typeWritingFont: FontFamily } & {
 	[I in TypeStyleId as `type${StyleCap<I>}Font`]: StyleFont;
 } & {
 	[I in TypeStyleId as `type${StyleCap<I>}Weight`]: number;
@@ -104,13 +97,14 @@ export type TypeStyleKeys = { typeInterfaceFont: FontFamily; typeWritingFont: Fo
 export const typeKey = (id: TypeStyleId, what: "Font" | "Weight" | "Size") => `type${id[0].toUpperCase()}${id.slice(1)}${what}` as keyof TypeStyleKeys;
 const kebab = (id: string): string => id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const typeDefaults = (): Record<string, unknown> => {
-	const out: Record<string, unknown> = { typeInterfaceFont: BASE_DEFAULTS.interface, typeWritingFont: BASE_DEFAULTS.writing };
+	const out: Record<string, unknown> = { typeInterfaceFont: BASE_DEFAULTS.interface, typeSidebarFont: BASE_DEFAULTS.sidebar, typeWritingFont: BASE_DEFAULTS.writing };
 	for (const s of TYPE_STYLES) Object.assign(out, { [typeKey(s.id, "Font")]: FOLLOW, [typeKey(s.id, "Weight")]: s.weight, [typeKey(s.id, "Size")]: s.size });
 	return out;
 };
 const typeFields = (): Record<string, { file: string; plugin: string; valid: (v: unknown) => boolean }> => {
 	const out: Record<string, { file: string; plugin: string; valid: (v: unknown) => boolean }> = {
 		typeInterfaceFont: { file: "appearance-interface-font", plugin: "-", valid: isFontFamily },
+		typeSidebarFont: { file: "appearance-sidebar-font", plugin: "-", valid: isFontFamily },
 		typeWritingFont: { file: "appearance-writing-font", plugin: "-", valid: isFontFamily },
 	};
 	for (const s of TYPE_STYLES) {
@@ -122,33 +116,8 @@ const typeFields = (): Record<string, { file: string; plugin: string; valid: (v:
 	return out;
 };
 
-export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
+export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys, Record<FormattingKey, FormattingColour> {
 	storyKind: StoryKind;
-	/** The chosen theme (Brief 26): a built-in's name, or a theme file's path inside the backstage folder. Null (no key) means the built-in and writes nothing. */
-	theme: string | null;
-	/** The colour of the Codex list on both sides: text, icons, folder lines, the strip and the highlight. */
-	codexColour: CodexColour;
-	/** The colour of the data bars (chapter, series and the novel's progress segments). */
-	dataColour: DataColour;
-	/** The text colours (Brief 17): the selection, and bold, italic and bold italic. */
-	selectionColour: SelectionColour;
-	boldColour: EmphasisColour;
-	italicColour: EmphasisColour;
-	boldItalicColour: EmphasisColour;
-	/** The small headings' colour (round three): the text colour (default) or one of the five. */
-	smallHeadingColour: EmphasisColour;
-	/** The library side's headers (Placed Chapters, Unplaced Chapters, Unplaced Novels, the archive's): the text colour or one of the five. */
-	libraryHeaderColour: EmphasisColour;
-	/** The novel tab's two chapter lists: each has a colour, for its rows' text and their highlight, as the Codex list has the Codex colour. */
-	placedColour: CodexColour;
-	unplacedColour: CodexColour;
-	/** The label before a colon (Default PoV, PoV, Location) and the value after it. */
-	dataLabelColour: LabelColour;
-	dataValueColour: LabelColour;
-	/** The rail round a chapter bar. */
-	railColour: RailColour;
-	/** The chapter length bar under the chapter box on the storytelling side (Brief 20). */
-	chapterBarColour: ChapterBarColour;
 	/** Typewriter scrolling in the chapter editor (Brief 23): on or off, and where the caret's line is held. */
 	typewriterScrolling: boolean;
 	typewriterLine: TypewriterLine;
@@ -188,7 +157,6 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys {
 
 export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	storyKind: "series",
-	theme: null,
 	...(typeDefaults() as unknown as TypeStyleKeys),
 	appearanceCodexFont: APPEARANCE_DEFAULTS.codex.font,
 	appearanceCodexWeight: APPEARANCE_DEFAULTS.codex.weight,
@@ -202,20 +170,7 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	appearanceChapterFont: APPEARANCE_DEFAULTS.chapter.font,
 	appearanceChapterWeight: APPEARANCE_DEFAULTS.chapter.weight,
 	appearanceChapterSize: APPEARANCE_DEFAULTS.chapter.size,
-	codexColour: "text",
-	dataColour: "aqua",
-	selectionColour: "blue",
-	boldColour: "orange",
-	italicColour: "orange",
-	boldItalicColour: "orange",
-	smallHeadingColour: "text",
-	libraryHeaderColour: "text",
-	placedColour: "green",
-	unplacedColour: "green",
-	dataLabelColour: "muted",
-	dataValueColour: "text",
-	railColour: "bg2",
-	chapterBarColour: "steel",
+	...FORMATTING_DEFAULTS,
 	typewriterScrolling: false,
 	typewriterLine: "middle",
 	hideSeriesPane: false,
@@ -258,24 +213,17 @@ const FIELDS: Record<Key, { file: string; plugin: string; valid: (v: unknown) =>
 	appearanceChapterWeight: { file: "appearance-chapter-weight", plugin: "-", valid: isWeight },
 	appearanceChapterSize: { file: "appearance-chapter-size", plugin: "-", valid: (v) => isRemIn(v, APPEARANCE_SIZE_RANGE.chapter) },
 	...(typeFields() as Record<keyof TypeStyleKeys, { file: string; plugin: string; valid: (v: unknown) => boolean }>),
-	theme: { file: "theme", plugin: "-", valid: (v) => v === null || (typeof v === "string" && v.trim().length > 0 && v.length < 300) },
 	storyKind: { file: "story-kind", plugin: "-", valid: (v) => v === "series" || v === "standalone" },
-	codexColour: { file: "codex-colour", plugin: "-", valid: (v) => typeof v === "string" && (CODEX_COLOURS as readonly string[]).includes(v) },
-	dataColour: { file: "data-colour", plugin: "-", valid: (v) => typeof v === "string" && (DATA_COLOURS as readonly string[]).includes(v) },
-	selectionColour: { file: "selection-colour", plugin: "-", valid: (v) => typeof v === "string" && (SELECTION_COLOURS as readonly string[]).includes(v) },
-	boldColour: { file: "bold-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
-	italicColour: { file: "italic-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
-	libraryHeaderColour: { file: "library-header-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
-	placedColour: { file: "placed-colour", plugin: "-", valid: (v) => typeof v === "string" && (CODEX_COLOURS as readonly string[]).includes(v) },
-	unplacedColour: { file: "unplaced-colour", plugin: "-", valid: (v) => typeof v === "string" && (CODEX_COLOURS as readonly string[]).includes(v) },
-	dataLabelColour: { file: "data-label-colour", plugin: "-", valid: (v) => typeof v === "string" && (LABEL_COLOURS as readonly string[]).includes(v) },
-	dataValueColour: { file: "data-value-colour", plugin: "-", valid: (v) => typeof v === "string" && (LABEL_COLOURS as readonly string[]).includes(v) },
-	chapterBarColour: { file: "chapter-bar-colour", plugin: "-", valid: (v) => typeof v === "string" && (CHAPTER_BAR_COLOURS as readonly string[]).includes(v) },
+	boldColour: { file: "bold-colour", plugin: "-", valid: isFormattingColour },
+	italicColour: { file: "italic-colour", plugin: "-", valid: isFormattingColour },
+	boldItalicColour: { file: "bold-italic-colour", plugin: "-", valid: isFormattingColour },
+	linkColour: { file: "link-colour", plugin: "-", valid: isFormattingColour },
+	quoteColour: { file: "quote-colour", plugin: "-", valid: isFormattingColour },
+	quoteEdgeColour: { file: "quote-edge-colour", plugin: "-", valid: isFormattingColour },
+	codeColour: { file: "code-colour", plugin: "-", valid: isFormattingColour },
+	tableHeadingColour: { file: "table-heading-colour", plugin: "-", valid: isFormattingColour },
 	typewriterScrolling: { file: "typewriter-scrolling", plugin: "-", valid: (v) => typeof v === "boolean" },
 	typewriterLine: { file: "typewriter-line", plugin: "-", valid: (v) => typeof v === "string" && (TYPEWRITER_LINES as readonly string[]).includes(v) },
-	railColour: { file: "rail-colour", plugin: "-", valid: (v) => typeof v === "string" && (RAIL_COLOURS as readonly string[]).includes(v) },
-	smallHeadingColour: { file: "small-heading-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
-	boldItalicColour: { file: "bold-italic-colour", plugin: "-", valid: (v) => typeof v === "string" && (EMPHASIS_COLOURS as readonly string[]).includes(v) },
 	hideSeriesPane: { file: "hide-series-pane", plugin: "hideSeriesPane", valid: (v) => typeof v === "boolean" },
 	autoFocus: { file: "auto-focus", plugin: "autoFocus", valid: (v) => typeof v === "boolean" },
 	layout: { file: "layout", plugin: "layout", valid: (v) => typeof v === "string" && (SF_LAYOUTS as string[]).includes(v) },
