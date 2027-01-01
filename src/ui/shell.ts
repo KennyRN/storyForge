@@ -70,7 +70,8 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	const chapterHost = el("div", { class: "sf-chapter-context" });
 	const novelHost = el("div", { class: "sf-novel-context" }); // the series tab's chosen novel (Brief 19 §1.3)
 	const editingHost = el("div", { class: "sf-editing-tools", attrs: { role: "region", "aria-label": "Editing tools" } }); // the editing side's tools, above the Codex entry (decision 181)
-	lore.append(editingHost, loreHost, chapterHost, novelHost, loreRow);
+	const scoresHost = el("div", { class: "sf-chapter-scores", attrs: { role: "region", "aria-label": "Chapter scores" } }); // always at the foot of the editing side's panel
+	lore.append(editingHost, loreHost, chapterHost, novelHost, scoresHost, loreRow);
 	const apply = (): void => {
 		const shown = model.displayWidths();
 		left.style.width = `${shown.left}px`;
@@ -103,7 +104,7 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	const offLengthBar = mountChapterLengthBar(lengthBar, model);
 	const offChapterContext = mountChapterContext(chapterHost, model);
 	const offNovelContext = mountNovelContext(novelHost, model);
-	const offEditingTools = mountEditingTools(editingHost, model);
+	const offEditingTools = mountEditingTools(editingHost, scoresHost, model);
 
 	fill(left, navMenu.button, faceHost);
 	let disposeFace: (() => void) | null = null;

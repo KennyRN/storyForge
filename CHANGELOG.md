@@ -6,7 +6,8 @@
 - New: **Tenses** finds verbs that slip out of the story's tense, leaving out speech and thoughts in italics. Say whether the novel is told in the past or the present, or let it go by the chapter.
 - New: **Homophones** shows words that sound or look like another, with what each one means.
 - New: **Passive sentences.**
-- New: **Style** holds the matters of taste (passive sentences, repeated words, filler words, filter words, adverbs, long sentences). Doubled words are now in Grammar.
+- New: **Style** holds the matters of taste (passive sentences, repeated words, filler words, filter words, adverbs, sentence openings, wordy phrases, clichés, long sentences). Doubled words are now in Grammar.
+- New: **the chapter's scores**, in a box that is always at the foot of the editing side's panel: its Flesch Reading Ease, its sentence lengths drawn as a strip, and its paragraph lengths.
 - Each editing tool has its own colour, on its title, its highlighted row and the words it finds, in the panel and in the chapter.
 - Changed: the computer's own red underlines no longer show on the editing side; only the Spelling tool marks spelling there.
 

@@ -1,9 +1,10 @@
 import { debounce } from "../../core/debounce";
-import { EDITING_CHECKS, helperFinds, runEditingChecks, STYLE, withDoubled, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
+import { EDITING_CHECKS, helperFinds, examineChapter, STYLE, withDoubled, type ChapterScores, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
 import type { CheckReport } from "../../../shared/checking/report";
 import type { NarrationTense } from "../../../shared/checking/tenses";
 import { el, fill } from "../kit/dom";
 import type { AppModel } from "../model";
+import { mountChapterScores } from "./chapterScores";
 import { SIDES } from "../sides";
 
 /** The most finds listed for one tool; all of them are still counted, and marked in the text. */
@@ -21,12 +22,13 @@ const WAIT_MS = 300;
  * Some checks come from the checking helper (docs/checker.md), which answers a moment later. Until it does, its last finds stay, each on its own
  * words; an answer about words that have changed since is dropped, as the next check is already on its way.
  */
-export function mountEditingTools(host: HTMLElement, model: AppModel): () => void {
+export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, model: AppModel): () => void {
 	/** The open tool; "style" is Style with none of its checks open. */
 	let open: EditingCheckId | typeof STYLE.id | null = null;
 	let path: string | null = null;
 	let text: string | null = null;
 	let finds: EditingFinds | null = null;
+	let scores: ChapterScores | null = null;
 	/** The helper's last answer for this chapter, what it came to, and whether the last try failed. */
 	let report: CheckReport | null = null;
 	let reportText: string | null = null;
@@ -49,6 +51,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 	const nothing = el("p", { class: "sf-editing-hint", text: "Open a chapter to edit it." });
 	const card = el("div", { class: "sf-editing-card" }, nothing, ...[...rows.filter((r) => !r.check.style), style].flatMap((r) => [r.button, r.body]));
 	fill(host, card);
+	const drawScores = mountChapterScores(scoresHost, (place) => path && model.editors?.goTo(path, place));
 
 	const isStyle = (id: typeof open): boolean => id === STYLE.id || rows.some((r) => r.check.id === id && r.check.style);
 	const toggle = (id: EditingCheckId | typeof STYLE.id): void => {
@@ -157,7 +160,10 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 
 	const check = (): void => {
 		text = path ? (model.editors?.liveText(path) ?? null) : null;
-		finds = text === null ? null : runEditingChecks(text, model.knownNames());
+		const examined = text === null ? null : examineChapter(text, model.knownNames());
+		finds = examined?.finds ?? null;
+		scores = examined?.scores ?? null;
+		drawScores(scores);
 		readReport();
 		draw();
 		void ask();
@@ -178,6 +184,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 	const follow = (): void => {
 		const showing = SIDES[model.nav.face].tools;
 		host.hidden = !showing;
+		if (!showing) drawScores((scores = null));
 		const now = showing && model.running ? model.currentChapterPath() : null;
 		if (now === path) return;
 		leave();
@@ -187,7 +194,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 			reset: check,
 			update: (changes) => {
 				// Until the next check, each find keeps to its own words, so choosing one straight after typing still goes to the right place.
-				for (const f of new Set([...openFinds(), ...Object.values(helped?.finds ?? {}).flat()])) {
+				for (const f of new Set([...openFinds(), ...Object.values(helped?.finds ?? {}).flat(), ...(scores?.sentences ?? []), ...(scores?.paragraphs ?? [])])) {
 					f.from = changes.mapPos(f.from, 1);
 					f.to = Math.max(f.from, changes.mapPos(f.to, -1));
 				}
@@ -196,6 +203,7 @@ export function mountEditingTools(host: HTMLElement, model: AppModel): () => voi
 		});
 	};
 	draw();
+	drawScores(null);
 	follow();
 	const offs = [model.subscribe(["nav", "face", "project"], follow), model.subscribe(["codex", "settings"], () => {
 		if (!path) return;

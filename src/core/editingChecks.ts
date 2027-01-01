@@ -2,6 +2,8 @@ import type { Tree } from "@lezer/common";
 import { markdownParser } from "../../shared/editor/markdownTree";
 import { protectedRangesFromTree } from "../../shared/editor/typing/protectedText";
 import { homophoneNote } from "../../shared/checking/homophones";
+import { CLICHE_PHRASES, shorterFor, WORDY_PHRASES } from "../../shared/checking/phrases";
+import { readingEase, type ReadingEase } from "../../shared/checking/readingEase";
 import { touches, type CheckReport, type HelperFind, type Span } from "../../shared/checking/report";
 import { speechRanges } from "../../shared/checking/speech";
 import { tenseSlips, type NarrationTense } from "../../shared/checking/tenses";
@@ -16,7 +18,7 @@ export type EditingCheckId = HelperCheckId | OwnCheckId;
 /** The checks worked out from what the checking helper (Harper, docs/checker.md) says about the text. */
 export type HelperCheckId = "spelling" | "grammar" | "tenses" | "passives";
 /** The checks worked out here, from the words alone. */
-export type OwnCheckId = "homophones" | "repeats" | "fillers" | "filters" | "adverbs" | "long";
+export type OwnCheckId = "homophones" | "repeats" | "fillers" | "filters" | "adverbs" | "openings" | "wordy" | "cliches" | "long";
 
 export interface EditingCheck {
 	id: EditingCheckId;
@@ -34,6 +36,11 @@ export const STYLE = { id: "style", label: "Style", hint: "Matters of taste, not
 export const REPEAT_WINDOW = 40;
 /** A sentence of this many words or more is a long one. */
 export const LONG_SENTENCE = 40;
+/** This many sentences in a row that begin with one word are pointed at. */
+export const OPENINGS_RUN = 3;
+/** This many sentences in a row are alike when the longest and the shortest are within ALIKE_WORDS words of each other. */
+export const ALIKE_RUN = 5;
+const ALIKE_WORDS = 5;
 
 export const EDITING_CHECKS: readonly EditingCheck[] = [
 	{ id: "spelling", label: "Spelling", hint: "Words that may be misspelt. Codex names and your word list count as correct.", helper: true },
@@ -45,6 +52,9 @@ export const EDITING_CHECKS: readonly EditingCheck[] = [
 	{ id: "fillers", label: "Filler words", hint: "Words a sentence can often do without.", style: true },
 	{ id: "filters", label: "Filter words", hint: "Words that put a character between the reader and what happens.", style: true },
 	{ id: "adverbs", label: "Adverbs", hint: "Words ending in -ly. A stronger verb may do.", style: true },
+	{ id: "openings", label: "Sentence openings", hint: `${OPENINGS_RUN} or more sentences in a row that begin with the same word. Speech is left out.`, style: true },
+	{ id: "wordy", label: "Wordy phrases", hint: "Phrases with a shorter way to say them.", style: true },
+	{ id: "cliches", label: "Clichés", hint: "Phrases readers have met many times.", style: true },
 	{ id: "long", label: "Long sentences", hint: `Sentences of ${LONG_SENTENCE} words or more.`, style: true },
 ];
 
@@ -63,7 +73,7 @@ export type HelperFinds = Record<HelperCheckId, EditingFind[]>;
 const list = (words: string): ReadonlySet<string> => new Set(words.trim().split(/\s+/));
 
 const FILLERS = list("just really very quite rather somewhat actually basically literally simply totally completely absolutely definitely certainly suddenly slightly almost");
-const FILLER_PHRASES = /(?<![\p{L}\p{N}])(?:sort of|kind of|a bit|in order to|(?:began|begun|started) to)(?![\p{L}\p{N}])/giu;
+const FILLER_PHRASES = /(?<![\p{L}\p{N}])(?:sort of|kind of|a bit|(?:began|begun|started) to)(?![\p{L}\p{N}])/giu;
 const FILTERS = list("saw heard felt noticed watched realised realized seemed wondered thought knew decided smelled smelt sensed observed");
 const FILTER_PHRASES = /(?<![\p{L}\p{N}])could (?:see|hear|feel|smell|taste)(?![\p{L}\p{N}])/giu;
 /** Words ending in -ly that aren't adverbs, or are never worth pointing at. */
@@ -121,12 +131,89 @@ function readable(text: string, tree: Tree): string {
 	return out + text.slice(at);
 }
 
+/** A sentence or a paragraph, `[from, to)`, and its words. */
+export interface Stretch {
+	from: number;
+	to: number;
+	words: number;
+	/** A sentence in a run of sentences of much the same length. */
+	alike?: true;
+}
+/** What is said of the whole chapter, in the box below the tools (Kenny, 1 January 2027). Headings, code and the rest of what the checks pass over aren't counted. */
+export interface ChapterScores {
+	ease: ReadingEase | null;
+	sentences: Stretch[];
+	paragraphs: Stretch[];
+}
+
+/** The sentences and the paragraphs that hold any words. A paragraph is a line, and a sentence never runs past one. */
+function divide(body: string): { sentences: Stretch[]; paragraphs: Stretch[] } {
+	const sentences: Stretch[] = [];
+	const paragraphs: Stretch[] = [];
+	for (let lineFrom = 0; lineFrom <= body.length; ) {
+		const end = body.indexOf("\n", lineFrom);
+		const lineTo = end === -1 ? body.length : end;
+		const line = body.slice(lineFrom, lineTo);
+		const add = (to: Stretch[], a: number, b: number): void => {
+			const words = countWordsInLine(line.slice(a, b));
+			if (words > 0) to.push({ from: lineFrom + a + /^\s*/.exec(line.slice(a, b))![0].length, to: lineFrom + b, words });
+		};
+		const last = line.trimEnd().length;
+		let start = 0;
+		for (const m of line.matchAll(SENTENCE_END)) {
+			if (TITLES.test(line.slice(Math.max(0, m.index - 6), m.index + 1))) continue;
+			add(sentences, start, m.index + m[0].length);
+			start = m.index + m[0].length;
+		}
+		add(sentences, start, last);
+		add(paragraphs, 0, last);
+		lineFrom = lineTo + 1;
+	}
+	return { sentences, paragraphs };
+}
+
+/** Marks the runs of narrated sentences of much the same length; speech, often short by nature, ends a run. */
+function markAlike(sentences: readonly Stretch[], speech: readonly Span[]): void {
+	for (let i = 0; i < sentences.length; i++) {
+		let [low, high, end] = [Infinity, 0, i];
+		for (; end < sentences.length && end < i + ALIKE_RUN && !touches(speech, sentences[end].from, sentences[end].to); end++) {
+			const nextLow = Math.min(low, sentences[end].words);
+			const nextHigh = Math.max(high, sentences[end].words);
+			if (nextHigh - nextLow > ALIKE_WORDS) break;
+			[low, high] = [nextLow, nextHigh];
+		}
+		if (end - i === ALIKE_RUN) for (let k = i; k < end; k++) sentences[k].alike = true;
+	}
+}
+
+function repeatedOpenings(body: string, sentences: readonly Stretch[], speech: readonly Span[]): EditingFind[] {
+	const out: EditingFind[] = [];
+	let run: EditingFind[] = [];
+	let word = "";
+	const close = (): void => {
+		if (run.length >= OPENINGS_RUN) out.push(...run.map((f) => ({ ...f, note: `${run.length} in a row` })));
+		run = [];
+	};
+	for (const s of sentences) {
+		const m = touches(speech, s.from, s.to) ? null : /[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/u.exec(body.slice(s.from, s.to));
+		const first = m ? fold(m[0]) : "";
+		if (!m || first !== word) close();
+		word = first;
+		if (m) run.push({ from: s.from + m.index, to: s.from + m.index + m[0].length });
+	}
+	close();
+	return out;
+}
+
 /** Runs the checks that need no helper. `names` are the project's own names (Codex titles, aliases, the word list), whose words are never repeats or adverbs. */
-export function runEditingChecks(text: string, names: Iterable<string> = [], tree: Tree = markdownParser.parse(text)): EditingFinds {
+export const runEditingChecks = (text: string, names: Iterable<string> = []): EditingFinds => examineChapter(text, names).finds;
+
+/** The same checks, with the chapter's scores. */
+export function examineChapter(text: string, names: Iterable<string> = [], tree: Tree = markdownParser.parse(text)): { finds: EditingFinds; scores: ChapterScores } {
 	const body = readable(text, tree);
 	const known = new Set<string>();
 	for (const name of names) for (const m of name.matchAll(WORD)) known.add(stem(m[0]));
-	const finds: EditingFinds = { homophones: [], repeats: [], doubled: [], fillers: [], filters: [], adverbs: [], long: [] };
+	const finds: EditingFinds = { homophones: [], repeats: [], doubled: [], fillers: [], filters: [], adverbs: [], openings: [], wordy: [], cliches: [], long: [] };
 
 	const lastUse = new Map<string, { index: number; find: EditingFind; listed: boolean }>();
 	let previous: { word: string; from: number; to: number } | null = null;
@@ -160,27 +247,16 @@ export function runEditingChecks(text: string, names: Iterable<string> = [], tre
 	for (const m of body.matchAll(FILLER_PHRASES)) finds.fillers.push({ from: m.index, to: m.index + m[0].length });
 	for (const m of body.matchAll(FILTER_PHRASES)) finds.filters.push({ from: m.index, to: m.index + m[0].length });
 
-	for (let lineFrom = 0; lineFrom <= body.length; ) {
-		const end = body.indexOf("\n", lineFrom);
-		const lineTo = end === -1 ? body.length : end;
-		const line = body.slice(lineFrom, lineTo);
-		const add = (a: number, b: number): void => {
-			const words = countWordsInLine(line.slice(a, b));
-			if (words < LONG_SENTENCE) return;
-			const lead = /^\s*/.exec(line.slice(a, b))![0].length;
-			finds.long.push({ from: lineFrom + a + lead, to: lineFrom + b, words });
-		};
-		let start = 0;
-		for (const m of line.matchAll(SENTENCE_END)) {
-			if (TITLES.test(line.slice(Math.max(0, m.index - 6), m.index + 1))) continue;
-			add(start, m.index + m[0].length);
-			start = m.index + m[0].length;
-		}
-		add(start, line.trimEnd().length);
-		lineFrom = lineTo + 1;
-	}
+	for (const m of body.matchAll(WORDY_PHRASES)) finds.wordy.push({ from: m.index, to: m.index + m[0].length, note: shorterFor(m[0]) });
+	for (const m of body.matchAll(CLICHE_PHRASES)) finds.cliches.push({ from: m.index, to: m.index + m[0].length });
+
+	const { sentences, paragraphs } = divide(body);
+	const speech = speechRanges(text);
+	finds.long = sentences.filter((s) => s.words >= LONG_SENTENCE).map(({ from, to, words }) => ({ from, to, words }));
+	finds.openings = repeatedOpenings(body, sentences, speech);
+	markAlike(sentences, speech);
 	for (const id of ["repeats", "fillers", "filters"] as const) finds[id].sort((a, b) => a.from - b.from);
-	return finds;
+	return { finds, scores: { ease: readingEase(body.match(WORD) ?? [], sentences.length), sentences, paragraphs } };
 }
 
 /** Emphasised text of this many words or more is taken for a thought, which may be in any tense. */

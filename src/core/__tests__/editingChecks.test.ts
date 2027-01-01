@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CheckReport } from "../../../shared/checking/report";
-import { EDITING_CHECKS, helperFinds, LONG_SENTENCE, REPEAT_WINDOW, runEditingChecks, withDoubled, type OwnCheckId } from "../editingChecks";
+import { EDITING_CHECKS, examineChapter, helperFinds, LONG_SENTENCE, REPEAT_WINDOW, runEditingChecks, withDoubled, type OwnCheckId } from "../editingChecks";
 
 const found = (id: OwnCheckId | "doubled", text: string, names: string[] = []): string[] => runEditingChecks(text, names)[id].map((f) => text.slice(f.from, f.to));
 const words = (n: number, word = "zq"): string => Array.from({ length: n }, (_, i) => `${word}${i}`).join(" ");
@@ -65,6 +65,36 @@ describe("long sentences", () => {
 		expect(found("long", `${half} Mr. Smith ${half}.`)).toHaveLength(1);
 		expect(found("long", `“${half}!” he said ${half}.`)).toHaveLength(1);
 		expect(found("long", `“${half}!” He said ${half}.`)).toEqual([]);
+	});
+});
+
+describe("sentence openings", () => {
+	it("finds three narrated sentences in a row that begin alike, over paragraphs, and not in speech", () => {
+		expect(found("openings", "She ran. She hid.\n\n*She* slept. He woke. He rose.")).toEqual(["She", "She", "She"]);
+		expect(found("openings", "She ran. She hid. “She slept.” She woke.")).toEqual([]);
+	});
+});
+
+describe("wordy phrases and clichés", () => {
+	it("finds the longest phrase, whatever its capitals and apostrophes, with a shorter way to say it", () => {
+		const text = "In spite of the fact that it rained, he nodded his head due to the fact that she spoke.";
+		expect(runEditingChecks(text).wordy.map((f) => [text.slice(f.from, f.to), f.note])).toEqual([["In spite of the fact that", "Perhaps: although"], ["nodded his head", "Perhaps: nodded"], ["due to the fact that", "Perhaps: because"]]);
+		expect(found("cliches", "At death’s door, as white as a sheet, he avoided it like the plague. A white sheet.")).toEqual(["At death’s door", "as white as a sheet", "avoided it like the plague"]);
+	});
+});
+
+describe("the chapter's scores", () => {
+	it("counts sentences and paragraphs, without the headings", () => {
+		const { scores } = examineChapter("# The Harbour\n\nIt rained. Mr. Smith ran home.\n\n***\n\n“Stop!” he said.");
+		expect(scores.sentences.map((s) => s.words)).toEqual([2, 4, 3]);
+		expect(scores.paragraphs.map((p) => p.words)).toEqual([6, 3]);
+		expect(scores.ease).toBeNull(); // too few words
+	});
+	it("marks five sentences in a row of much the same length, and speech breaks the run", () => {
+		const alike = (lengths: number[], speech = -1) => examineChapter(lengths.map((n, i) => (i === speech ? `“Z${words(n)}.”` : `Z${words(n)}.`)).join(" ")).scores.sentences.map((s) => !!s.alike);
+		expect(alike([30, 10, 12, 14, 11, 15, 30])).toEqual([false, true, true, true, true, true, false]);
+		expect(alike([10, 12, 14, 11])).not.toContain(true);
+		expect(alike([10, 12, 14, 11, 15], 2)).not.toContain(true);
 	});
 });
 

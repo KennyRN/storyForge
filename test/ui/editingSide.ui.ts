@@ -31,7 +31,7 @@ async function go(page: Page, name: string): Promise<void> {
 }
 const tools = (page: Page) => page.getByRole("region", { name: "Editing tools" });
 const tool = (page: Page, name: string) => tools(page).getByRole("button", { name: new RegExp(`^${name}`) });
-const STYLE = ["Passive sentences", "Repeated words", "Filler words", "Filter words", "Adverbs", "Long sentences"];
+const STYLE = ["Passive sentences", "Repeated words", "Filler words", "Filter words", "Adverbs", "Sentence openings", "Wordy phrases", "Clichés", "Long sentences"];
 /** Opens a tool, by way of Style for the ones kept there. */
 async function openTool(page: Page, name: string): Promise<void> {
 	if (STYLE.includes(name) && (await tool(page, "Style").getAttribute("aria-expanded")) === "false") await tool(page, "Style").click();
@@ -49,9 +49,10 @@ test.describe("the editing side", () => {
 		await expect(page.locator(".sf-slot--centre")).not.toHaveAttribute("inert");
 		await expect(tools(page).locator(".sf-editing-name:visible")).toHaveText(["Spelling", "Grammar", "Tenses", "Homophones", "Style"]);
 		await shot(page, "editing-side");
-		const [left, centre, card] = [await box(page, ".sf-left"), await box(page, ".sf-slot--centre"), await box(page, ".sf-editing-card")];
+		const [left, centre, card, scores] = [await box(page, ".sf-left"), await box(page, ".sf-slot--centre"), await box(page, ".sf-editing-card"), await box(page, ".sf-score-card")];
 		expect(card.y).toBeCloseTo(centre.y, 0);
-		expect(card.y + card.height).toBeCloseTo(centre.y + centre.height, 0);
+		expect(scores.y - (card.y + card.height)).toBeCloseTo(28, 0);
+		expect(scores.y + scores.height).toBeCloseTo(centre.y + centre.height, 0);
 		await go(page, "Storytelling");
 		await expect(tools(page)).toBeHidden();
 		expect(await box(page, ".sf-left")).toEqual(left);
@@ -62,7 +63,7 @@ test.describe("the editing side", () => {
 		await openEditing(page);
 		await row(page, "Jane").click();
 		await expect(page.locator(".sf-lore-host .cm-content")).toBeVisible();
-		const gap = async () => { const [t, e] = [await box(page, ".sf-editing-card"), await box(page, ".sf-lore-host .sf-editor-pane")]; return { gap: e.y - (t.y + t.height), entry: e.height, foot: e.y + e.height }; };
+		const gap = async () => { const [t, e] = [await box(page, ".sf-editing-card"), await box(page, ".sf-lore-host .sf-editor-pane")]; return { gap: e.y - (t.y + t.height), entry: e.height, foot: e.y + e.height, scores: await box(page, ".sf-score-card") }; };
 		const closed = await gap();
 		expect(closed.gap).toBeCloseTo(28, 0);
 		await shot(page, "editing-side-entry");
@@ -70,12 +71,14 @@ test.describe("the editing side", () => {
 		const opened = await gap();
 		expect(opened.gap).toBeCloseTo(28, 0);
 		expect(opened.entry).toBeLessThan(closed.entry);
-		expect(opened.entry).toBeGreaterThan(200);
+		expect(opened.entry).toBeGreaterThan(160);
 		expect(opened.foot).toBeCloseTo(closed.foot, 0);
+		expect(opened.scores.y - opened.foot).toBeCloseTo(28, 0);
+		expect(opened.scores).toEqual(closed.scores); // fixed, whatever is above it
 		await shot(page, "editing-side-split");
 		await row(page, "Jane").click(); // the same entry again closes it, and the tools have the panel back
 		await expect(page.locator(".sf-lore-host .cm-content")).toHaveCount(0);
-		const [card, centre] = [await box(page, ".sf-editing-card"), await box(page, ".sf-slot--centre")];
+		const [card, centre] = [await box(page, ".sf-score-card"), await box(page, ".sf-slot--centre")];
 		expect(card.y + card.height).toBeCloseTo(centre.y + centre.height, 0);
 	});
 
@@ -114,6 +117,30 @@ test.describe("the editing side", () => {
 		await expect(page.locator(".sf-edit-mark")).not.toHaveCount(0);
 		await go(page, "Storytelling");
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
+	});
+
+	test("the chapter's scores are always there, follow the typing, and lead to their places", async ({ page }) => {
+		await openEditing(page);
+		const scores = page.getByRole("region", { name: "Chapter scores" });
+		await expect(scores).toContainText(/Reading Ease\d+, [a-zA-Z ]+/);
+		await expect(scores).toContainText(/average \d+ words/);
+		await scores.locator(".sf-score").first().hover();
+		await expect(page.getByRole("tooltip")).toContainText("Rough reading age");
+		await scores.getByRole("button", { name: /longest 66$/ }).click();
+		expect(await selected(page)).toMatch(/^“You came,”/);
+		const strip = await box(page, ".sf-score-strip");
+		await page.mouse.move(strip.x + 1, strip.y + 20);
+		await expect(scores).toContainText("Sentences16 words");
+		await page.mouse.click(strip.x + 1, strip.y + 20);
+		expect(await selected(page)).toMatch(/^The lantern swung .* wet boards\.$/);
+		// They follow the typing: a new longest sentence and paragraph.
+		await page.evaluate(() => window.__app.editors!.focus("centre"));
+		await page.keyboard.press(DOC_END);
+		await page.keyboard.type(` ${Array.from({ length: 70 }, () => "on").join(" ")}.`);
+		await expect(scores.getByRole("button", { name: /longest 9\d$/ })).toBeVisible();
+		await expect(scores.getByRole("img")).toHaveAccessibleName(/^\d+ sentences, the longest \d+ words/);
+		await go(page, "Storytelling");
+		await expect(scores).toBeHidden();
 	});
 
 	test("the helper's tools: spelling, grammar, tenses, homophones and passives, each with what to know about it", async ({ page }) => {
@@ -184,7 +211,7 @@ test.describe("the editing side", () => {
 		await openEditing(page);
 		const before = await page.evaluate((p) => window.__preview.read(p), CH1);
 		await expect(tool(page, "Spelling")).toContainText("1", { timeout: 20_000 });
-		for (const name of ["Spelling", "Grammar", "Tenses", "Homophones", ...STYLE]) {
+		for (const name of ["Spelling", "Grammar", "Tenses", "Homophones", ...STYLE.filter((n) => !["Wordy phrases", "Clichés"].includes(n))]) { // the two with nothing to find here
 			await openTool(page, name);
 			await tools(page).locator(".sf-editing-find").first().click();
 		}
