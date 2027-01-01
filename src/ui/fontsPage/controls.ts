@@ -1,18 +1,19 @@
 import { APPEARANCE_SIZE_RANGE, APPEARANCE_SIZE_STEP, appearanceKey, typeKey, type FormattingKey, type ProjectSettings } from "../../app/settings";
 import { FAMILY_INFO, FONT_FAMILIES, nearestWeight } from "../../core/fontFamilies";
 import { TEMPER_COLOURS, temperColour, type TemperColour } from "../../core/temperColours";
-import { FOLLOW, styleOf } from "../../core/typeStyles";
+import { styleOf } from "../../core/typeStyles";
 import { actionIcon } from "../kit/actionIcons";
 import { button } from "../kit/button";
 import { el } from "../kit/dom";
 import { SQUARE_ROUNDED_PATH } from "../kit/squareRounded";
 import { attachTooltip } from "../kit/tooltip";
 import { temperCss } from "../theme/formatting";
-import { COLOUR_ROWS, ROW_GROUPS, baseKey, baseOf, resolveRow, type TypeRow } from "./rows";
+import { COLOUR_ROWS, ROW_GROUPS, resolveRow, type TypeRow } from "./rows";
 
 export interface ControlsActions {
 	/** Why Save can't write, or null. */
 	saveBlocked(): string | null;
+	/** Saves, then closes the page if that worked. */
 	save(): void;
 	reset(): void;
 	close(): void;
@@ -34,9 +35,7 @@ function chip(name: TemperColour): SVGElement {
 	return svg;
 }
 
-const BASE_NAMES = { interface: "Interface Font", sidebar: "Sidebar Font", writing: "Writing Font" } as const;
-
-/** The Fonts page's one card: its name with Save and Close beside it, then one list, scrolling: the fonts, then the formatting colours, then Reset to Defaults. */
+/** The Fonts page's one card: Save and Close, Close, and Reset to Defaults outside them, then one list, scrolling: the fonts, then the formatting colours. */
 export function buildControls(values: ProjectSettings, actions: ControlsActions): { element: HTMLElement; refresh(): void; dispose(): void } {
 	const settings = values as unknown as Record<string, unknown>;
 	const redrawers: (() => void)[] = [];
@@ -44,9 +43,10 @@ export function buildControls(values: ProjectSettings, actions: ControlsActions)
 		for (const redraw of redrawers) redraw();
 	};
 
-	const SAVE_TIP = "Save These Fonts to the Project";
-	const save = button({ iconElement: actionIcon("save"), name: "Save", tooltip: SAVE_TIP, onClick: () => actions.save() });
+	const SAVE_TIP = "Save and Close";
+	const save = button({ iconElement: actionIcon("save"), name: SAVE_TIP, tooltip: SAVE_TIP, onClick: () => actions.save() });
 	const close = button({ iconElement: actionIcon("close"), name: "Close", tooltip: "Close the Fonts Page", onClick: () => actions.close() });
+	const reset = button({ iconElement: actionIcon("reset"), name: "Reset to Defaults", tooltip: "Reset to Defaults", onClick: () => actions.reset() });
 	redrawers.push(() => {
 		const why = actions.saveBlocked();
 		save.disabled = !!why;
@@ -57,21 +57,20 @@ export function buildControls(values: ProjectSettings, actions: ControlsActions)
 		const line = el("div", { class: "sf-fp-line" });
 		const option = (value: string, text: string): HTMLOptionElement => el("option", { text, attrs: { value } });
 		const changed = (): void => {
-			refresh(); // a main font's rows follow it, and a font's weights are its own
+			refresh(); // a font's weights are its own, and Body Bold takes Body's font
 			actions.changed();
 		};
-		if (row.kind === "base") {
-			const key = baseKey(row.id);
-			const font = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": row.label } }, ...FONT_FAMILIES.map((f) => option(f, f)));
-			redrawers.push(() => void (font.value = settings[key] as string));
-			font.addEventListener("change", () => ((settings[key] = font.value), changed()));
+		if (row.kind === "sidebar") {
+			const font = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${row.label} Font` } }, ...FONT_FAMILIES.map((f) => option(f, f)));
+			redrawers.push(() => void (font.value = values.typeSidebarFont));
+			font.addEventListener("change", () => ((settings.typeSidebarFont = font.value), changed()));
 			line.append(font);
 		} else {
 			const keyOf = (what: "Font" | "Weight" | "Size"): string => (row.kind === "part" ? appearanceKey(row.id, what) : typeKey(row.id, what));
 			const weightOnly = row.kind === "style" && !!row.weightOnly;
 			if (!weightOnly) {
-				const font = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${row.label} Font` } }, option(FOLLOW, BASE_NAMES[baseOf(row)]), ...FONT_FAMILIES.map((f) => option(f, f)));
-				redrawers.push(() => void (font.value = settings[keyOf("Font")] as string));
+				const font = el("select", { class: "sf-field sf-setting-control", attrs: { "aria-label": `${row.label} Font` } }, ...FONT_FAMILIES.map((f) => option(f, f)));
+				redrawers.push(() => void (font.value = resolveRow(values, row).family));
 				font.addEventListener("change", () => {
 					settings[keyOf("Font")] = font.value;
 					settings[keyOf("Weight")] = nearestWeight(resolveRow(values, row).family, settings[keyOf("Weight")] as number); // the weight is kept where the new font has it
@@ -182,14 +181,13 @@ export function buildControls(values: ProjectSettings, actions: ControlsActions)
 		return el("div", { class: "sf-fp-row" }, el("span", { class: "sf-setting-label", text: label }), pick);
 	};
 
-	const group = (title: string, rows: HTMLElement[]): HTMLElement => el("section", { attrs: { "aria-label": title } }, el("h3", { class: "sf-fp-groupname", text: title }), ...rows);
+	const group = (title: string, rows: HTMLElement[]): HTMLElement => el("section", { attrs: { "aria-label": title } }, el("h2", { class: "sf-fp-groupname", text: title }), ...rows);
 	const list = el("div", { class: "sf-fp-body sf-scroll" },
 		...ROW_GROUPS.map((g) => group(g.title, g.rows.map(typeRow))),
 		group("Formatting Colours", COLOUR_ROWS.map(colourRow)),
-		el("div", { class: "sf-fp-reset" }, button({ label: "Reset to Defaults", onClick: () => actions.reset() })),
 	);
 	list.addEventListener("wheel", () => closePicker(), { passive: true }); // not "scroll": focusing the button can scroll the list just before it opens
-	const element = el("div", { class: "sf-fp-controls", attrs: { role: "region", "aria-label": "Fonts" } }, el("div", { class: "sf-fp-top" }, el("h2", { class: "sf-fp-title", text: "Fonts" }), save, close), list);
+	const element = el("div", { class: "sf-fp-controls", attrs: { role: "region", "aria-label": "Fonts" } }, el("div", { class: "sf-fp-top" }, save, close, reset), list);
 	refresh();
 	return { element, refresh, dispose: () => closePicker() };
 }

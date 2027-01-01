@@ -114,7 +114,7 @@ describe("the type styles", () => {
 		for (const [part, d] of Object.entries(APPEARANCE_DEFAULTS)) {
 			expect(prop(`ap-${part}-weight`), part).toBe(String(d.weight));
 			expect(prop(`ap-${part}-size`), part).toBe(`${d.size * APPEARANCE_BASE_PX}px`);
-			expect(prop(`ap-${part}-family`), part).toBe(d.font === FOLLOW ? "var(--font-sidebar)" : FAMILY_INFO[d.font].css);
+			expect(prop(`ap-${part}-family`), part).toBe(d.font === FOLLOW ? "" : FAMILY_INFO[d.font].css);
 		}
 	});
 

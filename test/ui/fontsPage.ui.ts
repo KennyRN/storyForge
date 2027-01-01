@@ -99,19 +99,24 @@ test.describe("the default fonts", () => {
 });
 
 test.describe("the Fonts page", () => {
-	test("opens from Settings: one list, with no tabs, switches or tool buttons, and every control has its name", async ({ page }) => {
+	test("opens from Settings: one list, with no title, tabs or switches, and every control has its name; Save and Close, Close and Reset are at the top, Reset outermost", async ({ page }) => {
 		await openProject(page);
 		await enter(page);
+		await expect(layer(page).locator(".sf-slot--centre .sf-table")).toBeVisible();
 		await shot(page, "fonts-page");
-		expect(await card(page).getByRole("heading").allInnerTexts()).toEqual(["Fonts", "Main Fonts", "Chapter", "Left Sidebar", "Interface Text", "Formatting Colours"]);
+		expect(await card(page).getByRole("heading").allInnerTexts()).toEqual(["Chapter", "Left Sidebar", "Interface Text", "Formatting Colours"]);
 		await expect(layer(page).getByRole("tab")).toHaveCount(0);
 		await expect(layer(page).locator(".sf-context-row button")).toHaveCount(0);
 		await expect(layer(page).getByRole("separator")).toHaveCount(0);
-		for (const name of ["Interface Font", "Sidebar Font", "Writing Font", "Prose Font", "Prose Weight", "Body Bold Weight", "Codex List Font"]) await expect(card(page).getByRole("combobox", { name, exact: true }), name).toBeVisible();
+		for (const name of ["Stats and Other Text Font", "Prose Font", "Prose Weight", "Body Bold Weight", "Codex List Font"]) await expect(card(page).getByRole("combobox", { name, exact: true }), name).toBeVisible();
 		expect((await page.locator(".sf-fp-body option").allTextContents()).filter((t) => /Atkinson/i.test(t))).toEqual([]);
 		const box = await card(page).locator(".sf-fp-body").evaluate((e) => e.scrollWidth - e.clientWidth);
 		expect(box).toBeLessThanOrEqual(0);
-		await card(page).getByRole("button", { name: "Reset to Defaults" }).scrollIntoViewIfNeeded();
+		const tops = await card(page).locator(".sf-fp-top button").evaluateAll((all) => all.map((b) => [b.getAttribute("aria-label"), Math.round(b.getBoundingClientRect().x)] as const));
+		expect(tops.map((b) => b[0])).toEqual(["Save and Close", "Close", "Reset to Defaults"]);
+		expect([...tops].sort((a, b) => a[1] - b[1])).toEqual(tops);
+		expect(await page.locator(".sf-fp-body option").evaluateAll((all) => all.filter((o) => (o as HTMLOptionElement).value === "base").length)).toBe(0); // no font follows another
+		await card(page).getByRole("button", { name: /^Table Headings Colour:/ }).scrollIntoViewIfNeeded();
 		await shot(page, "fonts-page-colours");
 	});
 
@@ -124,12 +129,14 @@ test.describe("the Fonts page", () => {
 		await card(page).getByRole("combobox", { name: "Prose Font" }).selectOption("Aleo");
 		expect(await familyOf(page, "[data-page='fonts'] .sf-slot--centre .cm-content")).toBe("Aleo");
 		await pick(page, "Links", "flash-b01");
+		await pick(page, "Table Headings", "flash-d01");
+		expect(await layer(page).locator(".sf-table th").first().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(208, 157, 207)");
 		expect(await colourOf(page, "link")).toBe("rgb(135, 192, 166)");
 		await layer(page).locator(".sf-slot--centre .cm-content").click();
 		await page.keyboard.type("zz");
 		await layer(page).getByRole("button", { name: "New note" }).click();
 		await page.keyboard.press("Escape");
-		await card(page).getByRole("button", { name: "Close" }).click();
+		await card(page).getByRole("button", { name: "Close", exact: true }).click();
 		await expect(page.getByRole("dialog", { name: "Leave the Fonts Page?" })).toBeVisible();
 		await page.getByRole("button", { name: "Discard" }).click();
 		await expect(layer(page)).toHaveCount(0);
@@ -139,21 +146,21 @@ test.describe("the Fonts page", () => {
 		expect(await page.evaluate(() => window.__app?.running?.sessions?.live() ?? null)).toBeNull();
 	});
 
-	test("Save writes only what changed, the app then draws it, and closing doesn't ask", async ({ page }) => {
+	test("Save and Close writes only what changed, closes without asking, and the app then draws it", async ({ page }) => {
 		await openProject(page, "x-future-key: kept\n");
 		await enter(page);
-		await card(page).getByRole("combobox", { name: "Sidebar Font" }).selectOption("Aleo");
+		await card(page).getByRole("combobox", { name: "Stats and Other Text Font" }).selectOption("Aleo");
 		await card(page).getByRole("slider", { name: "Prose Size" }).evaluate((s) => ((s as HTMLInputElement).value = "24", s.dispatchEvent(new Event("input", { bubbles: true }))));
 		await pick(page, "Bold", "flash-c01");
-		await card(page).getByRole("button", { name: "Save", exact: true }).click();
+		await card(page).getByRole("button", { name: "Save and Close", exact: true }).click();
 		await expect(page.locator(".sf-notice", { hasText: "Saved your fonts" })).toBeVisible();
 		const keys = [...(await onDisk(page)).matchAll(/^([a-z0-9-]+):/gm)].map((m) => m[1]);
 		expect(keys.filter((k) => !["format-version", "auto-focus", "layout"].includes(k)).sort()).toEqual(["appearance-prose-size", "appearance-sidebar-font", "bold-colour", "x-future-key"]);
 		expect(await onDisk(page)).toContain("bold-colour: flash-c01");
-		await card(page).getByRole("button", { name: "Close" }).click();
 		await expect(layer(page)).toHaveCount(0);
 		expect(await familyOf(page, `${LEFT} .sf-stats`)).toBe("Aleo");
-		expect(await familyOf(page, `${LEFT} [role='tree']`)).toBe("Sofia Sans Semi Condensed"); // it names its own
+		expect(await familyOf(page, `${LEFT} [role='tree']`)).toBe("Sofia Sans Semi Condensed"); // each is set on its own
+		expect(await familyOf(page, `${LEFT} .sf-nav-series`)).toBe("Sofia Sans");
 		expect(await colourOf(page, "emphasis-bold")).toBe("rgb(168, 166, 250)");
 	});
 
@@ -167,10 +174,10 @@ test.describe("the Fonts page", () => {
 		await expect(card(page).getByRole("combobox", { name: "Codex List Font" })).toHaveValue("Sofia Sans Semi Condensed");
 		await expect(card(page).getByRole("button", { name: "Bold Colour: flash-a01", exact: true })).toBeVisible();
 		expect(await onDisk(page)).toContain(stored);
-		await card(page).getByRole("button", { name: "Save", exact: true }).click();
+		await card(page).getByRole("button", { name: "Save and Close", exact: true }).click();
 		await expect.poll(() => onDisk(page)).toContain("bold-colour: flash-a01");
 		const text = await onDisk(page);
-		for (const line of ["appearance-codex-font: Sofia Sans Semi Condensed", "appearance-novel-font: base", "appearance-title-font: base"]) expect(text).toContain(line);
+		for (const line of ["appearance-codex-font: Sofia Sans Semi Condensed", "appearance-novel-font: Sofia Sans", "appearance-title-font: base"]) expect(text).toContain(line);
 	});
 
 	test("the colour list holds Temper's colours without the notifications', and the keyboard works it", async ({ page }) => {
@@ -207,7 +214,7 @@ test.describe("the Fonts page", () => {
 		await shot(page, "fonts-page-note");
 		await menu(page, "find");
 		await expect(layer(page).locator(".cm-search, .sf-find").first()).toBeVisible();
-		await card(page).getByRole("button", { name: "Close" }).click();
+		await card(page).getByRole("button", { name: "Close", exact: true }).click();
 		await expect(layer(page)).toHaveCount(0);
 		await expect(page.locator(".sf-left")).toHaveAttribute("data-face", "storytelling");
 		await expect.poll(async () => (await lastState(page))?.["settings"]).toBe(true);
@@ -221,7 +228,7 @@ test.describe("the Fonts page", () => {
 		await page.locator("[data-recent='0']").click();
 		await page.waitForFunction(() => !!window.__app?.editors);
 		await enter(page);
-		await expect(card(page).getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+		await expect(card(page).getByRole("button", { name: "Save and Close", exact: true })).toBeDisabled();
 	});
 });
 

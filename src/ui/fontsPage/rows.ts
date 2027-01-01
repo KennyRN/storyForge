@@ -1,25 +1,18 @@
 import { APPEARANCE_BASE_PX, DEFAULT_PROJECT_SETTINGS, FORMATTING_KEYS, appearanceKey, typeKey, type AppearancePart, type FormattingKey, type ProjectSettings } from "../../app/settings";
 import { nearestWeight, type FontFamily } from "../../core/fontFamilies";
-import { resolvedFont, styleOf, type BaseFont, type StyleFont, type TypeStyleId } from "../../core/typeStyles";
+import { BASE_DEFAULTS, resolvedFont, styleOf, type StyleFont, type TypeStyleId } from "../../core/typeStyles";
 
 /**
- * What the Fonts page offers (Kenny, 1 January 2027): the three base fonts, and the font, weight and size of what the storytelling side draws. A row is a base font,
- * a type style (size in pixels) or one of the left sidebar's four parts (size in rem, stored that way and drawn against `APPEARANCE_BASE_PX`).
+ * What the Fonts page offers (Kenny, 1 January 2027): the font, weight and size of what the storytelling side draws, each set on its own. A row is
+ * a type style (size in pixels) or one of the left sidebar's four parts (size in rem, stored that way and drawn against `APPEARANCE_BASE_PX`),
+ * or the font of everything else in that sidebar, which keeps its own weights and sizes.
  */
 export type TypeRow =
-	| { kind: "base"; id: BaseFont; label: string }
+	| { kind: "sidebar"; label: string }
 	| { kind: "style"; id: TypeStyleId; label: string; weightOnly?: boolean }
 	| { kind: "part"; id: AppearancePart; label: string };
 
 export const ROW_GROUPS: readonly { title: string; rows: readonly TypeRow[] }[] = [
-	{
-		title: "Main Fonts",
-		rows: [
-			{ kind: "base", id: "interface", label: "Interface Font" },
-			{ kind: "base", id: "sidebar", label: "Sidebar Font" },
-			{ kind: "base", id: "writing", label: "Writing Font" },
-		],
-	},
 	{ title: "Chapter", rows: [{ kind: "style", id: "prose", label: "Prose" }] },
 	{
 		title: "Left Sidebar",
@@ -28,6 +21,7 @@ export const ROW_GROUPS: readonly { title: string; rows: readonly TypeRow[] }[] 
 			{ kind: "part", id: "novel", label: "Novel Title" },
 			{ kind: "part", id: "chapter", label: "Selected Chapter" },
 			{ kind: "part", id: "codex", label: "Codex List" },
+			{ kind: "sidebar", label: "Stats and Other Text" },
 		],
 	},
 	{
@@ -54,14 +48,9 @@ export const COLOUR_ROWS: readonly { key: FormattingKey; label: string }[] = [
 	{ key: "tableHeadingColour", label: "Table Headings" },
 ];
 
-export const baseKey = (id: BaseFont) => `type${id[0].toUpperCase()}${id.slice(1)}Font` as "typeInterfaceFont" | "typeSidebarFont" | "typeWritingFont";
-
-/** The base font a row follows until it names its own. */
-export const baseOf = (row: TypeRow): BaseFont => (row.kind === "base" ? row.id : row.kind === "part" ? "sidebar" : styleOf(row.id).base);
-
 /** The settings keys a row can change. */
 export function rowKeys(row: TypeRow): (keyof ProjectSettings)[] {
-	if (row.kind === "base") return [baseKey(row.id)];
+	if (row.kind === "sidebar") return ["typeSidebarFont"];
 	if (row.kind === "part") return [appearanceKey(row.id, "Font"), appearanceKey(row.id, "Weight"), appearanceKey(row.id, "Size")];
 	if (row.weightOnly) return [typeKey(row.id, "Weight")];
 	return [typeKey(row.id, "Font"), typeKey(row.id, "Weight"), typeKey(row.id, "Size")];
@@ -69,19 +58,18 @@ export function rowKeys(row: TypeRow): (keyof ProjectSettings)[] {
 
 /** Everything the page can change. Nothing else is ever written by it, except by Reset. */
 export const PAGE_KEYS: readonly (keyof ProjectSettings)[] = [...TYPE_ROWS.flatMap(rowKeys), ...FORMATTING_KEYS];
-/** Everything Reset puts back: the page's own, and the library side's text styles, which an earlier version let the author change and no page lists now. */
+/** Everything Reset puts back: the page's own, and the fonts an earlier version let the author change that no page lists now (the library side's text styles, and the interface and writing fonts they follow). */
 export const RESET_KEYS: readonly (keyof ProjectSettings)[] = (Object.keys(DEFAULT_PROJECT_SETTINGS) as (keyof ProjectSettings)[]).filter((k) => /^(type[A-Z].*|appearance[A-Z].*)(Font|Weight|Size)$/.test(k) || (FORMATTING_KEYS as readonly string[]).includes(k));
 
 /** What a row draws as: its resolved family, and the weight that family really has. */
 export function resolveRow(settings: ProjectSettings, row: TypeRow): { family: FontFamily; weight: number; sizePx: number } {
-	const base = settings[baseKey(baseOf(row))];
-	if (row.kind === "base") return { family: base, weight: 400, sizePx: 0 };
+	if (row.kind === "sidebar") return { family: settings.typeSidebarFont, weight: 400, sizePx: 0 };
 	if (row.kind === "part") {
-		const family = resolvedFont(settings[appearanceKey(row.id, "Font")] as StyleFont, base);
+		const family = resolvedFont(settings[appearanceKey(row.id, "Font")] as StyleFont, BASE_DEFAULTS.sidebar);
 		return { family, weight: nearestWeight(family, settings[appearanceKey(row.id, "Weight")] as number), sizePx: +((settings[appearanceKey(row.id, "Size")] as number) * APPEARANCE_BASE_PX).toFixed(2) };
 	}
 	const from = row.weightOnly ? "body" : row.id; // Body Bold takes Body's font and size
-	const family = resolvedFont(settings[typeKey(from, "Font")] as StyleFont, base);
+	const family = resolvedFont(settings[typeKey(from, "Font")] as StyleFont, styleOf(row.id).base === "writing" ? settings.typeWritingFont : settings.typeInterfaceFont);
 	return { family, weight: nearestWeight(family, settings[typeKey(row.id, "Weight")] as number), sizePx: settings[typeKey(from, "Size")] as number };
 }
 

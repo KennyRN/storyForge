@@ -149,7 +149,7 @@ test.describe("notifications have their own face", () => {
 		expect(await page.getByRole("tree", { name: "Codex" }).evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Sofia Sans Semi Condensed\b/);
 		await openSettingsDialog(page);
 		await page.getByRole("dialog").getByRole("button", { name: "fonts", exact: true }).click();
-		await expect(page.getByLabel("Interface Font", { exact: true })).toBeVisible();
+		await expect(page.getByLabel("Body Font", { exact: true })).toBeVisible();
 		expect((await page.locator("select option").allTextContents()).filter((t) => /Atkinson/i.test(t))).toEqual([]);
 		expect(await page.evaluate(() => window.__preview.read("_backstage/storyforge/project.md"))).toBe(`---\nformat-version: 1\n${stored}---\n`);
 	});

@@ -154,7 +154,7 @@ async function enter(real: AppModel): Promise<void> {
 	};
 	const controls = buildControls(values, {
 		saveBlocked: () => (running.readOnlyReason ? "this project is read-only" : running.settings.readOnly || running.settings.frozen ? "this project’s settings can’t be changed" : null),
-		save: () => void save(),
+		save: () => void save().then((ok) => ok && leaveFontsPageNow(real)),
 		reset: () => {
 			for (const key of RESET_KEYS) (values as unknown as Record<string, unknown>)[key] = DEFAULT_PROJECT_SETTINGS[key];
 			controls.refresh();

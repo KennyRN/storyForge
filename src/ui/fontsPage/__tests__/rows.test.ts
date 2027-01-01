@@ -3,22 +3,31 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PROJECT_SETTINGS, FORMATTING_DEFAULTS, FORMATTING_KEYS } from "../../../app/settings";
 import { FONT_FAMILIES } from "../../../core/fontFamilies";
 import { TEMPER_COLOURS, isFormattingColour, temperColour } from "../../../core/temperColours";
-import { COLOUR_ROWS, PAGE_KEYS, RESET_KEYS, TYPE_ROWS, changedKeys, resolveRow } from "../rows";
+import { COLOUR_ROWS, PAGE_KEYS, RESET_KEYS, TYPE_ROWS, changedKeys, resolveRow, rowKeys } from "../rows";
 
 const row = (label: string) => TYPE_ROWS.find((r) => r.label === label)!;
 const family = (label: string, settings = DEFAULT_PROJECT_SETTINGS) => resolveRow(settings, row(label)).family;
 
 describe("the Fonts page's rows", () => {
 	it("everything starts in SN Pro, except the left sidebar: Sofia Sans, with the Codex list semi-condensed", () => {
-		for (const label of ["Interface Font", "Writing Font", "Body", "Body Bold", "Small Heading", "Hint", "Prose"]) expect(family(label), label).toBe("SN Pro");
-		for (const label of ["Sidebar Font", "Series Name", "Novel Title", "Selected Chapter"]) expect(family(label), label).toBe("Sofia Sans");
+		for (const label of ["Prose", "Body", "Body Bold", "Small Heading", "Hint"]) expect(family(label), label).toBe("SN Pro");
+		for (const label of ["Series Name", "Novel Title", "Selected Chapter", "Stats and Other Text"]) expect(family(label), label).toBe("Sofia Sans");
 		expect(family("Codex List")).toBe("Sofia Sans Semi Condensed");
 	});
 
-	it("the sidebar's rows follow the sidebar font, and nothing else does", () => {
-		const s = { ...DEFAULT_PROJECT_SETTINGS, typeSidebarFont: "Aleo" as const };
-		for (const label of ["Series Name", "Novel Title", "Selected Chapter"]) expect(family(label, s), label).toBe("Aleo");
-		for (const label of ["Body", "Prose"]) expect(family(label, s), label).toBe("SN Pro");
+	it("each font is set on its own: changing one row's font moves no other, but for Body Bold, which is Body's", () => {
+		for (const r of TYPE_ROWS) {
+			const key = rowKeys(r).find((k) => k.endsWith("Font"));
+			if (!key) continue;
+			const s = { ...DEFAULT_PROJECT_SETTINGS, [key]: "Aleo" };
+			expect(TYPE_ROWS.filter((o) => resolveRow(s, o).family === "Aleo").map((o) => o.label)).toEqual(r.label === "Body" ? ["Body", "Body Bold"] : [r.label]);
+		}
+	});
+
+	it("a font chosen before (a base font that no row lists now) still shows, and Reset puts it back", () => {
+		const s = { ...DEFAULT_PROJECT_SETTINGS, typeInterfaceFont: "Aleo" as const, typeWritingFont: "Courier Prime" as const };
+		expect([family("Body", s), family("Prose", s), family("Series Name", s)]).toEqual(["Aleo", "Courier Prime", "Sofia Sans"]);
+		expect(RESET_KEYS).toEqual(expect.arrayContaining(["typeInterfaceFont", "typeWritingFont"]));
 	});
 
 	it("Atkinson can't be picked", () => {

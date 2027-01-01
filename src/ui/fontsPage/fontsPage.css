@@ -26,18 +26,17 @@
 .sf-fp-note .sf-editor .cm-content { padding: 24px 20px 40px; }
 
 .sf-fp-controls { display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--purpose-text); }
-.sf-fp-top { flex: none; display: flex; align-items: center; gap: 6px; padding: 12px 12px 8px; }
-.sf-fp-title { flex: 1; margin: 0; font-family: var(--ts-title-family); font-weight: var(--ts-title-weight); font-size: var(--ts-fp-heading-size); }
+.sf-fp-top { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 12px 12px 0; }
 .sf-fp-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
 .sf-fp-row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px 0; }
 .sf-fp-row > .sf-setting-label { font-size: var(--ts-fp-label-size); } /* the body style plus 4px (typeStyles.css) */
 .sf-fp-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; align-self: stretch; }
-.sf-fp-line select { max-width: 100%; flex: 1 1 96px; min-width: 0; }
+.sf-fp-line select { max-width: 100%; flex: 1 1 100%; min-width: 0; } /* a font's whole name shows; its weight and size share the line below */
 .sf-fp-line select[aria-label$=" Weight"]:not(:first-child) { flex: 0 0 76px; }
-.sf-fp-size { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; }
+.sf-fp-size { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; }
 .sf-fp-size .sf-slider { flex: 1; min-width: 0; }
 .sf-fp-groupname { margin: 0; padding: 14px 0 2px; font-size: var(--ts-fp-heading-size); font-weight: var(--ts-body-bold-weight); color: var(--purpose-accent); }
-.sf-fp-reset { padding-top: 18px; }
+.sf-fp-body > section:first-child > .sf-fp-groupname { padding-top: 4px; }
 
 /* A formatting colour: an ordinary button holding the colour's chip and its name. */
 .sf-fp-swatch { flex: none; display: block; width: 24px; height: 24px; }

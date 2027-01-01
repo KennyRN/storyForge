@@ -444,9 +444,9 @@ describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 
 		const root = copyFixture("series");
 		const v = (await loadSettings(await open(root), reader(root))).values;
 		expect([v.appearanceCodexFont, v.appearanceCodexWeight, v.appearanceCodexSize]).toEqual(["Sofia Sans Semi Condensed", 400, 1]);
-		expect([v.appearanceNovelFont, v.appearanceNovelWeight, v.appearanceNovelSize]).toEqual(["base", 900, 1]);
-		expect([v.appearanceSeriesFont, v.appearanceSeriesWeight, v.appearanceSeriesSize]).toEqual(["base", 600, 0.75]);
-		expect([v.appearanceChapterFont, v.appearanceChapterWeight, v.appearanceChapterSize]).toEqual(["base", 300, 1.375]);
+		expect([v.appearanceNovelFont, v.appearanceNovelWeight, v.appearanceNovelSize]).toEqual(["Sofia Sans", 900, 1]);
+		expect([v.appearanceSeriesFont, v.appearanceSeriesWeight, v.appearanceSeriesSize]).toEqual(["Sofia Sans", 600, 0.75]);
+		expect([v.appearanceChapterFont, v.appearanceChapterWeight, v.appearanceChapterSize]).toEqual(["Sofia Sans", 300, 1.375]);
 		expect(v.storyKind).toBe("series");
 	});
 	it("valid values are read; a font that no longer exists (or 'current look'), an out-of-range size or weight, or a wrong kind falls back and is never rewritten", async () => {
@@ -457,7 +457,7 @@ describe("the Appearance settings (decisions 79 to 84) and story-kind (decision 
 		put(root, "appearance-codex-font: Comic Sans\nappearance-novel-font: null\nappearance-codex-weight: 450\nappearance-codex-size: 3\nappearance-codex-soft: 101\nappearance-codex-wonk: yes\nappearance-novel-size: 2.5\nstory-kind: both\n");
 		const before = snapshot(root);
 		const bad = (await loadSettings(await open(root), reader(root))).values;
-		expect([bad.appearanceCodexFont, bad.appearanceNovelFont, bad.appearanceCodexWeight, bad.appearanceCodexSize, bad.appearanceNovelSize, bad.storyKind]).toEqual(["Sofia Sans Semi Condensed", "base", 400, 1, 1, "series"]);
+		expect([bad.appearanceCodexFont, bad.appearanceNovelFont, bad.appearanceCodexWeight, bad.appearanceCodexSize, bad.appearanceNovelSize, bad.storyKind]).toEqual(["Sofia Sans Semi Condensed", "Sofia Sans", 400, 1, 1, "series"]);
 		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		// the ranges are per part: the Codex list and the selected chapter stop at 1.75, the titles at 2
 		put(root, "appearance-chapter-size: 1.8\nappearance-series-size: 1.8\n");
@@ -760,7 +760,7 @@ describe("Inter is gone and Sofia Sans takes its place (Brief 18)", () => {
 		const before = snapshot(root);
 		const project = await open(root);
 		const s = await loadSettings(project, reader(root));
-		expect([s.values.appearanceNovelFont, s.values.appearanceSeriesFont, s.values.appearanceCodexFont]).toEqual(["base", "base", "Sofia Sans Semi Condensed"]);
+		expect([s.values.appearanceNovelFont, s.values.appearanceSeriesFont, s.values.appearanceCodexFont]).toEqual(["Sofia Sans", "Sofia Sans", "Sofia Sans Semi Condensed"]);
 		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		// an unrelated write leaves the old value alone too
 		await setSetting(project, s, "storyKind", "standalone");
@@ -776,7 +776,7 @@ describe("Inter is gone and Sofia Sans takes its place (Brief 18)", () => {
 		const project = await open(root);
 		const s = await loadSettings(project, reader(root));
 		const v = s.values;
-		expect([v.typeInterfaceFont, v.typeWritingFont, v.appearanceCodexFont, v.appearanceNovelFont, v.appearanceSeriesFont, v.appearanceChapterFont, v.typeBodyFont]).toEqual(["SN Pro", "SN Pro", "Sofia Sans Semi Condensed", "base", "base", "base", "base"]);
+		expect([v.typeInterfaceFont, v.typeWritingFont, v.appearanceCodexFont, v.appearanceNovelFont, v.appearanceSeriesFont, v.appearanceChapterFont, v.typeBodyFont]).toEqual(["SN Pro", "SN Pro", "Sofia Sans Semi Condensed", "Sofia Sans", "Sofia Sans", "Sofia Sans", "base"]);
 		expect(diffSnapshots(before, snapshot(root)).changed).toEqual([]);
 		await setSetting(project, s, "storyKind", "standalone");
 		const text = fs.readFileSync(path.join(root, PROJECT_SETTINGS_PATH), "utf8");
@@ -828,11 +828,11 @@ describe("the type styles' settings (Brief 18)", () => {
 		expect(text).toContain("appearance-hint-size: 30");
 		expect(text).toContain("x-future-key: kept");
 	});
-	it("the Codex list can follow the sidebar font, and a stored Inter still draws its default", async () => {
+	it("a part that once followed another font keeps its stored value, and a stored Inter still draws its default", async () => {
 		const root = copyFixture("series");
 		put(root, "appearance-codex-font: base\nappearance-novel-font: Inter\n");
 		const s = await loadSettings(await open(root), reader(root));
-		expect([s.values.appearanceCodexFont, s.values.appearanceNovelFont]).toEqual(["base", "base"]);
+		expect([s.values.appearanceCodexFont, s.values.appearanceNovelFont]).toEqual(["base", "Sofia Sans"]);
 	});
 });
 

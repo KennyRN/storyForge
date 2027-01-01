@@ -44,7 +44,7 @@ export function settingName(key: string): string {
 	const m = /^appearance(Codex|Novel|Series|Chapter)(Font|Weight|Size)$/.exec(key);
 	if (m) return `${PARTS[m[1]]}: ${m[2].toLowerCase()}`;
 	if (key === "typeInterfaceFont") return "Interface font";
-	if (key === "typeSidebarFont") return "Sidebar font";
+	if (key === "typeSidebarFont") return "Stats and other text: font";
 	if (key === "typeWritingFont") return "Writing font";
 	const t = /^type([A-Z][A-Za-z]*?)(Font|Weight|Size)$/.exec(key);
 	const style = t && TYPE_STYLES.find((s) => s.id.toLowerCase() === t[1].toLowerCase());

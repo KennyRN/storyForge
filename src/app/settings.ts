@@ -66,12 +66,12 @@ export const APPEARANCE_SIZE_STEP = 0.125;
 export const APPEARANCE_SIZE_STEP_SHIFT = 0.25;
 /** The base the Appearance sizes (stored in rem) are drawn against, in pixels. One constant for every size, so a later base-size setting scales them all together. The app's own root font size is not changed. */
 export const APPEARANCE_BASE_PX = 16;
-/** The author's defaults for each part (decision 84; Kenny, 1 January 2027): font, weight and size in rem. `FOLLOW` is the sidebar font, Sofia Sans until the author chooses another. A stored value that no longer exists falls back to these and is never rewritten. */
+/** The author's defaults for each part (decision 84; Kenny, 1 January 2027): font, weight and size in rem. Each is set on its own; a stored `base`, from when they could follow another font, draws Sofia Sans. A stored value that no longer exists falls back to these and is never rewritten. */
 export const APPEARANCE_DEFAULTS: Record<AppearancePart, { font: StyleFont; weight: number; size: number }> = {
 	codex: { font: "Sofia Sans Semi Condensed", weight: 400, size: 1 },
-	novel: { font: FOLLOW, weight: 900, size: 1 },
-	series: { font: FOLLOW, weight: 600, size: 0.75 },
-	chapter: { font: FOLLOW, weight: 300, size: 1.375 },
+	novel: { font: BASE_DEFAULTS.sidebar, weight: 900, size: 1 },
+	series: { font: BASE_DEFAULTS.sidebar, weight: 600, size: 0.75 },
+	chapter: { font: BASE_DEFAULTS.sidebar, weight: 300, size: 1.375 },
 };
 type Cap<P extends string> = Capitalize<P>;
 export type AppearanceKeys = {

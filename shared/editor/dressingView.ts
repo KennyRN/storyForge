@@ -1,11 +1,12 @@
 import { syntaxTree } from "@codemirror/language";
 import type { Extension, Range } from "@codemirror/state";
-import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { alertIcon, type AlertKind } from "./alertIcons";
 import { ALERT_NAMES, dressingPlan, type PlanItem } from "./dressingPlan";
 import { toggleEmphasis } from "./dressing";
 import { classifierOf } from "./links";
 import { markdownLanguage } from "./markdownLanguage";
+import { drawnTables, isDrawn, tableKeymap } from "./tableView";
 
 /**
  * The prose dressing (decisions 25, 149 and 157; Brief 20): GitHub Flavored Markdown, read from the parse tree
@@ -118,7 +119,7 @@ class DressingPlugin {
 			// A construct that starts above the viewport still has to be drawn, so the plan covers whole lines.
 			const from = doc.lineAt(visible.from).from;
 			const to = doc.lineAt(visible.to).to;
-			for (const item of dressingPlan(tree, text, isActive, { from, to }, classify)) {
+			for (const item of dressingPlan(tree, text, isActive, { from, to }, classify, (pos) => isDrawn(state, pos))) {
 				const d = toDecoration(item);
 				if (d) decos.push(d);
 			}
@@ -142,5 +143,5 @@ export const emphasisKeymap = [
 ];
 
 export function prose(): Extension {
-	return [markdownLanguage.extension, ViewPlugin.fromClass(DressingPlugin, { decorations: (v) => v.decorations })];
+	return [markdownLanguage.extension, drawnTables, keymap.of(tableKeymap), ViewPlugin.fromClass(DressingPlugin, { decorations: (v) => v.decorations })];
 }

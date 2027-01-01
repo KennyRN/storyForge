@@ -2,9 +2,9 @@
 
 ## Unreleased: the Fonts page replaces the theme mode
 
-- Changed: **the theme mode is now one simple page, Fonts** (Settings ▸ Fonts). It shows the storytelling side over a sample chapter, with one list of fonts, weights and sizes, and nothing reaches your project until you press Save. Reset to Defaults puts every font and formatting colour back.
+- Changed: **the theme mode is now one simple page, Fonts** (Settings ▸ Fonts). It shows the storytelling side over a sample chapter, with one list where each font, weight and size is set on its own, and nothing reaches your project until you press Save and Close. Reset to Defaults puts every font and formatting colour back.
 - Changed: **everything starts in SN Pro**, except the storytelling side's left sidebar, which is Sofia Sans, and the Codex list, which is Sofia Sans Semi Condensed there and on the Codex page. A font you have already chosen is kept.
-- New: **the sidebar font**, which the series name, novel title and selected chapter follow unless you choose another for one of them.
+- New: **tables are drawn as tables** in every editor. Click a cell, or move the caret into the table, to see and change its Markdown; what is saved is only what you type. A table inside a list or a block quote still shows its Markdown.
 - Changed: **bold, italic, bold italic, links, block quotes, code and table headings can each have any of Forge: Temper's colours**, except the ones kept for notifications.
 - Changed: **Forge: Temper is the only theme for now.** Saved themes, palettes and the other colour settings no longer change how the app looks. Their files and settings stay in your project, untouched.
 - Changed: **the stats are always blue** (blue-an00).

@@ -1,7 +1,7 @@
 import { APPEARANCE_BASE_PX, APPEARANCE_PARTS, DEFAULT_PROJECT_SETTINGS, appearanceKey, typeKey, type AppearancePart, type ProjectSettings } from "../app/settings";
 import { FAMILY_INFO, nearestWeight, type FontFamily } from "../core/fontFamilies";
 import { applyFormatting } from "./theme/formatting";
-import { TYPE_STYLES, resolvedFont, type TypeStyle } from "../core/typeStyles";
+import { BASE_DEFAULTS, TYPE_STYLES, resolvedFont, type TypeStyle } from "../core/typeStyles";
 
 /** A size in rem as pixels against the one named base (the page's own root size is 13 px, so the CSS `rem` unit isn't used). */
 export const px = (rem: number): string => `${+(rem * APPEARANCE_BASE_PX).toFixed(2)}px`;
@@ -19,10 +19,9 @@ export function variationFor(family: string): string {
 export function applyAppearance(settings: ProjectSettings | undefined, root: HTMLElement = document.documentElement): void {
 	applyTypeStyles(settings ?? DEFAULT_PROJECT_SETTINGS, root);
 	applyFormatting(settings, root);
-	const sidebarFont = (settings ?? DEFAULT_PROJECT_SETTINGS).typeSidebarFont; // what the four parts follow: they are all in that sidebar
 	for (const part of APPEARANCE_PARTS) {
 		const chosen = settings?.[appearanceKey(part, "Font")];
-		const font: FontFamily | undefined = chosen === undefined ? undefined : resolvedFont(chosen, sidebarFont);
+		const font: FontFamily | undefined = chosen === undefined ? undefined : resolvedFont(chosen, BASE_DEFAULTS.sidebar);
 		const names = ["family", "weight", "size", "var"].map((n) => `--ap-${part}-${n}`);
 		if (!settings || !font) {
 			for (const n of names) root.style.removeProperty(n);
@@ -74,7 +73,7 @@ export function styleLook(style: TypeStyle, settings: ProjectSettings): { name: 
 
 /** The same look as inline style, for a sample line in settings (the real titles are hidden behind the modal). */
 export function sampleStyle(part: AppearancePart, settings: ProjectSettings): string {
-	const font = resolvedFont(settings[appearanceKey(part, "Font")], settings.typeSidebarFont);
+	const font = resolvedFont(settings[appearanceKey(part, "Font")], BASE_DEFAULTS.sidebar);
 	const weight = nearestWeight(font, settings[appearanceKey(part, "Weight")]);
 	return `font-family: ${FAMILY_INFO[font].css}; font-weight: ${weight}; font-size: ${px(settings[appearanceKey(part, "Size")])}; font-variation-settings: ${variationFor(font)};`;
 }

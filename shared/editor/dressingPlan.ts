@@ -20,7 +20,7 @@ export type PlanItem =
 
 export const ALERT_NAMES: Record<AlertKind, string> = { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" };
 
-export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) => boolean, range?: { from: number; to: number }, classify?: (target: string) => LinkLook): PlanItem[] {
+export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) => boolean, range?: { from: number; to: number }, classify?: (target: string) => LinkLook, drawn?: (pos: number) => boolean): PlanItem[] {
 	const out: PlanItem[] = [];
 	const lineStart = (pos: number): number => text.lastIndexOf("\n", pos - 1) + 1;
 	const lineEnd = (pos: number): number => {
@@ -152,6 +152,8 @@ export function dressingPlan(tree: Tree, text: string, isActive: (pos: number) =
 					const end = node.node.parent ? node.node.parent.to : to;
 					out.push({ t: "mark", from: to, to: end, cls: "sf-task-done" });
 				}
+			} else if (name === "Table") {
+				if (drawn?.(from)) return false; // a grid stands in its place (`tableView.ts`)
 			} else if (name === "TableHeader") {
 				out.push({ t: "mark", from, to, cls: "sf-table-head" });
 			} else if (name === "TableDelimiter") {
