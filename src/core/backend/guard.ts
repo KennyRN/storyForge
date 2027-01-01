@@ -50,7 +50,7 @@ export class ForbiddenWriteError extends Error {
 		public readonly reason = "outside every allowed root",
 		public readonly op?: string,
 	) {
-		super(`storyForge refused to ${op ?? "write"} "${path}": ${reason}`);
+		super(`Story Studio refused to ${op ?? "write"} "${path}": ${reason}`);
 		this.name = "ForbiddenWriteError";
 	}
 }
@@ -170,7 +170,7 @@ export function checkGuard(op: GuardOp): GuardDecision {
 			const parts = p.split("/");
 			if (parts.length < 2 || !isTempName(parts[parts.length - 1])) return refuse("only the app's own temporary files (.<name>.<hex id>.tmp) are removed");
 			if (parts.slice(0, -1).some((x) => x.startsWith("."))) return refuse("not inside a hidden folder");
-			if (!TEMP_ROOTS.some((r) => p.startsWith(r))) return refuse(c === "other" ? otherReason(p) : "temporary files are removed only beside storyForge's own files or under _sf-backup/");
+			if (!TEMP_ROOTS.some((r) => p.startsWith(r))) return refuse(c === "other" ? otherReason(p) : "temporary files are removed only beside Story Studio's own files or under _sf-backup/");
 			return ALLOW;
 		}
 		case "prose-write":

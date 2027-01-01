@@ -10,7 +10,7 @@
 // refused, saying the screen may be locked or dimmed, instead of reporting a font fault.
 // Nothing is typed: only accessibility reads and one click. The screen must be unlocked and the terminal allowed to drive apps.
 //
-// Usage: npm run test:fonts [-- path/to/storyForge.app]
+// Usage: npm run test:fonts [-- path/to/Story Studio.app]
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, readFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const BUNDLE_ID = "io.github.kennyrn.storyforge";
 const appArg = process.argv.slice(2).find((a) => !a.startsWith("--"));
-const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/storyForge.app"));
+const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/Story Studio.app"));
 const binary = join(app, "Contents/MacOS/storyforge");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const run = (cmd, a) => spawnSync(cmd, a, { encoding: "utf8" });
@@ -34,7 +34,7 @@ if (process.platform !== "darwin") fail("macOS only.");
 if (!existsSync(binary)) fail(`no built app at ${app}. Run npm run app:build first.`);
 const version = run("/usr/libexec/PlistBuddy", ["-c", "Print CFBundleShortVersionString", join(app, "Contents/Info.plist")]).stdout.trim();
 console.log(`built app: ${version}`);
-if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("storyForge is already running. Quit it first.");
+if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("Story Studio is already running. Quit it first.");
 if (/CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(run("sh", ["-c", "ioreg -n Root -d1 -a"]).stdout.replace(/\s+/g, " ").replace(/> </g, "><"))) fail("the screen is locked: the window can't be driven.");
 if (osa('tell application "System Events" to get name of first process').status !== 0) fail("System Events is not allowed to drive apps.");
 
@@ -44,7 +44,7 @@ const findScript = `on run argv
 	set act to item 3 of argv
 	set nth to (item 4 of argv) as integer
 	set seen to 0
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		if (count of windows) is 0 then return "nowindow"
 		set els to entire contents of window 1
 		repeat with i from 1 to count of els
@@ -117,7 +117,7 @@ const screenProblem = () => {
 	if (state && Number(state[1]) < 4) return "the display is dimmed or asleep";
 	return "";
 };
-const proc = 'tell application "System Events" to tell process "storyforge"';
+const proc = 'tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")';
 
 let child = null;
 let lastPicture = "";

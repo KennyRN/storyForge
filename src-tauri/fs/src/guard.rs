@@ -312,7 +312,7 @@ pub fn check_guard(op: &GuardOp) -> Decision {
             }
             if !TEMP_ROOTS.iter().any(|r| p.starts_with(r)) {
                 let c = classify(&p);
-                return refuse(if c == Class::Other { other_reason(&p) } else { "temporary files are removed only beside storyForge's own files or under _sf-backup/".to_string() });
+                return refuse(if c == Class::Other { other_reason(&p) } else { "temporary files are removed only beside Story Studio's own files or under _sf-backup/".to_string() });
             }
             Decision::Allow
         }

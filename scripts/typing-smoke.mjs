@@ -10,7 +10,7 @@
 // one ⌘Z through the real Edit menu must undo a curl. Each commit of Brief 9 adds the cases for its own aid.
 //
 // It drives the window with System Events: the terminal needs Accessibility permission and the screen must be
-// unlocked. Usage: npm run test:typing [-- path/to/storyForge.app] [--shot path/to/window.png]
+// unlocked. Usage: npm run test:typing [-- path/to/Story Studio.app] [--shot path/to/window.png]
 //   --aid-shots <prefix> saves two pictures of a plot note, <prefix>-name.png (a corrected name) and <prefix>-popup.png (an open shortcode popup).
 //   --shot saves a picture of the app's window after typing a misspelled sentence, to see that the chapter has no red underlines (spelling is off on the storytelling side)
 //   (they can't be detected through accessibility).
@@ -29,7 +29,7 @@ const shotAt = args.includes("--shot") ? args[args.indexOf("--shot") + 1] : null
 const fieldShotAt = args.includes("--field-shot") ? args[args.indexOf("--field-shot") + 1] : null;
 const aidShotsAt = args.includes("--aid-shots") ? args[args.indexOf("--aid-shots") + 1] : null;
 const appArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--shot" && args[i - 1] !== "--field-shot" && args[i - 1] !== "--aid-shots");
-const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/storyForge.app"));
+const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/Story Studio.app"));
 const binary = join(app, "Contents/MacOS/storyforge");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -41,7 +41,7 @@ const fail = (msg) => {
 };
 if (process.platform !== "darwin") fail("macOS only.");
 if (!existsSync(binary)) fail(`no built app at ${app}. Run npm run app:build first.`);
-if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("storyForge is already running. Quit it first.");
+if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("Story Studio is already running. Quit it first.");
 if (/CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(run("sh", ["-c", "ioreg -n Root -d1 -a"]).stdout.replace(/\s+/g, " ").replace(/> </g, "><"))) fail("the screen is locked: the window can't be driven.");
 if (osa('tell application "System Events" to get name of first process').status !== 0) fail("System Events is not allowed to drive apps. Give this terminal Accessibility permission.");
 
@@ -49,7 +49,7 @@ const findScript = `on run argv
 	set role_ to item 1 of argv
 	set prefix to item 2 of argv
 	set act to item 3 of argv
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		if (count of windows) is 0 then return "nowindow"
 		set els to entire contents of window 1
 		repeat with i from 1 to count of els
@@ -208,7 +208,7 @@ try {
 	const note = () => (valueOf("AXTextArea", "Plot note for") ?? "").trimEnd();
 	const noteFocused = () => find("AXTextArea", "Plot note for", "isfocused") === "found true";
 	const windowShot = (file) => {
-		const [x, y, w, h] = osa('tell application "System Events" to tell process "storyforge" to return (position of window 1) & (size of window 1)').stdout.trim().split(", ").map(Number);
+		const [x, y, w, h] = osa('tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge") to return (position of window 1) & (size of window 1)').stdout.trim().split(", ").map(Number);
 		spawnSync("screencapture", ["-x", "-R", [x, y, w, h].join(","), file]);
 	};
 	const key = typing.key;
@@ -257,7 +257,7 @@ try {
 	if (shotAt) {
 		sendKeys(process.env.SHOT_TEXT || "Teh quikc brwon foxx jumpd ovr lazyy dogg. ");
 		await sleep(2500);
-		const [x, y, w] = osa('tell application "System Events" to tell process "storyforge" to return (position of window 1) & (size of window 1)').stdout.trim().split(", ").map(Number);
+		const [x, y, w] = osa('tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge") to return (position of window 1) & (size of window 1)').stdout.trim().split(", ").map(Number);
 		spawnSync("screencapture", ["-x", "-R", [x, y + 40, Math.min(w, 900), 300].join(","), shotAt]);
 		console.log(`(picture of the app's window: ${shotAt})`);
 	}
@@ -267,7 +267,7 @@ try {
 		await sleep(500);
 		sendKeys(process.env.FIELD_TEXT || "Teh quikc brwon foxx jumpd ovr lazyy dogg. Don't - wait...");
 		await sleep(2500);
-		const [x, y, w, h] = osa('tell application "System Events" to tell process "storyforge" to return (position of window 1) & (size of window 1)').stdout.trim().split(", ").map(Number);
+		const [x, y, w, h] = osa('tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge") to return (position of window 1) & (size of window 1)').stdout.trim().split(", ").map(Number);
 		spawnSync("screencapture", ["-x", "-R", [x, y + 40, Math.min(w, 1100), Math.min(h - 40, 760)].join(","), fieldShotAt]);
 		console.log(`(picture of a plot note: ${fieldShotAt})`);
 	}

@@ -31,7 +31,7 @@ describe("the typing guard's decision (decisions 72 and 90)", () => {
 		expect(decide(ok(4242, "AXButton", "Chapters"), 1, { pid: 4242 }).why).toBe('focus is on AXButton ("Chapters"), not a text box');
 		expect(decide("pid=4242;focus=AXButton", 1, { pid: 4242 }).why).toBe("focus is on AXButton, not a text box"); // an older answer without a name still reads
 	});
-	it("refuses a storyForge that isn't the test copy's own process, one that has gone, and one that has begun to quit", () => {
+	it("refuses a Story Studio that isn't the test copy's own process, one that has gone, and one that has begun to quit", () => {
 		expect(decide(ok(999), 1, { pid: 4242 }).ok).toBe(false);
 		expect(decide(ok(), 1, { pid: 4242, alive: false }).why).toContain("no longer running");
 		expect(decide(ok(), 1, { pid: 4242, quitting: true }).why).toContain("begun to quit");
@@ -209,8 +209,8 @@ describe("what was in front, after a refusal", () => {
 	});
 	it("asks System Events and AppKit each time, and only reads", () => {
 		const scripts: string[] = [];
-		const run = (_c: string, a: string[]) => (scripts.push(a[a.length - 1]), { stdout: a.includes("JavaScript") ? "storyForge (x, process 1)\n" : "" });
-		expect(frontWitness(run as never, 2).split("\n")).toEqual(["  look 1: System Events says no answer; AppKit says storyForge (x, process 1)", "  look 2: System Events says no answer; AppKit says storyForge (x, process 1)"]);
+		const run = (_c: string, a: string[]) => (scripts.push(a[a.length - 1]), { stdout: a.includes("JavaScript") ? "Story Studio (x, process 1)\n" : "" });
+		expect(frontWitness(run as never, 2).split("\n")).toEqual(["  look 1: System Events says no answer; AppKit says Story Studio (x, process 1)", "  look 2: System Events says no answer; AppKit says Story Studio (x, process 1)"]);
 		expect(scripts.some((s) => /\bset (frontmost|focused|value)\b|\bclick\b|keystroke|key code|activate/.test(s))).toBe(false);
 	});
 });

@@ -139,7 +139,7 @@ export class AppModel {
 			else
 				this.notices.notify({
 					kind: "warning",
-					text: `This project was upgraded elsewhere by a newer storyForge (format ${version}). Settings can’t be changed now. Close and reopen it to open it read-only; what you have typed is saved first.`,
+					text: `This project was upgraded elsewhere by a newer Story Studio (format ${version}). Settings can’t be changed now. Close and reopen it to open it read-only; what you have typed is saved first.`,
 					key: "settings-file",
 					sticky: true,
 					actions: [{ label: "Close and Reopen", onClick: () => void this.openRecent(0) }],

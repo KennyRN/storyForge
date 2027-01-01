@@ -39,7 +39,7 @@ describe("ProjectIndex.build", () => {
 		expect(index.get("_story-library")?.kind).toBe("folder");
 	});
 
-	it("reads, hashes and counts only inside storyForge's own folders", async () => {
+	it("reads, hashes and counts only inside Story Studio's own folders", async () => {
 		const backend = project();
 		const index = await ProjectIndex.build(backend);
 		expect(backend.reads).not.toContain("elsewhere/readme.md");

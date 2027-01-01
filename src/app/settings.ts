@@ -340,7 +340,7 @@ export async function loadSettings(project: Project, readOutside?: OutsideReader
 		sources,
 		formatVersion,
 		readOnly: newer || unreadable,
-		...(newer ? { readOnlyReason: `This project was made by a newer storyForge (format ${formatVersion}; this one understands up to ${SUPPORTED_FORMAT}). Update storyForge to edit it.` } : {}),
+		...(newer ? { readOnlyReason: `This project was made by a newer Story Studio (format ${formatVersion}; this one understands up to ${SUPPORTED_FORMAT}). Update Story Studio to edit it.` } : {}),
 		...(unreadable ? { readOnlyReason: "The project's settings file (project.md) can't be read safely, so the project is open read-only." } : {}),
 		pluginPosition,
 	};
@@ -367,7 +367,7 @@ export async function refreshSettings(project: Project, current: LoadedSettings,
 	};
 	if (!project.exists(PROJECT_SETTINGS_PATH)) return { state: "absent", changed: [], formatVersion: current.formatVersion };
 	if (fresh.formatVersion > SUPPORTED_FORMAT) {
-		freeze("newer", fresh.readOnlyReason ?? "This project was made by a newer storyForge.");
+		freeze("newer", fresh.readOnlyReason ?? "This project was made by a newer Story Studio.");
 		return { state: "newer", changed: [], formatVersion: fresh.formatVersion };
 	}
 	if (fresh.readOnly) {

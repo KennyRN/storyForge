@@ -169,7 +169,7 @@ impl Project {
 
     fn guard(&self, op: &GuardOp, shown: &str) -> FsResult<()> {
         if self.read_only {
-            return Err(FsError::new("READONLY", "this project was made by a newer storyForge and is open read-only", Some(shown)));
+            return Err(FsError::new("READONLY", "this project was made by a newer Story Studio and is open read-only", Some(shown)));
         }
         let decision = match self.rules {
             Rules::StoryForge => check_guard(op),
@@ -675,7 +675,7 @@ pub fn cover_refusal(bytes: &[u8]) -> Option<String> {
     Some(if is_heic(bytes) {
         format!("That is a HEIC image. A cover must be {ACCEPTED}: export it as a JPEG first.")
     } else {
-        format!("That file is not an image storyForge can use. A cover must be {ACCEPTED}.")
+        format!("That file is not an image Story Studio can use. A cover must be {ACCEPTED}.")
     })
 }
 

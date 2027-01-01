@@ -14,7 +14,7 @@ use storyforge_fs::machine::MachineStore;
 use storyforge_fs::ops::Project;
 use storyforge_fs::watch::{Batcher, SleepDetector};
 use std::collections::HashMap;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
+use tauri::menu::{AboutMetadata, CheckMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager, State, Theme};
 
 /// What the app holds about the open project. The folder is chosen by the native picker (or the recent
@@ -86,14 +86,14 @@ fn project_summary(p: &Project) -> Value {
 
 #[tauri::command]
 fn app_info() -> Value {
-    json!({ "name": "storyForge", "version": env!("CARGO_PKG_VERSION") })
+    json!({ "name": "Story Studio", "version": env!("CARGO_PKG_VERSION") })
 }
 
 /// The native folder picker. `kind` is `open` or `create` (only the title differs; whether a folder is
 /// fit to create a project in is decided by `createProject`, which refuses a folder that is not empty).
 #[tauri::command]
 async fn pick_project(app: tauri::AppHandle, state: State<'_, AppState>, kind: String) -> Result<Option<Value>, FsError> {
-    let title = if kind == "create" { "Choose an empty folder for the new project" } else { "Open a storyForge project folder" };
+    let title = if kind == "create" { "Choose an empty folder for the new project" } else { "Open a Story Studio project folder" };
     let Some(handle) = rfd::AsyncFileDialog::new().set_title(title).pick_folder().await else { return Ok(None) };
     let opened = state.open(handle.path()).map(Some);
     refresh_menu(&app);
@@ -108,7 +108,7 @@ async fn pick_project(app: tauri::AppHandle, state: State<'_, AppState>, kind: S
 async fn pick_cover(state: State<'_, AppState>, target: Value) -> Result<Option<String>, FsError> {
     let project = state.project()?;
     if project.is_read_only() {
-        return Err(FsError::new("READONLY", "this project was made by a newer storyForge and is open read-only", None));
+        return Err(FsError::new("READONLY", "this project was made by a newer Story Studio and is open read-only", None));
     }
     project.cover_folder(&target)?;
     let Some(handle) = rfd::AsyncFileDialog::new().set_title("Choose a cover image").add_filter("Images", &["png", "jpg", "jpeg", "gif", "webp"]).pick_file().await else { return Ok(None) };
@@ -351,7 +351,7 @@ fn reveal_in_finder(state: State<'_, AppState>, path: String) -> Result<(), FsEr
 /// The window has flushed every open editor and saved the snapshot: the app may close now.
 #[tauri::command]
 fn quit_ready(app: tauri::AppHandle) {
-    eprintln!("storyForge: the window finished saving; quitting");
+    eprintln!("Story Studio: the window finished saving; quitting");
     finish_quit(&app);
 }
 
@@ -393,13 +393,13 @@ const CLOSE_WATCHDOG: Duration = Duration::from_secs(15);
 
 fn request_close(app: &tauri::AppHandle) {
     if !app.state::<AppState>().quit.request_close(|| start_close(app)) {
-        eprintln!("storyForge: a close is already under way; joining it");
+        eprintln!("Story Studio: a close is already under way; joining it");
     }
 }
 
 /// Starts the close: the caller has already won `begin_close` (so exactly one close ever starts).
 fn start_close(app: &tauri::AppHandle) {
-    eprintln!("storyForge: close requested; asking the window to save");
+    eprintln!("Story Studio: close requested; asking the window to save");
     save_window_state(app);
     let _ = app.emit("close-requested", ());
     let app = app.clone();
@@ -413,7 +413,7 @@ fn start_close(app: &tauri::AppHandle) {
         let deadline = *state.last_progress.lock().unwrap() + CLOSE_WATCHDOG;
         let now = Instant::now();
         if now >= deadline {
-            eprintln!("storyForge: the window made no progress for {} s; quitting anyway", CLOSE_WATCHDOG.as_secs());
+            eprintln!("Story Studio: the window made no progress for {} s; quitting anyway", CLOSE_WATCHDOG.as_secs());
             finish_quit(&app);
             return;
         }
@@ -464,6 +464,19 @@ const UNDO_KEY: Option<&str> = None;
 #[cfg(not(target_os = "macos"))]
 const REDO_KEY: Option<&str> = None;
 
+/// The About window gives the app's full name; everywhere else it is Story Studio. The Mac fills in the version, the copyright and
+/// the icon from the app itself; Windows shows only what it is given (and nothing at all without this).
+fn about() -> AboutMetadata<'static> {
+    AboutMetadata {
+        name: Some("volcanicMole’s Story Studio".into()),
+        #[cfg(not(target_os = "macos"))]
+        version: Some(env!("CARGO_PKG_VERSION").into()),
+        #[cfg(not(target_os = "macos"))]
+        copyright: Some("Copyright (c) 2026 volcanicMole".into()),
+        ..Default::default()
+    }
+}
+
 /// The menu bar (docs/interface.md §7). Items that act on the window emit the `menu` event with their id; the
 /// window decides what to do (Rust never opens a path on its own initiative). Quit is handled here.
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
@@ -471,16 +484,16 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     // the predefined Undo and Redo act on the web view's own history, which CodeMirror does not use.
     // Windows has no application menu: Settings and Exit go in File, About in Help (Brief 22, §5). The Mac's menu is unchanged.
     #[cfg(target_os = "macos")]
-    let quit = item(app, "quit", "Quit storyForge", Some("CmdOrCtrl+Q"))?;
+    let quit = item(app, "quit", "Quit Story Studio", Some("CmdOrCtrl+Q"))?;
     #[cfg(not(target_os = "macos"))]
     let quit = item(app, "quit", "Exit", None)?;
     #[cfg(target_os = "macos")]
     let app_menu = Submenu::with_items(
         app,
-        "storyForge",
+        "Story Studio",
         true,
         &[
-            &PredefinedMenuItem::about(app, None, None)?,
+            &PredefinedMenuItem::about(app, None, Some(about()))?,
             &PredefinedMenuItem::separator(app)?,
             &item(app, "settings", "Settings…", Some("CmdOrCtrl+,"))?,
             &PredefinedMenuItem::separator(app)?,
@@ -588,7 +601,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     return Menu::with_items(app, &[&app_menu, &file, &edit, &view, &story, &window]);
     #[cfg(not(target_os = "macos"))]
     {
-        let help = Submenu::with_items(app, "Help", true, &[&PredefinedMenuItem::about(app, None, None)?])?;
+        let help = Submenu::with_items(app, "Help", true, &[&PredefinedMenuItem::about(app, None, Some(about()))?])?;
         Menu::with_items(app, &[&file, &edit, &view, &story, &window, &help])
     }
 }
@@ -646,7 +659,7 @@ fn refresh_menu(app: &tauri::AppHandle) {
 fn install_quit_routes(app: &tauri::AppHandle) {
     let _ = APP.set(app.clone());
     if let Err(e) = storyforge_fs::platform::install_terminate_hook(on_terminate) {
-        eprintln!("storyForge: could not hook the system quit ({e}); the Dock's Quit will not save first");
+        eprintln!("Story Studio: could not hook the system quit ({e}); the Dock's Quit will not save first");
     }
     // Windows log-off and shutdown (the Mac's twin is the terminate hook above).
     #[cfg(windows)]
@@ -659,17 +672,17 @@ fn install_quit_routes(app: &tauri::AppHandle) {
         },
         || APP.get().map_or(true, |app| app.state::<AppState>().quit.is_done()),
     ) {
-        eprintln!("storyForge: could not hook Windows shutdown ({e}); a shutdown will not save first");
+        eprintln!("Story Studio: could not hook Windows shutdown ({e}); a shutdown will not save first");
     }
     if let Err(e) = storyforge_fs::platform::install_quit_signals() {
-        eprintln!("storyForge: could not hook the quit signals ({e})");
+        eprintln!("Story Studio: could not hook the quit signals ({e})");
         return;
     }
     let app = app.clone();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_millis(100));
         if storyforge_fs::platform::take_quit_signal() {
-            eprintln!("storyForge: quit signal received");
+            eprintln!("Story Studio: quit signal received");
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || request_close(&handle));
         }
@@ -679,7 +692,7 @@ fn install_quit_routes(app: &tauri::AppHandle) {
 pub fn run() {
     // Before any window exists: the Mac's own text substitutions are off in the editor and spellcheck underlines on (decision 46).
     if let Err(e) = storyforge_fs::platform::register_editor_text_defaults() {
-        eprintln!("storyForge: could not set the editor's text defaults ({e}); the Mac's own smart quotes and replacements may act in the manuscript");
+        eprintln!("Story Studio: could not set the editor's text defaults ({e}); the Mac's own smart quotes and replacements may act in the manuscript");
     }
     tauri::Builder::default()
         // A second launch focuses the first: two copies would be two writers on one folder.
@@ -727,7 +740,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while building storyForge")
+        .expect("error while building Story Studio")
         .run(|app, event| {
             // Cmd+Q and the Dock's Quit arrive here, not as a window close.
             if let tauri::RunEvent::ExitRequested { api, code, .. } = event {

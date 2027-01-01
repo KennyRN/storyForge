@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "storyForge",
+  "productName": "Story Studio",
   "version": "1.15.0",
   "identifier": "io.github.kennyrn.storyforge",
   "build": {
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "storyForge",
+        "title": "Story Studio",
         "width": 1200,
         "height": 800,
         "minWidth": 640,

@@ -7,7 +7,7 @@ test("View ▸ Developer ▸ Diagnostics shows the diagnostic page over the app 
 	await page.waitForFunction(() => !!window.__app?.editors);
 	await page.evaluate(() => window.__preview.emit("menu", "diagnostics"));
 	const layer = page.getByRole("dialog", { name: "Diagnostics" });
-	await expect(layer.getByRole("heading", { name: "storyForge diagnostic" })).toBeVisible();
+	await expect(layer.getByRole("heading", { name: "Story Studio diagnostic" })).toBeVisible();
 	await expect(layer.getByRole("heading", { name: "Reconciliation at open" })).toBeVisible();
 	await expect(layer.getByText("SERIES: The Lantern Cycle")).toBeVisible();
 	await expect(layer.getByRole("heading", { name: "Settings and where each came from" })).toBeVisible();

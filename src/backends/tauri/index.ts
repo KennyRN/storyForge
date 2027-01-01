@@ -23,7 +23,7 @@ export type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<un
 export class ReadOnlyProjectError extends Error {
 	constructor(
 		public readonly path: string | undefined,
-		message = "This project was made by a newer storyForge and is open read-only.",
+		message = "This project was made by a newer Story Studio and is open read-only.",
 	) {
 		super(message);
 		this.name = "ReadOnlyProjectError";

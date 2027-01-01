@@ -74,14 +74,14 @@ test.describe("the screens around the faces", () => {
 
 		test("the plan shows its counts and what will not change before anything changes", async ({ page }) => {
 			await openProject(page, withLinks(page));
-			await page.evaluate(() => window.__preview.touch("elsewhere/readme.md", "A link outside storyForge's folders: [Jane](../Codex/Jane.md).\n"));
+			await page.evaluate(() => window.__preview.touch("elsewhere/readme.md", "A link outside Story Studio's folders: [Jane](../Codex/Jane.md).\n"));
 			await page.locator(".sf-codex-file", { hasText: "Jane" }).click({ button: "right" });
 			await page.getByRole("menuitem", { name: "Rename…" }).click();
 			const d = dialog(page);
 			await d.getByLabel("New name").fill("Janet");
 			await d.getByRole("button", { name: "Next" }).click();
 			await expect(d.locator(".sf-plan-headline")).toHaveText("Renaming updates 4 links in 2 files.");
-			await expect(d.getByText("in notes outside storyForge's folders will not change")).toBeVisible();
+			await expect(d.getByText("in notes outside Story Studio's folders will not change")).toBeVisible();
 			await expect(d.getByText("A backup is made first")).toBeVisible();
 			await expect(d.getByText("PoV and location lists in 1 novel file will follow the new name.")).toBeVisible();
 			await shot(page, "rename-plan");
@@ -161,7 +161,7 @@ test.describe("the screens around the faces", () => {
 
 		test("in a read-only project nothing can be renamed", async ({ page }) => {
 			await openProject(page, async () => void (await page.evaluate(() => window.__preview.touch("_backstage/storyforge/project.md", "---\nformat-version: 99\n---\n"))));
-			await expect(page.getByRole("alert").filter({ hasText: "newer storyForge" })).toBeVisible();
+			await expect(page.getByRole("alert").filter({ hasText: "newer Story Studio" })).toBeVisible();
 			await page.locator(".sf-codex-file", { hasText: "Jane" }).click({ button: "right" });
 			await expect(page.getByRole("menuitem", { name: "Rename…" })).toHaveCount(0);
 		});
@@ -194,7 +194,7 @@ test.describe("leftover temporary files at open (docs/temp-tidy.md)", () => {
 		await startProject(page);
 		const d = dialog(page);
 		await expect(page.getByRole("dialog", { name: "Changes found when opening" })).toBeVisible();
-		await expect(d.getByText("storyForge tidied up after a save that was interrupted.")).toBeVisible();
+		await expect(d.getByText("Story Studio tidied up after a save that was interrupted.")).toBeVisible();
 		// words that may not have been saved come first, in their own plain section
 		const first = d.locator(".sf-summary-section").first();
 		await expect(first).toHaveAttribute("aria-label", "Words that may not have been saved");

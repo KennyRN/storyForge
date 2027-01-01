@@ -26,7 +26,7 @@ export class ProseRefused extends Error {
 		public readonly path: string,
 		public readonly reason: string,
 	) {
-		super(`storyForge won't edit "${path}": ${reason}`);
+		super(`Story Studio won't edit "${path}": ${reason}`);
 		this.name = "ProseRefused";
 	}
 }
@@ -63,7 +63,7 @@ function proseStore(project: Project, options: ProseWriterOptions, subscribers: 
 	 * it may not. Archived chapters and Codex notes, `notes/`, and anything else are refused.
 	 */
 	const scope = (path: string): { path: string; kind: ProseKind } | { refused: string } => {
-		if (options.readOnly) return { refused: "the project is open read-only (it was made by a newer storyForge)" };
+		if (options.readOnly) return { refused: "the project is open read-only (it was made by a newer Story Studio)" };
 		if (project.isPlaceholder(path)) return { refused: "the file is stored in iCloud and has not been downloaded yet" };
 		const entry = project.entry(path);
 		if (!entry || entry.kind !== "file") return { refused: "the file doesn't exist" };
@@ -112,7 +112,7 @@ function proseStore(project: Project, options: ProseWriterOptions, subscribers: 
 	};
 
 	return {
-		appName: "storyForge",
+		appName: "Story Studio",
 		canonical: (path) => project.entry(path)?.path ?? path,
 		foldKey,
 		scope,

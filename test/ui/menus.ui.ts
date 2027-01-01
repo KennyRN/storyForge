@@ -37,7 +37,7 @@ test.describe("the menus", () => {
 		await expect.poll(async () => (await lastState(page))?.["archive"]).toBe(true);
 	});
 
-	test("a project made by a newer storyForge: the writing items stay grey", async ({ page }) => {
+	test("a project made by a newer Story Studio: the writing items stay grey", async ({ page }) => {
 		await openProject(page, async () => void (await touch(page, PROJECT_MD, "---\nformat-version: 99\n---\n")));
 		await expect.poll(async () => (await lastState(page))?.["close-project"]).toBe(true);
 		const state = (await lastState(page))!;
@@ -258,6 +258,6 @@ test.describe("settings", () => {
 		await expect(dialog(page).getByLabel("Series numbering")).toBeDisabled();
 		await dialog(page).getByRole("tab", { name: "backups", exact: true }).click();
 		await expect(dialog(page).getByRole("button", { name: "Back up everything now" })).toBeDisabled();
-		await expect(dialog(page).getByText(/newer storyForge/)).toBeVisible();
+		await expect(dialog(page).getByText(/newer Story Studio/)).toBeVisible();
 	});
 });

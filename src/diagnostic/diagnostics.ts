@@ -78,7 +78,7 @@ export function mountDiagnostics(model: AppModel): () => void {
 	document.addEventListener("keydown", onKey, true);
 
 	root.innerHTML = `
-		<header><h1>storyForge diagnostic</h1><button id="diag-close" type="button">Close</button></header>
+		<header><h1>Story Studio diagnostic</h1><button id="diag-close" type="button">Close</button></header>
 		<div class="sf-diag-body sf-scroll">
 		${
 			running

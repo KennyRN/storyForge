@@ -50,13 +50,13 @@ export function decide(answer, copies, options = {}) {
 	const a = (answer || "").trim();
 	if (quitting) return { ok: false, why: "the test copy has begun to quit; no key is sent to it now" };
 	if (!alive) return { ok: false, why: "the test copy is no longer running" };
-	if (copies !== 1) return { ok: false, why: `${copies} copies of storyForge are running; only the throwaway copy may be (never type beside Kenny's own)` };
-	if (a.startsWith("front=")) return { ok: false, why: `${a.slice(6)} is in front, not the test copy of storyForge` };
+	if (copies !== 1) return { ok: false, why: `${copies} copies of Story Studio are running; only the throwaway copy may be (never type beside Kenny's own)` };
+	if (a.startsWith("front=")) return { ok: false, why: `${a.slice(6)} is in front, not the test copy of Story Studio` };
 	if (a === "nowindow") return { ok: false, why: "the test copy's window is not showing" };
 	if (a === "nofocus") return { ok: false, why: "nothing in the test copy has focus" };
 	const m = /^pid=(\d+);focus=([^;]+)(?:;name=(.*))?$/s.exec(a);
 	if (m) {
-		if (pid !== null && Number(m[1]) !== pid) return { ok: false, why: `the frontmost storyForge (process ${m[1]}) is not the test copy (process ${pid})` };
+		if (pid !== null && Number(m[1]) !== pid) return { ok: false, why: `the frontmost Story Studio (process ${m[1]}) is not the test copy (process ${pid})` };
 		return anyFocus || TEXT_ROLES.includes(m[2]) ? { ok: true, why: "" } : { ok: false, why: `focus is on ${m[2]}${m[3] ? ` ("${m[3]}")` : ""}, not a text box` };
 	}
 	return { ok: false, why: `the frontmost check gave no answer (${a || "empty"})` };
@@ -126,7 +126,7 @@ export function guardedTyping({ osa, fail, pid, post = postToPid, alive = isAliv
 			r = ready(anyFocus);
 		}
 		if (!r.ok) {
-			const seen = r.why.endsWith("is in front, not the test copy of storyForge") ? `\nLooked at again, straight after:\n${witness()}` : "";
+			const seen = r.why.endsWith("is in front, not the test copy of Story Studio") ? `\nLooked at again, straight after:\n${witness()}` : "";
 			fail(`REFUSING TO TYPE (${what}): ${r.why}. Nothing was typed. Dismiss or close whatever is in front, then run again.${seen}`);
 		}
 		if (Date.now() - lastKeyAt > 1000) sleep(SETTLE_MS);
@@ -188,7 +188,7 @@ export function guardedTyping({ osa, fail, pid, post = postToPid, alive = isAliv
 			const p = pid();
 			if (quitting) fail("REFUSING TO CHANGE THE FRONT WINDOW: the test copy has begun to quit.");
 			if (!Number.isInteger(p) || !alive(p)) fail("REFUSING TO CHANGE THE FRONT WINDOW: the test copy is no longer running.");
-			if (copiesOf() !== 1) fail(`REFUSING TO CHANGE THE FRONT WINDOW: ${copiesOf()} copies of storyForge are running; only the throwaway copy may be.`);
+			if (copiesOf() !== 1) fail(`REFUSING TO CHANGE THE FRONT WINDOW: ${copiesOf()} copies of Story Studio are running; only the throwaway copy may be.`);
 			osa(`tell application "System Events" to set frontmost of (first process whose unix id is ${p}) to true`);
 		},
 		sleep,

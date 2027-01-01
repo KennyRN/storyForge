@@ -1,7 +1,7 @@
 {
 	"name": "storyforge",
 	"version": "1.15.0",
-	"description": "storyForge's data core: a plain TypeScript library over a folder of markdown (the standalone app's engine).",
+	"description": "Story Studio's data core: a plain TypeScript library over a folder of markdown (the standalone app's engine).",
 	"scripts": {
 		"build": "tsc -noEmit -skipLibCheck",
 		"test": "vitest run",

@@ -240,7 +240,7 @@ test.describe("the editor", () => {
 		await shot(page, "editor-archived");
 	});
 
-	test("a project made by a newer storyForge opens read-only, with its banner, and writes nothing", async ({ page }) => {
+	test("a project made by a newer Story Studio opens read-only, with its banner, and writes nothing", async ({ page }) => {
 		await openPreview(page);
 		await page.evaluate(() => window.__preview.touch("_backstage/storyforge/project.md", "---\nformat-version: 99\n---\n"));
 		await page.reload();
@@ -248,7 +248,7 @@ test.describe("the editor", () => {
 		await page.locator("[data-recent='0']").click();
 		await page.waitForFunction(() => !!window.__app?.editors);
 		await open(page, "centre", CH1);
-		await expect(page.getByRole("note")).toHaveText("This project was made by a newer storyForge. Update the app to edit it.");
+		await expect(page.getByRole("note")).toHaveText("This project was made by a newer Story Studio. Update the app to edit it.");
 		await expect(content(page)).toHaveAttribute("contenteditable", "false");
 		await expect(content(page)).toContainText("Synthetic sentence number 1");
 	});

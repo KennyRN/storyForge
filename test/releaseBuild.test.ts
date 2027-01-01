@@ -20,7 +20,7 @@ describe("a release build has no diagnostics", () => {
 			expect(files.some((f) => f.endsWith(".js"))).toBe(true);
 			for (const f of files) {
 				const text = readFileSync(path.join(out, "assets", f), "utf8");
-				expect(text.includes("storyForge diagnostic"), `${f} contains the diagnostic page`).toBe(false);
+				expect(text.includes("Story Studio diagnostic"), `${f} contains the diagnostic page`).toBe(false);
 				expect(text.includes("sf-diagnostics"), `${f} contains the diagnostic styles or layer`).toBe(false);
 			}
 			// The tracker's test hook is compiled out of a release: nothing shipped can make the button forget where the author was.

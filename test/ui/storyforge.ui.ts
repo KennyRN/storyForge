@@ -383,7 +383,7 @@ test.describe("the library", () => {
 		});
 	});
 
-	test("a project made by a newer storyForge: nothing in the faces can write", async ({ page }) => {
+	test("a project made by a newer Story Studio: nothing in the faces can write", async ({ page }) => {
 		await openProject(page, {}, async () => void (await page.evaluate(() => window.__preview.touch("_backstage/storyforge/project.md", "---\nformat-version: 99\n---\n"))));
 		await flip(page);
 		await expect(page.getByRole("button", { name: "New chapter" })).toBeDisabled();

@@ -12,7 +12,7 @@ import { parseInstant, type SessionChapter, type SessionRecord } from "./session
 export const SESSIONS_FOLDER = `${BACKSTAGE_ROOT}/sessions`;
 export const SESSIONS_FORMAT = 1;
 
-const FILE_NOTE = "Writing sessions recorded by storyForge on one computer for one month. Safe to read; storyForge rewrites this file when a session ends.";
+const FILE_NOTE = "Writing sessions recorded by Story Studio on one computer for one month. Safe to read; Story Studio rewrites this file when a session ends.";
 
 export function sessionFilePath(computer: string, day: string, sibling = 1): string {
 	return `${SESSIONS_FOLDER}/${day.slice(0, 7)}-${computer}${sibling > 1 ? `-${sibling}` : ""}.md`;

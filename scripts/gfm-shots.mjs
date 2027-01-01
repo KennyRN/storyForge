@@ -3,7 +3,7 @@
 // element, and the five alerts). macOS only, outside `npm test`. It starts the BUILT app on a throwaway fixture copy with a
 // temporary HOME, opens the project by an accessibility press, and takes pictures of the test copy's window only
 // (`screencapture -l` with its window number, never the screen). It types nothing and sends no key.
-// Usage: node scripts/gfm-shots.mjs <folder for the pictures> [path/to/storyForge.app]
+// Usage: node scripts/gfm-shots.mjs <folder for the pictures> [path/to/Story Studio.app]
 import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
@@ -17,7 +17,7 @@ const BUNDLE_ID = "io.github.kennyrn.storyforge";
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith("--"));
 const out = resolve(positional[0] ?? fail("give a folder for the pictures"));
-const app = resolve(positional[1] ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/storyForge.app"));
+const app = resolve(positional[1] ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/Story Studio.app"));
 const binary = join(app, "Contents/MacOS/storyforge");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const run = (cmd, a) => spawnSync(cmd, a, { encoding: "utf8" });
@@ -28,7 +28,7 @@ function fail(msg) {
 }
 if (process.platform !== "darwin") fail("macOS only.");
 if (!existsSync(binary)) fail(`no built app at ${app}. Run npm run app:build first.`);
-if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("storyForge is already running. Quit it first.");
+if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("Story Studio is already running. Quit it first.");
 if (/CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(run("sh", ["-c", "ioreg -n Root -d1 -a"]).stdout.replace(/\s+/g, " ").replace(/> </g, "><"))) fail("the screen is locked.");
 if (osa('tell application "System Events" to get name of first process').status !== 0) fail("System Events is not allowed to drive apps. Give this terminal Accessibility permission.");
 
@@ -103,7 +103,7 @@ mkdirSync(out, { recursive: true });
 const clickScript = `on run argv
 	set role_ to item 1 of argv
 	set prefix to item 2 of argv
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		if (count of windows) is 0 then return "nowindow"
 		set els to entire contents of window 1
 		repeat with e in els
@@ -123,7 +123,7 @@ const clickScript = `on run argv
 end run`;
 // A Codex row is the group just before its name in the accessibility tree: it is focused through accessibility and Return opens it (as the look check does).
 const focusRow = (name) => (osa(`on run argv
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		set els to entire contents of window 1
 		repeat with i from 2 to count of els
 			set e to item i of els
@@ -139,7 +139,7 @@ const focusRow = (name) => (osa(`on run argv
 	end tell
 	return "none"
 end run`, name).stdout || "").trim().startsWith("found");
-const resize = (w, h) => osa(`tell application "System Events" to tell process "storyforge" to set size of window 1 to {${w}, ${h}}`);
+const resize = (w, h) => osa(`tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge") to set size of window 1 to {${w}, ${h}}`);
 const press = (role, prefix) => (osa(clickScript, role, prefix).stdout || "").trim().startsWith("found");
 async function until(fn, ms = 15000) {
 	const end = Date.now() + ms;

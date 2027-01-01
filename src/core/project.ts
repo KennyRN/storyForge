@@ -16,7 +16,7 @@ import { type IndexEntry, ProjectIndex, isEagerPath } from "./projectIndex";
 export class LegacyLayoutError extends Error {
 	constructor(public readonly reasons: string[]) {
 		super(
-			`This folder is in a layout older than storyForge 0.17 (${reasons.join("; ")}). ` +
+			`This folder is in a layout older than Story Studio 0.17 (${reasons.join("; ")}). ` +
 				`Open it once with the final plugin release (storytellingForge 0.17.1) so it can be brought up to date, then open it here.`,
 		);
 		this.name = "LegacyLayoutError";

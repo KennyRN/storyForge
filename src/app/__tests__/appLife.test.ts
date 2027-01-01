@@ -99,11 +99,11 @@ describe("newestBackupTime", () => {
 		await app.start();
 		const outcome = await app.openDialog("open");
 		if (outcome.kind !== "opened") throw new Error("not opened");
-		expect(outcome.running.readOnlyReason).toMatch(/newer storyForge/);
+		expect(outcome.running.readOnlyReason).toMatch(/newer Story Studio/);
 		expect(host.calls).not.toContain("watch_start");
 		await expect(app.openFile(`${A}/ch-a1.md`)).rejects.toThrow(/read-only/);
 		expect(await app.maybeAutomaticBackup("open")).toBeNull();
-		await expect(app.manualBackup("full")).rejects.toThrow(/newer storyForge/);
+		await expect(app.manualBackup("full")).rejects.toThrow(/newer Story Studio/);
 		await app.teardown();
 		expect(diffSnapshots(before, snapshot(root))).toEqual({ added: [], removed: [], changed: [] });
 		expect(host.machine.size).toBe(1); // only the snapshot, which lives outside the project

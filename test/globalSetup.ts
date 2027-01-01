@@ -12,6 +12,6 @@ export default function setup(): void {
 		failure = err;
 	}
 	if (available()) return;
-	if (process.env.CI) throw new Error(`storyForge: the Rust bridge (sf-bridge) is not built, so the safety suites would be skipped. That fails CI.\n${String(failure ?? "")}`);
-	console.warn("storyForge: could not build the Rust bridge, the Tauri backend contract suite will be skipped.\n", failure ?? "");
+	if (process.env.CI) throw new Error(`Story Studio: the Rust bridge (sf-bridge) is not built, so the safety suites would be skipped. That fails CI.\n${String(failure ?? "")}`);
+	console.warn("Story Studio: could not build the Rust bridge, the Tauri backend contract suite will be skipped.\n", failure ?? "");
 }

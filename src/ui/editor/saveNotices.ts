@@ -6,7 +6,7 @@ export { troubleKeys, type SaveOutcomeNotices } from "../../../shared/saving/sav
 /** What a notice needs from the window: how to show a file in Finder. The app's name is filled in here. */
 export type NoticeContext = Omit<shared.NoticeContext, "appName">;
 
-const appName = "storyForge";
+const appName = "Story Studio";
 export const noticesForSave = (result: SaveResult, ctx: NoticeContext): shared.SaveOutcomeNotices => shared.noticesForSave(result, { ...ctx, appName });
 export const noticeForOutsideChange = (path: string, recoveryPath: string, ctx: NoticeContext): NoticeInput => shared.noticeForOutsideChange(path, recoveryPath, { ...ctx, appName });
 
@@ -20,7 +20,7 @@ export interface Banner {
 	kind: BannerKind;
 }
 export function readOnlyBanner(reason: string): Banner {
-	if (/newer storyForge/i.test(reason)) return { text: "This project was made by a newer storyForge. Update the app to edit it.", kind: "warning" };
+	if (/newer Story Studio/i.test(reason)) return { text: "This project was made by a newer Story Studio. Update the app to edit it.", kind: "warning" };
 	if (/archived/i.test(reason)) return { text: "Archived. Unarchive it to edit.", kind: "warning" };
 	if (/icloud/i.test(reason)) return { text: "Downloading from iCloud…", kind: "information" };
 	return { text: `Read-only: ${reason}`, kind: "warning" };

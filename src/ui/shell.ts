@@ -45,7 +45,7 @@ export function splitter(label: string, side: "left" | "right", get: () => numbe
 
 /** The frame: the left panel (a face), the centre chapter editor and the lore slot, with splitters. */
 export function mountShell(host: HTMLElement, model: AppModel): { dispose(): void } {
-	const name = model.running ? folderName(model.running.root) : "storyForge";
+	const name = model.running ? folderName(model.running.root) : "Story Studio";
 	const left = el("nav", { class: "sf-left", attrs: { "aria-label": "Library" } });
 	const faceHost = el("div", { class: "sf-left-body" });
 	const navMenu = mountNavMenu(left, model);

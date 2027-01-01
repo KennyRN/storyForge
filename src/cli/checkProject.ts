@@ -70,7 +70,7 @@ export async function checkProject(sourceFolder: string, options: CheckOptions =
 	const work = options.workDir ?? fs.mkdtempSync(path.join(os.tmpdir(), "sf-check-"));
 	const cleanup = !options.workDir;
 	try {
-		out(`storyForge project check`);
+		out(`Story Studio project check`);
 		out(`source: ${source} (never written to)`);
 		const t0 = now();
 		const copied = copyTree(source, work, new Set(options.skip ?? DEFAULT_SKIP));

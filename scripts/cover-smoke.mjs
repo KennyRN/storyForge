@@ -7,7 +7,7 @@
 //
 // It drives the window with System Events: the terminal needs Accessibility permission and the screen must be unlocked.
 // The native open panel is not driven; choosing a cover is checked by hand (Brief 8 §7, item 6).
-// Usage: npm run test:cover [-- path/to/storyForge.app]
+// Usage: npm run test:cover [-- path/to/Story Studio.app]
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const BUNDLE_ID = "io.github.kennyrn.storyforge";
 const DATA_FOLDER = `Library/Application Support/${BUNDLE_ID}`;
-const app = resolve(process.argv[2] ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/storyForge.app"));
+const app = resolve(process.argv[2] ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/Story Studio.app"));
 const binary = join(app, "Contents/MacOS/storyforge");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
@@ -30,7 +30,7 @@ const fail = (msg) => {
 };
 if (process.platform !== "darwin") fail("macOS only.");
 if (!existsSync(binary)) fail(`no built app at ${app}. Run npm run app:build first.`);
-if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("storyForge is already running. Quit it first.");
+if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("Story Studio is already running. Quit it first.");
 if (/CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(run("sh", ["-c", "ioreg -n Root -d1 -a"]).stdout.replace(/\s+/g, " ").replace(/> </g, "><"))) fail("the screen is locked: the window can't be driven.");
 if (osa('tell application "System Events" to get name of first process').status !== 0) fail("System Events is not allowed to drive apps. Give this terminal Accessibility permission.");
 
@@ -38,7 +38,7 @@ const findScript = `on run argv
 	set role_ to item 1 of argv
 	set prefix to item 2 of argv
 	set act to item 3 of argv
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		if (count of windows) is 0 then return "nowindow"
 		set els to entire contents of window 1
 		repeat with i from 1 to count of els

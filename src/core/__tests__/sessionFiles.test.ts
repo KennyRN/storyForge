@@ -42,7 +42,7 @@ describe("session files", () => {
 		await appendSession(project, rec("2026-10-25", "09:00"), "k7x2q9ab");
 		const text = rd(sessionFilePath("k7x2q9ab", "2026-10-25"));
 		expect(text).toMatch(/^---\nsessions-format: 1\ncomputer: k7x2q9ab\nsessions:\n {2}- id: /);
-		expect(text).toContain("Writing sessions recorded by storyForge");
+		expect(text).toContain("Writing sessions recorded by Story Studio");
 	});
 
 	it("one file per month per computer: the same month appends, another month or computer is another file", async () => {

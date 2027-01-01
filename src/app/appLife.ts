@@ -241,7 +241,7 @@ export class AppController {
 			}
 			return out;
 		};
-		const backend = new TauriBackend(invoke, { onLateWriteRecovery: (path, recovery) => console.warn(`storyForge: a late write into ${path} was kept at ${recovery}`) });
+		const backend = new TauriBackend(invoke, { onLateWriteRecovery: (path, recovery) => console.warn(`Story Studio: a late write into ${path} was kept at ${recovery}`) });
 		try {
 			if (create) await createProject(backend, info.root, create);
 			// A newer project is read-only: Rust already refuses every write, and the core must not try.
@@ -345,7 +345,7 @@ export class AppController {
 	// ----------------------------------------------------------------------------- watching
 
 	private enqueue(task: () => Promise<void>): void {
-		this.queue = this.queue.then(task, task).catch((e) => console.error("storyForge: watcher batch failed", e));
+		this.queue = this.queue.then(task, task).catch((e) => console.error("Story Studio: watcher batch failed", e));
 	}
 
 	private async onWatchBatch(batch: Batch): Promise<void> {
@@ -373,7 +373,7 @@ export class AppController {
 			if (out.state === "ok") running.settingsAbsentTold = false;
 			if (out.changed.length > 0) this.onSettingsChanged?.(out.changed);
 		} catch (e) {
-			console.error("storyForge: settings re-read failed", e);
+			console.error("Story Studio: settings re-read failed", e);
 		}
 	}
 
@@ -621,7 +621,7 @@ export class AppController {
 		try {
 			report = await this.teardown();
 		} catch (err) {
-			console.error("storyForge: closing failed", err);
+			console.error("Story Studio: closing failed", err);
 			report = { saves: [], forcedRecoveries: [], rewriteFinished: false, backupAbandoned: false, snapshot: "failed" };
 		}
 		for (const off of this.unlisten.splice(0)) off();

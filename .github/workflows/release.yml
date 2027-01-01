@@ -53,14 +53,18 @@ jobs:
             echo "## Installing on a Mac"
             echo
             echo "This app is signed with an ad-hoc signature, not by Apple, so macOS will not open it the first time."
-            echo "Open the .dmg, drag storyForge to Applications, then open it once. When macOS refuses, go to"
-            echo "System Settings > Privacy & Security, scroll to the message about storyForge and choose **Open Anyway**."
+            echo "Open the .dmg, drag Story Studio to Applications, then open it once. When macOS refuses, go to"
+            echo "System Settings > Privacy & Security, scroll to the message about Story Studio and choose **Open Anyway**."
             echo "It asks once; after that the app opens normally. See the README for how to check a download is genuine."
             echo
             echo "## Windows preview"
             echo
-            echo "The Windows version is a **preview**: please keep backups of your writing. Run \`storyForge_${VERSION}_windows-preview_x64-setup.exe\`; Windows says \"Windows protected your PC\" because the installer is unsigned, so choose **More info**, then **Run anyway**. It installs for your own account and fetches Microsoft's WebView2 if it is missing."
-            echo "Try it on \`storyForge-sample-project.zip\` first, using the checklist: https://github.com/${{ github.repository }}/blob/v${VERSION}/docs/windows-test.md"
+            echo "The Windows version is a **preview**: please keep backups of your writing. Run \`Story-Studio_${VERSION}_windows-preview_x64-setup.exe\`; Windows says \"Windows protected your PC\" because the installer is unsigned, so choose **More info**, then **Run anyway**. It installs for your own account and fetches Microsoft's WebView2 if it is missing."
+            echo "Try it on \`Story-Studio-sample-project.zip\` first, using the checklist: https://github.com/${{ github.repository }}/blob/v${VERSION}/docs/windows-test.md"
+            echo
+            echo "## If you already have storyForge"
+            echo
+            echo "This is the same app under a new name, and it installs beside the old one. Quit storyForge first. Your projects and settings carry over. Then remove the old copy; on Windows, leave **Delete the application data** unticked when you uninstall it, because both names share those settings."
             echo
             echo "## What changed in $VERSION"
             echo
@@ -78,8 +82,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v${{ steps.notes.outputs.version }}
-          releaseName: storyForge ${{ steps.notes.outputs.version }}
+          releaseName: Story Studio ${{ steps.notes.outputs.version }}
           releaseBody: ${{ steps.notes.outputs.body }}
+          releaseAssetNamePattern: "Story-Studio_[version]_[arch][ext]" # no space in a download's name
           releaseDraft: true
           prerelease: false
           args: --target universal-apple-darwin --bundles dmg --config src-tauri/tauri.bundle.conf.json # the .dmg only: no updater, so no .app.tar.gz (decision 171)
@@ -129,25 +134,25 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: cp "src-tauri/target/release/bundle/nsis/storyForge_${VERSION}_x64-setup.exe" "storyForge_${VERSION}_windows-preview_x64-setup.exe"
+        run: cp "src-tauri/target/release/bundle/nsis/Story Studio_${VERSION}_x64-setup.exe" "Story-Studio_${VERSION}_windows-preview_x64-setup.exe"
 
       - name: Attest the installer
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: storyForge_${{ steps.version.outputs.version }}_windows-preview_x64-setup.exe
+          subject-path: Story-Studio_${{ steps.version.outputs.version }}_windows-preview_x64-setup.exe
 
       - name: "The sample project (invented text, made from scratch, no test files)"
         shell: bash
         run: |
-          node scripts/sample-project.mjs "sample/storyForge sample project"
+          node scripts/sample-project.mjs "sample/Story Studio sample project"
           # Python writes the names as UTF-8 and says so in the zip, so "Zoë Åberg" arrives intact on Windows
           # (PowerShell's Compress-Archive does not).
-          python -c "import os, zipfile; z = zipfile.ZipFile('storyForge-sample-project.zip', 'w', zipfile.ZIP_DEFLATED); [z.write(os.path.join(d, f), os.path.relpath(os.path.join(d, f), 'sample')) for d, _, fs in os.walk('sample') for f in sorted(fs)]; z.close()"
+          python -c "import os, zipfile; z = zipfile.ZipFile('Story-Studio-sample-project.zip', 'w', zipfile.ZIP_DEFLATED); [z.write(os.path.join(d, f), os.path.relpath(os.path.join(d, f), 'sample')) for d, _, fs in os.walk('sample') for f in sorted(fs)]; z.close()"
 
       - name: Attest the sample project
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: storyForge-sample-project.zip
+          subject-path: Story-Studio-sample-project.zip
 
       - name: Add both to the draft release
         shell: bash
@@ -157,7 +162,7 @@ jobs:
         run: |
           RELEASE_ID=$(gh api "repos/${{ github.repository }}/releases?per_page=30" --jq "map(select(.tag_name == \"v${VERSION}\"))[0].id")
           test -n "$RELEASE_ID"
-          for f in "storyForge_${VERSION}_windows-preview_x64-setup.exe" storyForge-sample-project.zip; do
+          for f in "Story-Studio_${VERSION}_windows-preview_x64-setup.exe" Story-Studio-sample-project.zip; do
             gh api --method POST -H "Content-Type: application/octet-stream" \
               "https://uploads.github.com/repos/${{ github.repository }}/releases/${RELEASE_ID}/assets?name=${f}" --input "$f"
           done

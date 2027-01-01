@@ -1,6 +1,6 @@
 # Font Licences
 
-storyForge ships its fonts (SN Pro, and since Brief 13 five more, below), inside the app, and loads it from there (the app makes no network requests). It is used unmodified: the files are exactly as published, so the font keeps its name.
+Story Studio ships its fonts (SN Pro, and since Brief 13 five more, below), inside the app, and loads it from there (the app makes no network requests). It is used unmodified: the files are exactly as published, so the font keeps its name.
 
 ---
 

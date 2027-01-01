@@ -363,7 +363,7 @@ unsafe extern "system" fn end_session_proc(
     use windows_sys::Win32::UI::WindowsAndMessaging::{DefWindowProcW, WM_ENDSESSION, WM_QUERYENDSESSION};
     match msg {
         WM_QUERYENDSESSION => {
-            let reason: Vec<u16> = "storyForge is saving your writing".encode_utf16().chain(std::iter::once(0)).collect();
+            let reason: Vec<u16> = "Story Studio is saving your writing".encode_utf16().chain(std::iter::once(0)).collect();
             ShutdownBlockReasonCreate(hwnd, reason.as_ptr());
             if let Some((start_close, _)) = END_SESSION_HOOKS.get() {
                 start_close();

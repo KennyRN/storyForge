@@ -101,13 +101,13 @@ describe("planCodexRename: which links count", () => {
 		expect(p.totalLinks).toBe(0);
 	});
 
-	it("counts links in other markdown files outside storyForge's folders, read-only", async () => {
+	it("counts links in other markdown files outside Story Studio's folders, read-only", async () => {
 		const { plan: p } = await plan({ "elsewhere/readme.md": "[a](../Codex/Jane.md) [b](Codex/Jane.md)", "other/x.md": "[a](Codex/Jane.md)", "_backstage/storyforge/x.md": "[a](Codex/Jane.md)", [CH]: "[Jane](../../Codex/Jane.md)" });
 		expect(p.outside).toEqual({ linkCount: 3, files: [{ path: "elsewhere/readme.md", count: 2 }, { path: "other/x.md", count: 1 }] });
 		expect(p.files.map((f) => f.path)).toEqual([CH]);
 	});
 
-	it("reports files it couldn't read and placeholders in storyForge's folders", async () => {
+	it("reports files it couldn't read and placeholders in Story Studio's folders", async () => {
 		const m = await memoryProject({ "Codex/Jane.md": "x", [CH]: "[Jane](../../Codex/Jane.md)", "_story-library/aaa/.ch2.md.icloud": "stub" });
 		const orig = m.backend.readText.bind(m.backend);
 		m.backend.readText = async (p: string) => {

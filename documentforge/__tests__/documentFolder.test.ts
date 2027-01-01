@@ -83,7 +83,7 @@ describe.skipIf(!available())("an ordinary folder", () => {
 		expect(await why("Later.md")).toContain("has not been downloaded yet");
 		expect(await why("none.md")).toContain("the file doesn't exist");
 		expect(await why("../x.md")).toContain("not a safe relative path");
-		expect(await why("_backstage/storyforge/project.md")).toContain("storyForge's own data");
+		expect(await why("_backstage/storyforge/project.md")).toContain("Story Studio's own data");
 		await expect(backend.save("notes.txt", "x", "y")).rejects.toMatchObject({ code: "FORBIDDEN" });
 		await expect(backend.createRecovery("docs/b.md", "y")).rejects.toMatchObject({ code: "FORBIDDEN" });
 	});

@@ -19,7 +19,7 @@ export function openNewProject(model: AppModel): void {
 		return true;
 	};
 	dialog = openDialog({
-		title: "Welcome to storyForge",
+		title: "Welcome to Story Studio",
 		key: "new-project",
 		focus: () => input,
 		body,

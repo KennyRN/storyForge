@@ -1,31 +1,31 @@
-# Windows preview: a test for someone who has never used storyForge
+# Windows preview: a test for someone who has never used Story Studio
 
-Thank you for trying this. It is a **preview**: the Mac version has been used for months; this one has been tested only by automatic tests on a Windows machine at GitHub, and by you. **Please keep a copy of anything you care about.** Use the sample project (`storyForge-sample-project.zip` on the release page), **never your own writing**, for this test.
+Thank you for trying this. It is a **preview**: the Mac version has been used for months; this one has been tested only by automatic tests on a Windows machine at GitHub, and by you. **Please keep a copy of anything you care about.** Use the sample project (`Story-Studio-sample-project.zip` on the release page), **never your own writing**, for this test.
 
 ## Before you start
 
-1. Download the installer and the sample project (`storyForge-sample-project.zip`) from the release page.
-2. Windows will say **"Windows protected your PC"** because the installer is not signed. Choose **More info**: it names the file and says **"Publisher: Unknown publisher"**, which is expected. Then choose **Run anyway**. **If there is no "Run anyway" button, stop and tell Kenny.** Never turn off SmartScreen or Smart App Control for storyForge. The installer needs no administrator rights.
+1. Download the installer and the sample project (`Story-Studio-sample-project.zip`) from the release page.
+2. Windows will say **"Windows protected your PC"** because the installer is not signed. Choose **More info**: it names the file and says **"Publisher: Unknown publisher"**, which is expected. Then choose **Run anyway**. **If there is no "Run anyway" button, stop and tell Kenny.** Never turn off SmartScreen or Smart App Control for Story Studio. The installer needs no administrator rights.
 3. Unzip the sample project somewhere ordinary, for example your Documents folder (not a folder OneDrive is syncing for the first part of the test).
 
 ## The test
 
 Tick each step; write down anything odd, with a screenshot.
 
-- [ ] **Install and start.** storyForge opens to a start screen.
+- [ ] **Install and start.** Story Studio opens to a start screen.
 - [ ] **Open the sample project** (Open Project…, choose the unzipped folder). A series with two novels appears.
 - [ ] **Write.** Open a chapter, type a few sentences, including a quote mark and two hyphens. Wait three seconds.
 - [ ] **Come back to a synopsis.** In the library, on the series tab, type a line in a novel's synopsis, click somewhere else, click back in and type another line, then click away again. Both lines stay, and nothing says it "changed on disk".
-- [ ] **Right-click.** In a chapter, right-click with and without words selected. storyForge's own menu opens beside the pointer, whole and readable, and Escape closes it.
-- [ ] **Quit and reopen.** Close with the window's X, start storyForge again, open the project from the list. Your words are there.
+- [ ] **Right-click.** In a chapter, right-click with and without words selected. Story Studio's own menu opens beside the pointer, whole and readable, and Escape closes it.
+- [ ] **Quit and reopen.** Close with the window's X, start Story Studio again, open the project from the list. Your words are there.
 - [ ] **Quit a second way.** Type a few words, then at once use File ▸ Exit. Reopen: the words are there.
 - [ ] **A Codex entry.** On the Codex tab, open "Zoë Åberg". The accents show correctly. Rename another entry, say "Jane" to "Janet". Check that a chapter that mentioned her now links to "Janet".
 - [ ] **A name Windows doesn't allow.** Try a new note called `NUL`, then one called `What?`. Each should be refused with a sentence saying why.
 - [ ] **Archive and unarchive** a Codex entry.
 - [ ] **A setting.** In Settings change the data colour; it changes at once and stays after a restart.
 - [ ] **Back up.** Story ▸ Back Up Now. Find the backup in File Explorer: the project folder, then `_sf-backup`.
-- [ ] **Notepad.** Close the chapter's editor view. Open the chapter's file (in `_story-library`) in Notepad, change a word, save. storyForge should pick up the change within a second or two without asking.
-- [ ] **A file in use.** Open another chapter file in Notepad and leave it open, then type in that chapter in storyForge. The words should still save.
+- [ ] **Notepad.** Close the chapter's editor view. Open the chapter's file (in `_story-library`) in Notepad, change a word, save. Story Studio should pick up the change within a second or two without asking.
+- [ ] **A file in use.** Open another chapter file in Notepad and leave it open, then type in that chapter in Story Studio. The words should still save.
 - [ ] **Shutting down.** Type a few words in a chapter, then immediately choose Start ▸ Power ▸ Shut down (or Sign out). After starting again, open the project: are the words there?
 - [ ] **OneDrive** (only if you use it). Move the project into a OneDrive folder set to "Always keep on this device", open it, write, quit, reopen.
 

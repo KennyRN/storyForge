@@ -16,7 +16,7 @@ export function renderStart(host: HTMLElement, model: AppModel): () => void {
 		el(
 			"main",
 			{ class: "sf-start" },
-			el("div", { class: "sf-start-head" }, el("h1", { class: "sf-start-title", text: "storyForge" }), el("div", { class: "sf-start-actions" }, button({ label: "Open Project…", kind: "primary", onClick: () => void model.openProject("open") }), button({ label: "New Project…", onClick: () => openNewProject(model) }))),
+			el("div", { class: "sf-start-head" }, el("h1", { class: "sf-start-title", text: "Story Studio" }), el("div", { class: "sf-start-actions" }, button({ label: "Open Project…", kind: "primary", onClick: () => void model.openProject("open") }), button({ label: "New Project…", onClick: () => openNewProject(model) }))),
 			scroller,
 		),
 	);

@@ -135,7 +135,7 @@ describe("format 1: project.md", () => {
 		const project = await open(root);
 		const s = await loadSettings(project, reader(root));
 		expect(s.readOnly).toBe(true);
-		expect(s.readOnlyReason).toMatch(/newer storyForge/);
+		expect(s.readOnlyReason).toMatch(/newer Story Studio/);
 		const before = snapshot(root);
 		await expect(setSetting(project, s, "layout", "codex")).rejects.toBeInstanceOf(ReadOnlyProjectError);
 		expect(diffSnapshots(before, snapshot(root))).toEqual({ added: [], removed: [], changed: [] });

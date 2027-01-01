@@ -11,7 +11,7 @@ import { plantLeftovers } from "../test/helpers/leftovers";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Never among the author's own files (decision 89): the default is a fresh folder in the system's temporary directory.
-const target = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), `storyForge leftovers fixture ${Date.now()}`));
+const target = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), `Story Studio leftovers fixture ${Date.now()}`));
 if (fs.existsSync(target) && fs.readdirSync(target).length > 0) {
 	console.error(`${target} already exists and is not empty. Give another folder, or remove it first.`);
 	process.exit(1);
@@ -20,4 +20,4 @@ fs.cpSync(path.join(here, "../test/fixtures/series"), target, { recursive: true 
 const planted = plantLeftovers(target);
 console.log(`Planted in ${target}:`);
 for (const [kind, rel] of Object.entries(planted)) console.log(`  ${kind}: ${Array.isArray(rel) ? rel.join(", ") : rel}`);
-console.log("\nOpen that folder in storyForge, read the summary, then look in _sf-backup/recovery/.");
+console.log("\nOpen that folder in Story Studio, read the summary, then look in _sf-backup/recovery/.");

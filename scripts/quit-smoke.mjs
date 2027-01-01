@@ -9,7 +9,7 @@
 // the marker only lands if the window's script, its calls into Rust, Rust's file work and quit_ready all ran in it.
 //
 // It drives the window with System Events: the terminal running it needs Accessibility permission, and the
-// screen must be unlocked. Usage: npm run test:quit [-- path/to/storyForge.app]
+// screen must be unlocked. Usage: npm run test:quit [-- path/to/Story Studio.app]
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -20,7 +20,7 @@ import { guardedTyping } from "./lib/typingGuard.mjs";
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const BUNDLE_ID = "io.github.kennyrn.storyforge";
 const DATA_FOLDER = `Library/Application Support/${BUNDLE_ID}`;
-const app = resolve(process.argv[2] ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/storyForge.app"));
+const app = resolve(process.argv[2] ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/Story Studio.app"));
 const binary = join(app, "Contents/MacOS/storyforge");
 const fixture = join(root, "test/fixtures/series");
 const REAL_DATA = join(homedir(), DATA_FOLDER);
@@ -38,7 +38,7 @@ const fail = (msg) => {
 // ---- Refuse to run unless it is safe ----------------------------------------------------------------------
 if (process.platform !== "darwin") fail("macOS only.");
 if (!existsSync(binary)) fail(`no built app at ${app}. Run npm run app:build first.`);
-if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("storyForge is already running. The quit event targets the app by bundle ID, so it would quit that one. Quit it first.");
+if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("Story Studio is already running. The quit event targets the app by bundle ID, so it would quit that one. Quit it first.");
 if (/CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(run("sh", ["-c", "ioreg -n Root -d1 -a"]).stdout.replace(/\s+/g, " ").replace(/> </g, "><"))) fail("the screen is locked: the window can't be driven.");
 if (osa('tell application "System Events" to get name of first process').status !== 0) fail("System Events is not allowed to drive apps. Give this terminal Accessibility permission.");
 
@@ -49,7 +49,7 @@ const findScript = `on run argv
 	set role_ to item 1 of argv
 	set prefix to item 2 of argv
 	set act to item 3 of argv
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		if (count of windows) is 0 then return "nowindow"
 		set els to entire contents of window 1
 		repeat with i from 1 to count of els

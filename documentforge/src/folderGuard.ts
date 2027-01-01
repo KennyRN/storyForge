@@ -25,7 +25,7 @@ export function editRefusal(path: string): string | null {
 	const segments = p.toLowerCase().split("/");
 	if (isHiddenPath(p) || segments.includes(INSTALLED)) return "hidden files and node_modules are left alone";
 	if (segments[0] === RECOVERY_ROOT) return "recovery files are kept as they are";
-	if (STORYFORGE_ROOTS.includes(segments[0])) return "storyForge's own data is left alone";
+	if (STORYFORGE_ROOTS.includes(segments[0])) return "Story Studio's own data is left alone";
 	if (!isDocumentName(p)) return "only markdown documents (.md and .markdown) are edited";
 	return null;
 }

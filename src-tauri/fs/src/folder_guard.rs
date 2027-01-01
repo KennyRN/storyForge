@@ -38,7 +38,7 @@ fn check_edit(raw: &str) -> Decision {
         return refuse("recovery files are kept as they are");
     }
     if STORYFORGE_ROOTS.contains(&first.as_str()) {
-        return refuse("storyForge's own data is left alone");
+        return refuse("Story Studio's own data is left alone");
     }
     if !is_document_name(&p) {
         return refuse("only markdown documents (.md and .markdown) are edited");

@@ -65,7 +65,7 @@ describe("what the author is told about a save", () => {
 
 	it("the read-only banners say why, and are notices of their kind", () => {
 		expect(readOnlyBanner("the chapter is archived (archived chapters are read-only until un-archived)")).toEqual({ kind: "warning", text: "Archived. Unarchive it to edit." });
-		expect(readOnlyBanner("the project is open read-only (it was made by a newer storyForge)")).toEqual({ kind: "warning", text: "This project was made by a newer storyForge. Update the app to edit it." });
+		expect(readOnlyBanner("the project is open read-only (it was made by a newer Story Studio)")).toEqual({ kind: "warning", text: "This project was made by a newer Story Studio. Update the app to edit it." });
 		expect(readOnlyBanner("the file is stored in iCloud and has not been downloaded yet")).toEqual({ kind: "information", text: "Downloading from iCloud…" });
 		expect(readOnlyBanner("something else")).toEqual({ kind: "warning", text: "Read-only: something else" });
 	});

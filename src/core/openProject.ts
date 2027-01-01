@@ -43,7 +43,7 @@ export class ProjectAlreadyOpenError extends Error {
 /** The folder is not a storyForge project (no story library). Nothing was written. */
 export class NotAProjectError extends Error {
 	constructor(public readonly root: string) {
-		super(`"${root}" is not a storyForge project (it has no _story-library folder). Nothing was changed. To start a project here, create one in an empty folder.`);
+		super(`"${root}" is not a Story Studio project (it has no _story-library folder). Nothing was changed. To start a project here, create one in an empty folder.`);
 		this.name = "NotAProjectError";
 	}
 }

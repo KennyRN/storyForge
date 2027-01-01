@@ -33,7 +33,7 @@ books:
 ---
 
 ## Description
-A small invented series for trying storyForge. Nothing in it is real.
+A small invented series for trying Story Studio. Nothing in it is real.
 `);
 
 put("_story-library/novel-one.md", `---

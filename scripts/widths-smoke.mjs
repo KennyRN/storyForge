@@ -3,7 +3,7 @@
 // Opens a throwaway copy of the series fixture under a temporary HOME, measures the panels through accessibility, resizes the
 // test copy's window, opens Settings from the menu, types a width and checks both panels followed, and saves pictures.
 //
-// Usage: npm run test:widths [-- path/to/storyForge.app] [--shots <folder>]
+// Usage: npm run test:widths [-- path/to/Story Studio.app] [--shots <folder>]
 // Every keystroke goes through the typing guard (decision 72). The window's size is set only on the test copy's own process.
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -17,7 +17,7 @@ const BUNDLE_ID = "io.github.kennyrn.storyforge";
 const args = process.argv.slice(2);
 const shotsAt = args.includes("--shots") ? args[args.indexOf("--shots") + 1] : null;
 const appArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--shots");
-const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/storyForge.app"));
+const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/Story Studio.app"));
 const binary = join(app, "Contents/MacOS/storyforge");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const run = (cmd, a) => spawnSync(cmd, a, { encoding: "utf8" });
@@ -30,10 +30,10 @@ if (process.platform !== "darwin") fail("macOS only.");
 if (!existsSync(binary)) fail(`no built app at ${app}. Run npm run app:build first.`);
 const version = run("/usr/libexec/PlistBuddy", ["-c", "Print CFBundleShortVersionString", join(app, "Contents/Info.plist")]).stdout.trim();
 console.log(`built app: ${version}`);
-if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("storyForge is already running. Quit it first.");
+if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("Story Studio is already running. Quit it first.");
 if (osa('tell application "System Events" to get name of first process').status !== 0) fail("System Events is not allowed to drive apps.");
 
-const proc = 'tell application "System Events" to tell process "storyforge"';
+const proc = 'tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")';
 // A panel's width is read from its divider (a separator, "Resize the left panel" and "Resize the context panel") and the window's edges.
 const dividerX = (label) => {
 	for (const role of ["AXSplitter", "AXSeparator", "AXGroup"]) {
@@ -81,7 +81,7 @@ const findScript = `on run argv
 	set act to item 3 of argv
 	set nth to (item 4 of argv) as integer
 	set seen to 0
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		if (count of windows) is 0 then return "nowindow"
 		set els to entire contents of window 1
 		repeat with i from 1 to count of els
@@ -167,7 +167,7 @@ try {
 	shot("1-default-linked");
 
 	// Settings from the menu, then a typed figure.
-	clickMenu("storyForge", "Settings…");
+	clickMenu("Story Studio", "Settings…");
 	// Since Brief 19 General has two sub-pages and the widths are on "sidebar widths", as sliders (percent of the window). Settings opens on General, so the sub-page is chosen by its accessibility action.
 	await until(() => ["AXRadioButton", "AXTab", "AXButton"].some((r) => find(r, "sidebar widths", "press") === "found"), 8000);
 	if (!(await until(() => find("AXSlider", "storytelling, left and right panel width") === "found", 8000))) problems.push("Settings did not show the widths group");

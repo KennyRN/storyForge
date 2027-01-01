@@ -8,7 +8,7 @@
 // more in the italic, so a blocked font, a missing file or a synthesised italic all show as a wrong width.
 //
 // It drives the window with System Events: the terminal needs Accessibility permission and the screen must be unlocked.
-// Usage: npm run test:look [-- path/to/storyForge.app] [--shots <folder>]
+// Usage: npm run test:look [-- path/to/Story Studio.app] [--shots <folder>]
 //   --shots saves pictures of the window: the chapter, a Codex note in the context panel, a plot note, both Codex lists.
 import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
@@ -24,7 +24,7 @@ const DATA_FOLDER = `Library/Application Support/${BUNDLE_ID}`;
 const args = process.argv.slice(2);
 const shotsAt = args.includes("--shots") ? args[args.indexOf("--shots") + 1] : null;
 const appArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--shots");
-const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/storyForge.app"));
+const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/Story Studio.app"));
 const binary = join(app, "Contents/MacOS/storyforge");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -36,7 +36,7 @@ const fail = (msg) => {
 };
 if (process.platform !== "darwin") fail("macOS only.");
 if (!existsSync(binary)) fail(`no built app at ${app}. Run npm run app:build first.`);
-if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("storyForge is already running. Quit it first.");
+if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("Story Studio is already running. Quit it first.");
 if (/CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(run("sh", ["-c", "ioreg -n Root -d1 -a"]).stdout.replace(/\s+/g, " ").replace(/> </g, "><"))) fail("the screen is locked: the window can't be driven.");
 if (osa('tell application "System Events" to get name of first process').status !== 0) fail("System Events is not allowed to drive apps. Give this terminal Accessibility permission.");
 
@@ -46,7 +46,7 @@ const findScript = `on run argv
 	set act to item 3 of argv
 	set nth to (item 4 of argv) as integer
 	set seen to 0
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		if (count of windows) is 0 then return "nowindow"
 		set els to entire contents of window 1
 		repeat with i from 1 to count of els
@@ -259,10 +259,10 @@ try {
 		windowShot("stats-paused");
 	}
 	// With the context panel hidden (View > Show or Hide Context) the workspace is wide enough for the editor's maximum width (30em: 600 px at 20 px) to show.
-	osa('tell application "System Events" to tell process "storyforge" to click menu item "Show or Hide Context" of menu 1 of menu bar item "View" of menu bar 1');
+	osa('tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge") to click menu item "Show or Hide Context" of menu 1 of menu bar item "View" of menu bar 1');
 	await sleep(700);
 	windowShot("chapter-30em");
-	osa('tell application "System Events" to tell process "storyforge" to click menu item "Show or Hide Context" of menu 1 of menu bar item "View" of menu bar 1');
+	osa('tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge") to click menu item "Show or Hide Context" of menu 1 of menu bar item "View" of menu bar 1');
 	await sleep(700);
 
 	// A Codex note in the context panel.

@@ -57,7 +57,7 @@ export function maybeShowReconciliation(model: AppModel): void {
 	const body = el(
 		"div",
 		{ class: "sf-summary" },
-		el("p", { class: "sf-muted", text: summaryIsEmpty(s) && !tidyHappened(tidy) ? "Nothing was changed. These names are only listed." : summaryIsEmpty(s) ? "storyForge tidied up after a save that was interrupted." : "storyForge found changes made while it was closed." }),
+		el("p", { class: "sf-muted", text: summaryIsEmpty(s) && !tidyHappened(tidy) ? "Nothing was changed. These names are only listed." : summaryIsEmpty(s) ? "Story Studio tidied up after a save that was interrupted." : "Story Studio found changes made while it was closed." }),
 		section("Words that may not have been saved", unsaved),
 		section("Other files that may not have been saved", unsavedOther),
 		section("Earlier versions kept", earlier),

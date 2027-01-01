@@ -76,7 +76,7 @@ test.describe("the context panel's card", () => {
 		expect(await rect(card(page))).toEqual(before);
 	});
 
-	test("a read-only note (a project made by a newer storyForge) keeps its banner, inside the card", async ({ page }) => {
+	test("a read-only note (a project made by a newer Story Studio) keeps its banner, inside the card", async ({ page }) => {
 		await openPreview(page);
 		await page.evaluate(() => window.__preview.touch("_backstage/storyforge/project.md", "---\nformat-version: 99\n---\n"));
 		await page.reload();

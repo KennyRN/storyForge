@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: storyForge is now Story Studio
+
+- Changed: **the app is called Story Studio**, in full volcanicMole's Story Studio (the About window gives the full name). Projects, settings and recent projects carry over unchanged.
+- The new name installs beside an old storyForge, so quit that first and remove it afterwards. On Windows, leave "Delete the application data" unticked when you uninstall it: both names share those settings.
+- New: on Windows, Help ▸ About opens a window with the name and version.
+
 ## Unreleased: Harper and five new editing tools (a try-out)
 
 - New: **Spelling and Grammar** in the editing side's tools, by Harper, in British English. Nothing leaves your computer. Codex names and your word list count as correct, and each find shows the likeliest corrections.

@@ -28,7 +28,7 @@ export interface TypeStyle {
 
 /** The Interface styles, then the Writing styles. The Navigator's four parts (`APPEARANCE_PARTS`) are styles too, with their own stored keys and ranges (decisions 79 to 84). */
 export const TYPE_STYLES = [
-	{ id: "display", name: "display", base: "interface", weight: 600, size: 28, range: [20, 40], sample: "Welcome to storyForge" },
+	{ id: "display", name: "display", base: "interface", weight: 600, size: 28, range: [20, 40], sample: "Welcome to Story Studio" },
 	{ id: "title", name: "title", base: "interface", weight: 600, size: 20, range: [16, 28], sample: "The Lantern Cycle" },
 	{ id: "smallHeading", name: "small heading", base: "interface", weight: 600, size: 12, range: [11, 18], sample: "Placed" },
 	{ id: "body", name: "body", base: "interface", weight: 400, size: 13, range: [11, 16], sample: "Chapter 1: The Storm" },

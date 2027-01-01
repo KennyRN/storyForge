@@ -3,7 +3,7 @@
 // on a fixture copy with a temporary HOME, then changes project.md from outside (a plain overwrite, as a sync tool does) while
 // the app is open and reads the window through accessibility: the session readout appears at once when switched on from outside,
 // and a setting changed in the app while the file holds another value names the replaced one in a notice. Keys go through the typing guard.
-// Usage: npm run test:settings-sync [-- path/to/storyForge.app] [--shots <folder>]
+// Usage: npm run test:settings-sync [-- path/to/Story Studio.app] [--shots <folder>]
 import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -18,7 +18,7 @@ const DATA_FOLDER = `Library/Application Support/${BUNDLE_ID}`;
 const args = process.argv.slice(2);
 const shotsAt = args.includes("--shots") ? args[args.indexOf("--shots") + 1] : null;
 const appArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--shots");
-const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/storyForge.app"));
+const app = resolve(appArg ?? join(root, "src-tauri/target/universal-apple-darwin/release/bundle/macos/Story Studio.app"));
 const binary = join(app, "Contents/MacOS/storyforge");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,7 +30,7 @@ const fail = (msg) => {
 };
 if (process.platform !== "darwin") fail("macOS only.");
 if (!existsSync(binary)) fail(`no built app at ${app}. Run npm run app:build first.`);
-if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("storyForge is already running. Quit it first.");
+if (run("pgrep", ["-ix", "storyforge"]).stdout.trim()) fail("Story Studio is already running. Quit it first.");
 if (/CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(run("sh", ["-c", "ioreg -n Root -d1 -a"]).stdout.replace(/\s+/g, " ").replace(/> </g, "><"))) fail("the screen is locked: the window can't be driven.");
 if (osa('tell application "System Events" to get name of first process').status !== 0) fail("System Events is not allowed to drive apps. Give this terminal Accessibility permission.");
 
@@ -40,7 +40,7 @@ const findScript = `on run argv
 	set act to item 3 of argv
 	set nth to (item 4 of argv) as integer
 	set seen to 0
-	tell application "System Events" to tell process "storyforge"
+	tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge")
 		if (count of windows) is 0 then return "nowindow"
 		set els to entire contents of window 1
 		repeat with i from 1 to count of els
@@ -173,7 +173,7 @@ const NEWER = "This project was upgraded";
 // The shortcut can't be posted (only a letter or digit with modifiers), so the menu item is pressed by its accessibility action, after the same check as a key.
 const openSettingsDialog = () => {
 	typing.assertReady("opening Settings through the menu", true);
-	osa('tell application "System Events" to tell process "storyforge" to click menu item "Settings…" of menu 1 of menu bar item "storyForge" of menu bar 1');
+	osa('tell application "System Events" to tell (first process whose bundle identifier is "io.github.kennyrn.storyforge") to click menu item "Settings…" of menu 1 of menu bar item "Story Studio" of menu bar 1');
 };
 // "Hide the series pane" shows only for a standalone story (Brief 19), so a control every story has stands in for it.
 const settingControl = () => find("AXPopUpButton", "Opens in", "enabled");

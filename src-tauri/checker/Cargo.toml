@@ -5,7 +5,7 @@ edition = "2021"
 license = "MIT"
 authors = ["volcanicMole"]
 publish = false
-description = "storyForge's checking helper: a small program holding Harper (Apache-2.0), asked over stdin and answering on stdout. It opens no file and no network connection."
+description = "Story Studio's checking helper: a small program holding Harper (Apache-2.0), asked over stdin and answering on stdout. It opens no file and no network connection."
 
 [dependencies]
 harper-core = { version = "=3.2.0", default-features = false }
