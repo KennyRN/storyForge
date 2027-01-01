@@ -145,21 +145,21 @@ test.describe("the navigator", () => {
 			await expect(rows.nth(3)).toHaveAttribute("aria-label", "Add the next chapter");
 			await expect(rows.nth(3).locator("svg")).toHaveCount(1);
 			await expect(page.locator(".sf-select-list")).not.toContainText("Unplaced idea");
-			const raised = await page.evaluate(() => { const d = document.createElement("i"); d.style.color = "var(--purpose-raised-bg)"; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+			const onRow = await page.evaluate(() => { const d = document.createElement("i"); d.style.color = "var(--purpose-on-row-chosen)"; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
 			const blockOf = (l: ReturnType<Page["locator"]>) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
-			// rule 1: the selected chapter is a row in the accent with the list's own colour on it, as a hovered one is
-			expect(await blockOf(rows.nth(0))).toBe(await colour(page, "--purpose-accent"));
-			expect(await colourOf(rows.nth(0))).toBe(raised);
+			// rule 1: the selected chapter is the blue row with pale amber on it, as a hovered one is
+			expect(await blockOf(rows.nth(0))).toBe(await colour(page, "--purpose-row-chosen"));
+			expect(await colourOf(rows.nth(0))).toBe(onRow);
 			expect(await colourOf(rows.nth(1))).toBe(await colour(page, "--purpose-text-muted"));
 			expect(await blockOf(rows.nth(1))).toBe("rgba(0, 0, 0, 0)");
 			await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
 			await rows.nth(1).hover();
-			expect(await colourOf(rows.nth(1))).toBe(raised); // hover: a block in the selected chapter's colour, the list's colour on it
-			expect(await blockOf(rows.nth(1))).toBe(await colour(page, "--purpose-accent"));
+			expect(await colourOf(rows.nth(1))).toBe(onRow); // hover: the same blue row
+			expect(await blockOf(rows.nth(1))).toBe(await colour(page, "--purpose-row-chosen"));
 			expect(await colourOf(rows.nth(3))).toBe(await colour(page, "--purpose-text-muted"));
 			await rows.nth(3).hover();
-			expect(await colourOf(rows.nth(3))).toBe(raised);
-			expect(await blockOf(rows.nth(3))).toBe(await colour(page, "--purpose-accent"));
+			expect(await colourOf(rows.nth(3))).toBe(onRow);
+			expect(await blockOf(rows.nth(3))).toBe(await colour(page, "--purpose-row-chosen"));
 			await expect(page.getByText("add the next chapter", { exact: true })).toBeVisible(); // its tooltip
 			await rows.nth(2).focus();
 			await page.keyboard.press("ArrowDown");
@@ -212,7 +212,7 @@ test.describe("the navigator", () => {
 			await page.locator("[data-recent='0']").click();
 			await page.waitForFunction(() => !!window.__app?.editors);
 			await selector(page).click();
-			expect(await page.locator(".sf-select-row").first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await colour(page, "--purpose-accent"));
+			expect(await page.locator(".sf-select-row").first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await colour(page, "--purpose-row-chosen"));
 		});
 
 		test("reduced motion: nothing animates", async ({ page }) => {

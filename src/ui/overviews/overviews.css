@@ -54,8 +54,8 @@
 .sf-synopsis-box .sf-muted { display: block; padding: 0 var(--card-text-inset); }
 .sf-overview-name { all: unset; display: block; cursor: pointer; font-family: var(--ts-body-family); font-weight: var(--ts-body-weight); font-size: var(--ts-body-size); font-variation-settings: var(--ts-body-var); border-radius: 3px; }
 .sf-overview-name:hover { color: var(--purpose-accent); }
-/* The chosen novel (rule 1): the accent fill with the surface's colour on it. */
-.sf-overview-row.is-chosen .sf-overview-name { background: var(--purpose-accent); color: var(--purpose-panel-bg); padding: 2px 8px; margin-left: -8px; width: calc(100% + 8px); box-sizing: border-box; border-radius: 4px; }
+/* The chosen novel (rule 1): the blue row. */
+.sf-overview-row.is-chosen .sf-overview-name { background: var(--purpose-row-chosen); color: var(--purpose-on-row-chosen); padding: 2px 8px; margin-left: -8px; width: calc(100% + 8px); box-sizing: border-box; border-radius: 4px; }
 .sf-overview-name:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 2px; }
 .sf-overview-row--unplaced .sf-overview-name { color: var(--purpose-text-muted); }
 
@@ -101,7 +101,7 @@
 .sf-history .sf-overview-sub { margin: 0 0 4px; }
 .sf-history-tabs, .sf-history-subtabs { display: flex; gap: 4px; flex: none; }
 .sf-history-tab { all: unset; box-sizing: border-box; cursor: pointer; padding: 4px 10px; border-radius: 4px; color: var(--purpose-text-muted); font-family: var(--ts-body-family); font-weight: var(--ts-body-weight); font-size: var(--ts-body-size); font-variation-settings: var(--ts-body-var); }
-.sf-history-tab:hover, .sf-history-tab.is-chosen { background: var(--purpose-accent); color: var(--purpose-text-on-accent-history); } /* a selected text row is highlighted as in the Codex list (default rule 1) */
+.sf-history-tab:hover, .sf-history-tab.is-chosen { background: var(--purpose-row-chosen); color: var(--purpose-on-row-chosen); } /* a selected text row is highlighted as in the Codex list (default rule 1) */
 .sf-history-tab:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 1px; }
 .sf-history-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .sf-history-pane { flex: 1; min-height: 0; overflow: auto; }

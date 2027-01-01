@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { flipFace, openPreview, openSettingsDialog } from "./helpers";
 
-// Two default rules (docs/interface.md): a selected text row is highlighted as in the Codex list (accent fill, the surface's colour on it,
+// Two default rules (docs/interface.md): a selected text row is highlighted as in the Codex list (the blue row, pale amber on it,
 // hover the same), and every floating surface has the one shared shadow.
 
 async function openProject(page: Page): Promise<void> {
@@ -42,11 +42,11 @@ test.describe("rule 2: one shadow for every floating surface", () => {
 test.describe("rule 1: a selected text row is highlighted", () => {
 	test("the Navigate menu's current place, the chapter list's selected chapter, the Settings section list's selected section and the filter popover's chosen rows", async ({ page }) => {
 		await openProject(page);
-		const accent = await resolved(page, "background-color", "var(--purpose-accent)");
-		const surface = await resolved(page, "color", "var(--purpose-raised-bg)");
+		const accent = await resolved(page, "background-color", "var(--purpose-row-chosen)");
+		const surface = await resolved(page, "color", "var(--purpose-on-row-chosen)");
 		const lit = async (l: Locator, what: string): Promise<void> => {
-			expect(await style(l, "background-color"), `${what}: the accent fill`).toBe(accent);
-			expect(await style(l, "color"), `${what}: the surface's colour on it`).toBe(surface);
+			expect(await style(l, "background-color"), `${what}: the blue row`).toBe(accent);
+			expect(await style(l, "color"), `${what}: pale amber on it`).toBe(surface);
 		};
 		// the Navigate menu: where you are, in the blue row of every menu (Brief 31)
 		const blue = await resolved(page, "background-color", "var(--purpose-row-chosen)");
@@ -134,9 +134,8 @@ test.describe("rule 1: highlighted rows touch, as in the Codex list", () => {
 			await touch(placed, `the ${tab} pane`);
 			if (tab === "series") await placed.first().click(); // the series tab marks only the library's chosen novel (Brief 19)
 			const selected = page.locator(".sf-forge-pane .sf-row.is-selected").first();
-			expect(await style(selected, "background-color"), `${tab}: the accent fill`).toBe(await resolved(page, "background-color", "var(--purpose-accent)"));
-			// the surface's colour on it: the Novel tab's list is on a card (bg0), the series pane's is on the panel (bg_dim)
-			expect(await style(selected, "color"), `${tab}: the surface's colour on it`).toBe(await resolved(page, "color", tab === "novel" ? "var(--purpose-editor-bg)" : "var(--purpose-panel-bg)"));
+			expect(await style(selected, "background-color"), `${tab}: the blue row`).toBe(await resolved(page, "background-color", "var(--purpose-row-chosen)"));
+			expect(await style(selected, "color"), `${tab}: pale amber on it`).toBe(await resolved(page, "color", "var(--purpose-on-row-chosen)"));
 		}
 	});
 
@@ -153,8 +152,8 @@ test.describe("rule 1: highlighted rows touch, as in the Codex list", () => {
 		const options = page.locator(".sf-shortcode-option");
 		await expect(options.first()).toBeVisible();
 		const selected = page.locator(".sf-shortcode-option.is-selected");
-		expect(await style(selected, "background-color")).toBe(await resolved(page, "background-color", "var(--purpose-accent)"));
-		expect(await style(selected, "color")).toBe(await resolved(page, "color", "var(--purpose-raised-bg)"));
+		expect(await style(selected, "background-color")).toBe(await resolved(page, "background-color", "var(--purpose-row-chosen)"));
+		expect(await style(selected, "color")).toBe(await resolved(page, "color", "var(--purpose-on-row-chosen)"));
 		await touch(options, "the shortcode popup");
 		// rule 2: the popup really has the shared shadow on screen (CodeMirror's own tooltip rules zero it on the wrapper, not on the popup)
 		expect(await style(page.locator(".sf-shortcode-popup"), "box-shadow")).toBe(await resolved(page, "box-shadow", "var(--floating-shadow)"));

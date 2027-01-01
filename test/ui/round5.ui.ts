@@ -69,7 +69,7 @@ test("Settings' left-hand list has Kenny's icons (Backups: the Back Up shield) b
 	const colour = (l: ReturnType<Page["locator"]>) => l.evaluate((e) => getComputedStyle(e).color);
 	expect(await colour(tab.locator("svg"))).toBe(await colour(tab));
 	await tab.click();
-	const surface = await page.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--purpose-raised-bg)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+	const surface = await page.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--purpose-on-row-chosen)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; });
 	expect(await colour(tab.locator("svg"))).toBe(surface);
 	expect(await colour(tab)).toBe(surface);
 	for (const name of ["general", "writing", "sessions", "backups"]) await expect(dialog(page).locator(".sf-settings-tabs").getByRole("tab", { name, exact: true }).locator("svg"), name).toHaveCount(1); // every entry has Kenny's icon
@@ -103,8 +103,8 @@ test.describe("the archive tab and the banner", () => {
 		await first.click();
 		await expect(first).toHaveClass(/is-active/);
 		await expect(first).toHaveAttribute("aria-pressed", "true");
-		expect(await first.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await token(page, "--purpose-codex"));
-		expect(await first.evaluate((e) => getComputedStyle(e).color)).toBe(await token(page, "--purpose-panel-bg"));
+		expect(await first.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await token(page, "--purpose-row-chosen"));
+		expect(await first.evaluate((e) => getComputedStyle(e).color)).toBe(await token(page, "--purpose-on-row-chosen"));
 		await expect(page.locator(".sf-archive-open.is-active")).toHaveCount(1);
 		const unarchive = page.getByRole("button", { name: /^Unarchive / }).first();
 		await expect(unarchive.locator("svg path")).toHaveCount(8); // the sunrise's eight shapes
@@ -129,7 +129,7 @@ test.describe("the archive tab and the banner", () => {
 test.describe("the library's small changes (round five)", () => {
 	const token = (page: Page, v: string) => page.evaluate((n) => { const i = document.createElement("i"); i.style.color = `var(${n})`; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, v);
 
-	test("Unarchive is a hover icon: muted at rest; on hover a rounded square as tall as the row's highlight in the Codex colour with the panel's colour on the icon; still named", async ({ page }) => {
+	test("Unarchive is a hover icon: muted at rest; on hover a rounded square as tall as the row's highlight, in the row's blue with pale amber on the icon; still named", async ({ page }) => {
 		await openProject(page);
 		await flipFace(page);
 		await page.getByRole("tab", { name: "archive" }).click();
@@ -138,8 +138,8 @@ test.describe("the library's small changes (round five)", () => {
 		await expect(button).toBeVisible();
 		expect(await button.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(["rgba(0, 0, 0, 0)", await token(page, "--purpose-text-muted")]);
 		await button.hover();
-		await expect.poll(() => button.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await token(page, "--purpose-codex"));
-		expect(await button.evaluate((e) => getComputedStyle(e).color)).toBe(await token(page, "--purpose-panel-bg"));
+		await expect.poll(() => button.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(await token(page, "--purpose-row-chosen"));
+		expect(await button.evaluate((e) => getComputedStyle(e).color)).toBe(await token(page, "--purpose-on-row-chosen"));
 		const [b, o] = await Promise.all([button.boundingBox(), row.locator(".sf-archive-open").boundingBox()]);
 		expect(Math.abs(b!.height - o!.height)).toBeLessThan(1.5);
 		expect(Math.abs(b!.width - b!.height)).toBeLessThan(1.5); // a square

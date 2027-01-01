@@ -38,18 +38,17 @@ for (const side of SIDES) {
 			expect(icon).toBe(text);
 		});
 
-		test("the highlight is a block in the Codex colour with the panel's (the card's, on the storytelling side) colour on it, for hover and selected alike", async ({ page }) => {
-			// The list is on a card on both sides (decision 86, and the library side from Fix 7 polish), so the colour on the highlight is the card's.
-			const [codex, panel] = await tree(page).evaluate((e, onCard) => [getComputedStyle(e).color, getComputedStyle(onCard ? e : e.closest(".sf-left")!).backgroundColor], true); // the library side's list is on the same card now (Fix 7 polish)
+		test("the highlight is the family's blue row, pale amber on it, for hover and selected alike", async ({ page }) => {
+			const [blue, onBlue] = [await resolved(page, "--purpose-row-chosen"), await resolved(page, "--purpose-on-row-chosen")];
 			const jane = row(page, "Jane");
 			expect(await jane.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
 			await jane.hover();
 			const hovered = await jane.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color, getComputedStyle(e.querySelector("svg")!).color]);
-			expect(hovered).toEqual([codex, panel, panel]);
+			expect(hovered).toEqual([blue, onBlue, onBlue]);
 			await jane.click();
 			await page.mouse.move(0, 0);
 			await expect(jane).toHaveAttribute("aria-selected", "true");
-			expect(await jane.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual([codex, panel]);
+			expect(await jane.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual([blue, onBlue]);
 		});
 
 		test("a folder's line is flush with its name, and a nested row's highlight starts at that line", async ({ page }) => {
@@ -128,7 +127,7 @@ test.describe("decision 67", () => {
 		await expect(row(page, "Sam")).toBeFocused();
 		const [ring, block] = await row(page, "Sam").evaluate((e) => { const s = getComputedStyle(e); return [s.outlineColor, s.backgroundColor]; });
 		expect(await row(page, "Sam").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
-		expect(block).toBe(await resolved(page, "--purpose-codex"));
+		expect(block).toBe(await resolved(page, "--purpose-row-chosen"));
 		expect(ring).not.toBe(block);
 		expect(ring).toBe(await resolved(page, "--purpose-focus-ring"));
 	});

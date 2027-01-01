@@ -113,8 +113,6 @@
 	/* The rest of the dressing: block quotes, code, links, tables, scene breaks. */
 	--purpose-quote-edge: var(--ef-grey1);
 	--purpose-quote-bg: transparent; /* a block quote's fill (decision 184): none, so quotes look as they always did */
-	--purpose-text-on-accent-shortcode: var(--ef-bg1); /* the chosen shortcode option's text (decision 184): today bg1 */
-	--purpose-text-on-accent-history: var(--ef-bg1); /* the chosen history tab's text: today bg1 */
 	--purpose-steel-fill: var(--ef-blue); /* the storytelling side's chapter length bar by default (Forge: Temper blue-an00), with blue-sh01 past the target; the storyForge side keeps the data colour */
 	--purpose-steel-over: var(--ef-blue-dark);
 	--purpose-length-bar: var(--purpose-steel-fill);

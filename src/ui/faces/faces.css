@@ -149,9 +149,9 @@
 	color: var(--purpose-text-muted);
 }
 .sf-select-row:hover:not(:disabled) {
-	/* Like the Codex list: the hovered row is a block in the selected chapter's colour with the list's own colour on it, selected or not; the add icon too. */
-	background: var(--purpose-accent);
-	color: var(--purpose-raised-bg);
+	/* The family's row (the guide's 4.3; Kenny, 1 January 2027): blue with pale amber on it, under the pointer and selected alike; the add icon too. */
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 .sf-select--chapters {
 	/* Box on box, text on text (Tweaks 2 §1.6): the fill is the Codex card's width, and the chapter name's first letter is where the entries' first letters are (the card's 6px plus a row's 8px). */
@@ -241,8 +241,8 @@
 }
 .sf-select-row.is-active {
 	/* Rule 1: the selected chapter is a highlighted row, as the hovered one is (and as in the Codex list). */
-	background: var(--purpose-accent);
-	color: var(--purpose-raised-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 .sf-select-add:disabled {
 	opacity: 0.5;
@@ -283,13 +283,6 @@
 .sf-left .sf-codex-children .sf-codex-file {
 	border-top-left-radius: 0;
 	border-bottom-left-radius: 0;
-}
-/* On the card the highlight's text and icons are the card's own colour (bg0), as the panel's were on the panel. */
-.sf-left .sf-codex-folder-header:hover,
-.sf-left .sf-codex-file:hover,
-.sf-left .sf-codex-folder-header.is-active,
-.sf-left .sf-codex-file.is-active {
-	color: var(--purpose-editor-bg);
 }
 .sf-left .sf-codex-folder-header,
 .sf-left .sf-codex-file {
@@ -356,13 +349,13 @@
 	-webkit-user-select: none;
 	touch-action: none;
 }
-/* The selected row and the row under the pointer look the same: a block in the Codex colour, the text and icons in the panel's. */
+/* The selected row and the row under the pointer look the same: the family's blue row, its text and icons pale amber (the guide's 4.3; Kenny, 1 January 2027). */
 .sf-codex-folder-header:hover,
 .sf-codex-file:hover,
 .sf-codex-folder-header.is-active,
 .sf-codex-file.is-active {
-	background: var(--purpose-codex);
-	color: var(--purpose-panel-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 /* Inside a folder the highlight grows out of the folder's line: its left edge is straight, the other corners stay round. */
 .sf-codex-children .sf-codex-folder-header,
@@ -706,11 +699,11 @@ body.sf-codex-drag-active {
 	border-radius: var(--radius);
 	cursor: pointer;
 }
-/* Rule 1: the selected row is highlighted as in the Codex list, hover the same; the panel's own colour is on the accent. */
+/* Rule 1: the selected row is highlighted as in the Codex list, hover the same. */
 .sf-row:hover,
 .sf-row.is-selected {
-	background: var(--purpose-accent);
-	color: var(--purpose-panel-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 .sf-row:hover .sf-row-subtitle,
 .sf-row.is-selected .sf-row-subtitle,
@@ -798,10 +791,10 @@ body.sf-codex-drag-active {
 }
 .sf-unplaced-list .sf-row:hover,
 .sf-unplaced-list .sf-row.is-selected {
-	color: var(--purpose-panel-bg);
+	color: var(--purpose-on-row-chosen);
 }
 /* The Novel tab's placed list and unplaced list are each on a card, as the Codex list is (decision 86; Brief 14 §1.8): bg0, 10px corners, no border,
-   the rows 6px in from its edges. On the card the highlight's text is the card's own colour (bg0). The series and archive panes' lists are not on cards. */
+   the rows 6px in from its edges. The series and archive panes' lists are not on cards. */
 .sf-chapter-list {
 	background: var(--purpose-editor-bg);
 	border-radius: 10px;
@@ -818,8 +811,8 @@ body.sf-codex-drag-active {
 }
 .sf-chapter-list .sf-row:hover,
 .sf-chapter-list .sf-row.is-selected {
-	background: var(--purpose-placed);
-	color: var(--purpose-editor-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 /* Unplaced is not on a working card (Brief 14 §1.8 amended, round five): it sits on bg_dim, with its own font and colour. */
 .sf-chapter-list.sf-unplaced-list {
@@ -834,8 +827,8 @@ body.sf-codex-drag-active {
 }
 .sf-chapter-list.sf-unplaced-list .sf-row:hover,
 .sf-chapter-list.sf-unplaced-list .sf-row.is-selected {
-	background: var(--purpose-unplaced);
-	color: var(--purpose-panel-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 
 .sf-meta {
@@ -937,14 +930,14 @@ body.sf-codex-drag-active {
 }
 .sf-archive-row .sf-button:hover:not(:disabled),
 .sf-archive-row .sf-button:focus-visible:not(:disabled) {
-	background: var(--purpose-codex);
-	color: var(--purpose-panel-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
-/* The selected item and the one under the pointer are a block in the Codex colour with the panel's colour on it, as a Codex row is. */
+/* The selected item and the one under the pointer are the blue row, as a Codex row is. */
 .sf-archive-open:hover,
 .sf-archive-open.is-active {
-	background: var(--purpose-codex);
-	color: var(--purpose-panel-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 
 /* The live session readout (decision 68, 71): its own row; the clock sits in the count icon's column (the graph icon's stays empty). */
@@ -991,8 +984,8 @@ body.sf-codex-drag-active {
 .sf-filter-row:hover,
 .sf-filter-row:focus-visible,
 .sf-filter-row.is-chosen {
-	background: var(--purpose-accent);
-	color: var(--purpose-raised-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 .sf-filter-mark {
 	display: inline-flex;

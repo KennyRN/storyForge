@@ -68,31 +68,24 @@ describe("rule 1: a selected text row is highlighted as in the Codex list", () =
 		expect(bad).toEqual([]);
 	});
 
-	it("the rows that follow the rule put the surface's colour on the accent fill", () => {
-		const SURFACE = "--purpose-raised-bg";
-		for (const [sel, surface] of [
-			[".sf-select-row.is-active", SURFACE],
-			[".sf-settings-tab:hover, .sf-settings-tab.is-active", SURFACE],
-			[".sf-filter-row:hover, .sf-filter-row:focus-visible, .sf-filter-row.is-chosen", SURFACE],
-			[".sf-shortcode-option.is-selected", "--purpose-text-on-accent-shortcode"], // its own region since decision 184 (starts at bg1, the surface's colour)
-			[".sf-row:hover, .sf-row.is-selected", "--purpose-panel-bg"], // the series and archive panes sit on the panel
-		] as const) {
+	it("the rows that follow the rule are the family's blue, pale amber on it (Kenny, 1 January 2027)", () => {
+		for (const sel of [
+			".sf-select-row.is-active",
+			".sf-settings-tab:hover, .sf-settings-tab.is-active",
+			".sf-settings-subtab:hover, .sf-settings-subtab.is-active",
+			".sf-filter-row:hover, .sf-filter-row:focus-visible, .sf-filter-row.is-chosen",
+			".sf-shortcode-option.is-selected",
+			".sf-history-tab:hover, .sf-history-tab.is-chosen",
+			".sf-row:hover, .sf-row.is-selected",
+			".sf-chapter-list .sf-row:hover, .sf-chapter-list .sf-row.is-selected",
+			".sf-chapter-list.sf-unplaced-list .sf-row:hover, .sf-chapter-list.sf-unplaced-list .sf-row.is-selected",
+			".sf-codex-folder-header:hover, .sf-codex-file:hover, .sf-codex-folder-header.is-active, .sf-codex-file.is-active",
+			".sf-archive-open:hover, .sf-archive-open.is-active",
+		]) {
 			const r = all.find((x) => x.selector === sel);
 			expect(r, sel).toBeTruthy();
-			expect(r!.body, sel).toMatch(/background:\s*var\(--purpose-accent\)/);
-			expect(r!.body, sel).toMatch(new RegExp(`color:\\s*var\\(${surface}\\)`));
-		}
-	});
-
-	it("the Novel tab's two lists take their own colour for the highlight, as the Codex list takes the Codex colour (round five, a named exception), with the surface's colour on it", () => {
-		for (const [sel, own, surface] of [
-			[".sf-chapter-list .sf-row:hover, .sf-chapter-list .sf-row.is-selected", "--purpose-placed", "--purpose-editor-bg"], // Placed sits on a card
-			[".sf-chapter-list.sf-unplaced-list .sf-row:hover, .sf-chapter-list.sf-unplaced-list .sf-row.is-selected", "--purpose-unplaced", "--purpose-panel-bg"], // Unplaced sits on bg_dim
-		] as const) {
-			const r = all.find((x) => x.selector === sel);
-			expect(r, sel).toBeTruthy();
-			expect(r!.body, sel).toMatch(new RegExp(`background:\\s*var\\(${own}\\)`));
-			expect(r!.body, sel).toMatch(new RegExp(`color:\\s*var\\(${surface}\\)`));
+			expect(r!.body, sel).toMatch(/background:\s*var\(--purpose-row-chosen\)/);
+			expect(r!.body, sel).toMatch(/color:\s*var\(--purpose-on-row-chosen\)/);
 		}
 	});
 

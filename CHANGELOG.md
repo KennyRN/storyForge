@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: one highlight
+
+- Changed: **a highlighted row is the same blue everywhere**, with pale amber words, as in the menus: the chapter and novel dropdowns, every list on the left (the Codex and Archive included), the filter menu, Settings, the word count history's tabs and the shortcode popup.
+
 ## Unreleased: the cycling guide
 
 - New: **the cycling guide** (Settings ▸ Writing ▸ typing behaviours, off by default): a thin line under the paragraph where the chapter passes every 300, 500 or 750 words. It is drawn over the text, so nothing moves. It shows while storytelling, not while editing.

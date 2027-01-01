@@ -39,8 +39,6 @@ export const PURPOSES = [
 	"alert-caution-edge",
 	"quote-edge",
 	"quote-bg",
-	"text-on-accent-shortcode",
-	"text-on-accent-history",
 	"length-bar",
 	"cover-error",
 	"length-rail",

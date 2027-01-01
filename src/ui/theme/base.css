@@ -538,9 +538,9 @@ input[aria-invalid="true"] {
 }
 .sf-settings-tab:hover,
 .sf-settings-tab.is-active {
-	/* Rule 1: the selected section is a highlighted row, hover the same; the dialog's own surface is the text colour on it. */
-	background: var(--purpose-accent);
-	color: var(--purpose-raised-bg);
+	/* Rule 1: the selected section is a highlighted row, hover the same. */
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 .sf-dialog:has(.sf-settings) {
 	width: min(1160px, calc(100vw - 32px)); /* room for the grid: name, font, weight, size, preview */
@@ -569,8 +569,8 @@ input[aria-invalid="true"] {
 }
 .sf-settings-subtab:hover,
 .sf-settings-subtab.is-active {
-	background: var(--purpose-accent);
-	color: var(--purpose-raised-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
 .sf-settings-page {
 	container: sfpage / inline-size;
