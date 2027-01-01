@@ -18,9 +18,9 @@ const FOLDER_PLUS: IconNode = [
 const PIN: IconNode = [["path", { d: "M12 3H16C17.10457 3 18 3.89543 18 5C18 6.10457 17.10457 7 16 7C15.44772 7 15 7.44772 15 8V11C15 13 19 13 19 15V16C19 16.55228 18.55228 17 18 17H6C5.44772 17 5 16.55228 5 16V15C5 13 9 13 9 11V8C9 7.44772 8.55228 7 8 7C6.89543 7 6 6.10457 6 5C6 3.89543 6.89543 3 8 3ZM12 17V21" }]];
 const PIN_OFF: IconNode = [["path", { d: "M11 3H12H16C17.10457 3 18 3.89543 18 5C18 6.10457 17.10457 7 16 7C15.72386 7 15.47386 7.11193 15.2929 7.2929M18.7071 16.7071C18.52614 16.88807 18.27614 17 18 17H6C5.44772 17 5 16.55228 5 16V15C5 13 9 13 9 11V8C9 7.44772 8.55228 7 8 7C6.89543 7 6 6.10457 6 5C6 4.70653 6.06321 4.42782 6.17675 4.17675M12 17V21M4 2L22 20" }]];
 
-/** Favourites: Lucide's folder-heart, and the same with the heart filled, until Kenny supplies theirs. */
-const HEART = "M14.62 18.8A2.25 2.25 0 1 1 18 15.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z";
-const FOLDER = "M10.638 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v3.417";
+/** Favourites, supplied by Kenny: Tabler's folder-heart. With its heart filled, the notebook is a favourite already. */
+const HEART = "M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296";
+const FOLDER = "M10.5 19h-5.5a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2";
 const FOLDER_HEART: IconNode = [["path", { d: FOLDER }], ["path", { d: HEART }]];
 const FOLDER_HEART_FILLED: IconNode = [["path", { d: FOLDER }], ["path", { d: HEART, fill: "currentColor" }]];
 
