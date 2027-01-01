@@ -68,7 +68,7 @@ export function openSettings(model: AppModel): void {
 		input.addEventListener("change", () => void change(key, toValue(input.value)));
 		return row(label, input);
 	};
-	const check = (key: "hideSeriesPane" | "automaticBackup" | "showSessionReadout" | "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typewriterScrolling", label: string): HTMLElement => {
+	const check = (key: "hideSeriesPane" | "automaticBackup" | "showSessionReadout" | "typingSmartPunctuation" | "typingNameAutocorrect" | "typingShortcodes" | "typingShortcodeNames" | "typewriterScrolling" | "cyclingGuide", label: string): HTMLElement => {
 		const input = el("input", { attrs: { type: "checkbox", "aria-label": settingLabel(label) } });
 		input.checked = settings.values[key];
 		input.disabled = off;

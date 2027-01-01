@@ -1,4 +1,5 @@
 import type { NarrationTense } from "../../shared/checking/tenses";
+import { CYCLE_LENGTHS, type CycleLength } from "../core/cyclingGuide";
 import { isFontFamily, type FontFamily } from "../core/fontFamilies";
 import { isFormattingColour, type FormattingColour, type TemperColour } from "../core/temperColours";
 import { BASE_DEFAULTS, FOLLOW, TYPE_STYLES, isStyleFont, isStyleSize, type StyleFont, type TypeStyleId } from "../core/typeStyles";
@@ -122,6 +123,9 @@ export interface ProjectSettings extends AppearanceKeys, TypeStyleKeys, Record<F
 	/** Typewriter scrolling in the chapter editor (Brief 23): on or off, and where the caret's line is held. */
 	typewriterScrolling: boolean;
 	typewriterLine: TypewriterLine;
+	/** The cycling guide in the chapter editor (Brief 23): on or off, and the words between its lines. */
+	cyclingGuide: boolean;
+	cycleLength: CycleLength;
 	hideSeriesPane: boolean;
 	autoFocus: boolean;
 	layout: SfLayout;
@@ -174,6 +178,8 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
 	...FORMATTING_DEFAULTS,
 	typewriterScrolling: false,
 	typewriterLine: "middle",
+	cyclingGuide: false,
+	cycleLength: 500,
 	hideSeriesPane: false,
 	autoFocus: true,
 	layout: "novelBrowse",
@@ -225,6 +231,8 @@ const FIELDS: Record<Key, { file: string; plugin: string; valid: (v: unknown) =>
 	tableHeadingColour: { file: "table-heading-colour", plugin: "-", valid: isFormattingColour },
 	typewriterScrolling: { file: "typewriter-scrolling", plugin: "-", valid: (v) => typeof v === "boolean" },
 	typewriterLine: { file: "typewriter-line", plugin: "-", valid: (v) => typeof v === "string" && (TYPEWRITER_LINES as readonly string[]).includes(v) },
+	cyclingGuide: { file: "cycling-guide", plugin: "-", valid: (v) => typeof v === "boolean" },
+	cycleLength: { file: "cycle-length", plugin: "-", valid: (v) => (CYCLE_LENGTHS as readonly unknown[]).includes(v) },
 	hideSeriesPane: { file: "hide-series-pane", plugin: "hideSeriesPane", valid: (v) => typeof v === "boolean" },
 	autoFocus: { file: "auto-focus", plugin: "autoFocus", valid: (v) => typeof v === "boolean" },
 	layout: { file: "layout", plugin: "layout", valid: (v) => typeof v === "string" && (SF_LAYOUTS as string[]).includes(v) },

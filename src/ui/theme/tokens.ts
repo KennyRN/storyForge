@@ -43,6 +43,7 @@ export const PURPOSES = [
 	"length-bar",
 	"cover-error",
 	"length-rail",
+	"cycling-guide",
 	"code-bg",
 	"link",
 	"table-head",

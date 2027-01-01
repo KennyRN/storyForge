@@ -1,4 +1,5 @@
 import { contextMenu, type EditorMenuHooks } from "./contextMenu";
+import { cyclingGuide, type CyclingGuideControl } from "./cyclingGuide";
 import type { ProseSession } from "../../core/proseWriter";
 import { parseProseFile } from "../../../shared/saving/proseFile";
 import { isLibraryChapterPath } from "../../core/paths";
@@ -28,6 +29,8 @@ interface Occupant {
 	path: string;
 	mounted: MountedEditor;
 	session?: ProseSession;
+	/** The cycling guide: only a chapter's editor has it. */
+	guide?: CyclingGuideControl;
 	offs: (() => void)[];
 }
 
@@ -57,6 +60,13 @@ export class EditorHost {
 		});
 		// Typewriter scrolling follows its settings live, wherever they were changed.
 		model.subscribe("settings", () => this.slots.centre.occupant?.mounted.setTypewriter?.(model.typewriterLine()));
+		// So does the cycling guide, which also goes while the chapter is open for editing.
+		const showGuide = (): void => {
+			const o = this.slots.centre.occupant;
+			o?.guide?.set(o.mounted.view, model.cyclingGuide());
+		};
+		model.subscribe("settings", showGuide);
+		model.subscribe("face", showGuide);
 	}
 
 	/** What the right-click menu needs (Brief 28): the chapter's editor gets every row, a Codex entry in the context panel gets the ones that apply to it. */
@@ -264,8 +274,10 @@ export class EditorHost {
 			const editorHost = el("div", { class: "sf-editor" });
 			const covered = (): boolean => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false);
 			const links = this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive");
-			const mounted = session ? mountSessionEditor(editorHost, session, { covered, typing: () => this.model.typingOptions(), links, onUpdate: (c, n) => this.emitText(path, c, n), spelling: CHECKED.includes(slot), ...(slot === "lore" || (slot === "centre" && isLibraryChapterPath(path)) ? { extras: [contextMenu(this.menuHooks(slot === "centre"), covered, links.source)] } : {}), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
-			occupant = { path: session?.path ?? project.entry(path)?.path ?? path, mounted, session, offs: [] };
+			const chapter = slot === "centre" && isLibraryChapterPath(path);
+			const guide = session && chapter ? cyclingGuide(this.model.cyclingGuide()) : undefined;
+			const mounted = session ? mountSessionEditor(editorHost, session, { covered, typing: () => this.model.typingOptions(), links, onUpdate: (c, n) => this.emitText(path, c, n), spelling: CHECKED.includes(slot), ...(slot === "lore" || chapter ? { extras: [contextMenu(this.menuHooks(slot === "centre"), covered, links.source), ...(guide ? [guide.extension] : [])] } : {}), ...(chapter ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
+			occupant = { path: session?.path ?? project.entry(path)?.path ?? path, mounted, session, guide, offs: [] };
 			trackWriting(mounted.view);
 			if (session) this.watch(occupant, session);
 			const previous = s.occupant;

@@ -119,6 +119,7 @@
 	--purpose-length-bar: var(--purpose-steel-fill);
 	--purpose-length-over: var(--purpose-steel-over); /* the chapter length bar under the chapter box */
 	--purpose-length-rail: var(--ef-bg0); /* its rail: the working background */
+	--purpose-cycling-guide: var(--purpose-data-fill); /* the cycling guide's lines in a chapter: the data colour (decision 178) */
 	--purpose-code-bg: var(--ef-bg1);
 	--purpose-link: var(--ef-blue);
 	--purpose-table-head: var(--purpose-text);

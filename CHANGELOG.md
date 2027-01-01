@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: the cycling guide
+
+- New: **the cycling guide** (Settings ▸ Writing ▸ typing behaviours, off by default): a thin line under the paragraph where the chapter passes every 300, 500 or 750 words. It is drawn over the text, so nothing moves. It shows while storytelling, not while editing.
+
 ## Unreleased: storyForge is now Story Studio
 
 - Changed: **the app is called Story Studio**, in full volcanicMole's Story Studio (the About window gives the full name). Projects, settings and recent projects carry over unchanged.

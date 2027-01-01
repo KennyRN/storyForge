@@ -1014,6 +1014,10 @@ body.sf-codex-drag-active {
 	visibility: visible;
 }
 
+/* The cycling guide (editor/cyclingGuide.ts): a line on the foot of the paragraph, over the text and taking no height. */
+.sf-cycling-guide { --guide-thickness: 1px; pointer-events: none; }
+.sf-cycling-guide-line { position: absolute; height: var(--guide-thickness); margin-top: calc(-1 * var(--guide-thickness)); background: var(--purpose-cycling-guide); }
+
 /* The chapter length bar (Brief 20, decision 160): in the strip under the chapter box (the stats section's height and the 12px above it), aligned with the box's edges,
    centred vertically. A 12px rail on the working background, an 8px bar 2px in from its edges, the same radius on both; any words draw at least 3px (decision 153). */
 .sf-length-strip { container-type: inline-size; position: absolute; left: var(--half-gap); right: var(--half-gap); bottom: 0; height: calc(var(--stats-h) + var(--space-3)); pointer-events: none; }

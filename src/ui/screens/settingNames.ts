@@ -6,6 +6,8 @@ const NAMES: Partial<Record<keyof ProjectSettings, string>> = {
 	storyKind: "This story is",
 	typewriterScrolling: "Typewriter scrolling",
 	typewriterLine: "Caret line",
+	cyclingGuide: "Cycling guide",
+	cycleLength: "Cycle length",
 	boldColour: "Bold colour",
 	italicColour: "Italic colour",
 	boldItalicColour: "Bold italic colour",

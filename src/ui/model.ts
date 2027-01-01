@@ -14,6 +14,7 @@ import { codexNameClash, createCodexNote, isCodexNoteArchived } from "../core/co
 import { buildNameIndex, EMPTY_NAMES, type NameIndex } from "../../shared/editor/typing/names";
 import { collectNameSources } from "../core/typing/nameSources";
 import { withEntry } from "../../shared/editor/typing/lists";
+import type { CycleLength } from "../core/cyclingGuide";
 import { type SettingReplaced, type TypewriterLine, setSetting } from "../app/settings";
 import { settingName, settingValue } from "./screens/settingNames";
 import { getBookChapters, removeBookCover, writeBookCoverName } from "../core/book";
@@ -692,6 +693,12 @@ export class AppModel {
 	typewriterLine(): TypewriterLine | null {
 		const values = this.running?.settings.values;
 		return values?.typewriterScrolling ? values.typewriterLine : null;
+	}
+
+	/** The words between the cycling guide's lines (Brief 23), or null when it isn't drawn: it is off, or the chapter is open for editing (decision 181). */
+	cyclingGuide(): CycleLength | null {
+		const values = this.running?.settings.values;
+		return values?.cyclingGuide && !SIDES[this.nav.face].tools ? values.cycleLength : null;
 	}
 
 	private typewriterToggle: Promise<unknown> = Promise.resolve();

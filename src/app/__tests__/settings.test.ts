@@ -883,3 +883,20 @@ describe("typewriter scrolling (Brief 23): typewriter-scrolling and typewriter-l
 		expect(s.values.typewriterLine).toBe("third");
 	});
 });
+
+describe("the cycling guide (Brief 23): cycling-guide and cycle-length", () => {
+	it("is off, at 500 words; an unknown length draws the default and is never rewritten", async () => {
+		const root = copyFixture("series");
+		const plain = await loadSettings(await open(root), reader(root));
+		expect([plain.values.cyclingGuide, plain.values.cycleLength]).toEqual([false, 500]);
+		const file = path.join(root, PROJECT_SETTINGS_PATH);
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		fs.writeFileSync(file, "---\nformat-version: 1\ncycling-guide: 'yes'\ncycle-length: 400\n---\n");
+		const project = await open(root);
+		const s = await loadSettings(project, reader(root));
+		expect([s.values.cyclingGuide, s.values.cycleLength]).toEqual([false, 500]);
+		await setSetting(project, s, "cyclingGuide", true);
+		expect(fs.readFileSync(file, "utf8")).toContain("cycling-guide: true");
+		expect(fs.readFileSync(file, "utf8")).toContain("cycle-length: 400");
+	});
+});
