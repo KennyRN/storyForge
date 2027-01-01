@@ -1,12 +1,20 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The main window may call this app's own commands and listen for the app's events. Nothing else: no file system, shell, network or dialog permission.",
+  "description": "The main window may call this app's own commands listen for the app's events, and be dragged by its top edge. Nothing else: no file system, shell, network or dialog permission.",
   "windows": ["main"],
   "permissions": [
     "allow-pick-folder",
     "allow-pick-recent",
+    "allow-pick-pinned",
     "allow-use-folder",
+    "allow-reopen-folders",
+    "allow-close-folder",
+    "allow-pinned-list",
+    "allow-pin-notebook",
+    "allow-pin-folder",
+    "allow-unpin-notebook",
+    "allow-rename-pinned",
     "allow-list-documents",
     "allow-read-document",
     "allow-save-document",
@@ -16,6 +24,8 @@
     "allow-view-set",
     "allow-quit-ready",
     "core:event:allow-listen",
-    "core:event:allow-unlisten"
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
   ]
 }

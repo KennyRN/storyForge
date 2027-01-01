@@ -17,14 +17,22 @@ async function bodyOf(req: IncomingMessage): Promise<Record<string, unknown>> {
 	return JSON.parse(text || "{}");
 }
 
+const fail = (message: string): never => {
+	throw { code: "UNKNOWN", message };
+};
+
 export function documentForgePreview(): Plugin {
 	const base = mkdtempSync(path.join(os.tmpdir(), "df-preview-"));
 	const views = new Map<string, string>();
 	let recent: string[] = [];
 	let picks: (string | null)[] = [];
 	let chosen: string | null = null;
-	let open: { root: string; bridge: RustBridge } | null = null;
+	/** As the shell's (src-tauri/fs/src/notebooks.rs, pinned.rs). */
+	let open: { id: number; root: string; bridge: RustBridge }[] = [];
+	let last: string[] | null = null;
+	let pinned: { root: string; name: string | null }[] = [];
 	let counter = 0;
+	let lastId = 0;
 
 	const makeFolder = (name: string, files: Record<string, string>): string => {
 		const root = path.join(base, String(++counter), name);
@@ -36,23 +44,72 @@ export function documentForgePreview(): Plugin {
 		return root;
 	};
 	const describe = (root: string) => ({ root, name: path.basename(root) });
-	const choose = (root: string | null | undefined) => ((chosen = root ?? null), chosen === null ? null : describe(chosen));
+	const choose = (root: string | null | undefined, replace: unknown) => {
+		for (const o of open) if (root && o.id !== replace && `${root}/`.startsWith(`${o.root}/`)) throw { code: "FORBIDDEN", message: o.root === root ? "it is open already" : `it is inside ${path.basename(o.root)}, which is open` };
+		chosen = root ?? null;
+		return chosen === null ? null : describe(chosen);
+	};
+	const start = async (root: string, replace: unknown) => {
+		const bridge = await RustBridge.openFolder(root);
+		const now = { id: ++lastId, root, bridge };
+		const at = open.findIndex((o) => o.id === replace);
+		if (at >= 0) open.splice(at, 1, now)[0].bridge.close();
+		else open.push(now);
+		return { ...describe(root), notebook: now.id, watching: true };
+	};
+	const closeAll = (): void => {
+		for (const o of open.splice(0)) o.bridge.close();
+	};
+	const showPinned = () => pinned.map((p) => ({ name: p.name ?? path.basename(p.root), folder: path.basename(p.root), place: p.root.replace(base, "~"), notebook: open.find((o) => o.root === p.root)?.id ?? null }));
+	const pin = (root: string) => {
+		if (!pinned.some((p) => p.root === root)) pinned.push({ root, name: null });
+		return showPinned();
+	};
 
 	async function shell(cmd: string, args: Record<string, unknown>): Promise<unknown> {
 		switch (cmd) {
 			case "pick_folder":
-				return choose(picks.shift());
+				return choose(picks.shift(), args.replace);
 			case "pick_recent":
-				return choose(recent[args.index as number]);
+				return choose(recent[args.index as number], args.replace);
+			case "pick_pinned":
+				return choose(pinned[args.index as number]?.root, args.replace);
 			case "use_folder": {
 				if (chosen === null) throw { code: "UNKNOWN", message: "no folder was chosen" };
 				const root = chosen;
 				chosen = null;
-				const bridge = await RustBridge.openFolder(root);
-				open?.bridge.close();
-				open = { root, bridge };
+				const info = await start(root, args.replace);
 				recent = [root, ...recent.filter((r) => r !== root)];
-				return { ...describe(root), watching: true };
+				last = open.map((o) => o.root);
+				return info;
+			}
+			case "reopen_folders": {
+				closeAll();
+				const answer = { opened: [] as unknown[], failed: [] as string[] };
+				for (const root of last ?? recent.slice(0, 1)) await start(root, null).then((i) => answer.opened.push(i), () => answer.failed.push(path.basename(root)));
+				return answer;
+			}
+			case "close_folder":
+				open.find((o) => o.id === args.notebook)?.bridge.close();
+				open = open.filter((o) => o.id !== args.notebook);
+				last = open.map((o) => o.root);
+				return null;
+			case "pinned_list":
+				return showPinned();
+			case "pin_notebook":
+				return pin(open.find((o) => o.id === args.notebook)!.root);
+			case "pin_folder": {
+				const root = picks.shift();
+				return root ? pin(root) : null;
+			}
+			case "unpin_notebook":
+				pinned.splice(args.index as number, 1);
+				return showPinned();
+			case "rename_pinned": {
+				const p = pinned[args.index as number];
+				const name = String(args.name).trim();
+				p.name = name && name !== path.basename(p.root) ? name : null;
+				return showPinned();
 			}
 			case "view_get":
 				return views.get(String(args.key)) ?? null;
@@ -62,18 +119,20 @@ export function documentForgePreview(): Plugin {
 			case "quit_ready":
 				return null;
 			default:
-				if (!open) throw { code: "UNKNOWN", message: "no folder is open" };
-				return open.bridge.invoke(cmd, args);
+				return (open.find((o) => o.id === args.notebook) ?? fail("that notebook isn't open")).bridge.invoke(cmd, { args: args.args });
 		}
 	}
 
 	/** What a test does to the folders, as another program or the picker would. */
 	function test(action: string, body: Record<string, unknown>): unknown {
-		const at = (rel: unknown): string => path.join(open?.root ?? recent[0], String(rel));
+		/** `in`: the name of an open folder; else the first. */
+		const root = (): string => (body.in ? open.find((o) => path.basename(o.root) === body.in)?.root : open[0]?.root) ?? recent[0];
+		const at = (rel: unknown): string => path.join(root(), String(rel));
 		switch (action) {
 			case "reset": {
-				open?.bridge.close();
-				open = null;
+				closeAll();
+				last = null;
+				pinned = [];
 				views.clear();
 				picks = [];
 				recent = body.start === true ? [] : [makeFolder(String(body.name ?? "Allotment"), (body.files as Record<string, string>) ?? SAMPLE_FOLDER)];
@@ -81,6 +140,10 @@ export function documentForgePreview(): Plugin {
 			}
 			case "pick":
 				return void picks.push(body.files ? makeFolder(String(body.name), body.files as Record<string, string>) : null);
+			case "lose": // the folder goes, as an unplugged disk does
+				return renameSync(root(), `${root()} gone`);
+			case "id":
+				return open.find((o) => o.root === root())?.id;
 			case "write":
 				mkdirSync(path.dirname(at(body.path)), { recursive: true });
 				return writeFileSync(at(body.path), String(body.text));
@@ -102,7 +165,7 @@ export function documentForgePreview(): Plugin {
 			if (!buildBridge()) throw new Error("The preview needs the Rust bridge: install Rust.");
 			test("reset", {});
 			server.httpServer?.on("close", () => {
-				open?.bridge.close();
+				closeAll();
 				rmSync(base, { recursive: true, force: true });
 			});
 			server.middlewares.use(async (req, res, next) => {

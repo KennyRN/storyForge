@@ -1,7 +1,8 @@
-//! documentForge's desktop shell. As in storyForge, Rust owns the disk: the window reaches the open folder only through these
-//! commands, and the folder is chosen by the native picker or the recent list, never by a path the window sends. The disk code,
+//! documentForge's desktop shell. As in storyForge, Rust owns the disk: the window reaches the open folders ("notebooks") only through
+//! these commands, each naming one by its id, and a folder is chosen by the native picker, the pinned list or the recent list, never by
+//! a path the window sends. The disk code,
 //! the watcher's batching and the quit rules are storyForge's own (`storyforge-fs`).
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
@@ -11,6 +12,8 @@ use serde_json::{json, Value};
 use storyforge_fs::error::{FsError, FsResult};
 use storyforge_fs::folder::{dispatch_folder, is_watched, Folder};
 use storyforge_fs::machine::MachineStore;
+use storyforge_fs::notebooks::Notebooks;
+use storyforge_fs::pinned::{self, Pinned};
 use storyforge_fs::platform;
 use storyforge_fs::quit_state::{Finish, QuitState};
 use storyforge_fs::recent;
@@ -19,15 +22,16 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager, State, Theme};
 
 struct AppState {
-    /// The folder the window is working in.
-    folder: Mutex<Option<Arc<Folder>>>,
-    /// A folder just chosen. It replaces `folder` only when the window says it has saved and closed everything in the old one
-    /// (`use_folder`), so a late save can never land in the wrong folder.
+    notebooks: Mutex<Notebooks<Watching>>,
+    /// A folder just chosen. It opens, in place of another or beside it, only when the window says it has saved and closed everything in
+    /// the one it replaces (`use_folder`), so a late save can never land in the wrong folder.
     chosen: Mutex<Option<Arc<Folder>>>,
-    watcher: Mutex<Option<Watching>>,
     machine: MachineStore,
     quit: QuitState,
 }
+
+/// The machine settings that are documentForge's own: the pinned notebooks, and the ones that were open last.
+const OWN_SETTINGS: &[&str] = &["pinned", "open"];
 
 /// A running watcher: dropping it ends it.
 struct Watching {
@@ -42,19 +46,50 @@ impl Drop for Watching {
 }
 
 impl AppState {
-    fn folder(&self) -> FsResult<Arc<Folder>> {
-        self.folder.lock().unwrap().clone().ok_or_else(|| FsError::new("UNKNOWN", "no folder is open", None))
+    fn folder(&self, notebook: u32) -> FsResult<Arc<Folder>> {
+        self.notebooks.lock().unwrap().get(notebook)
+    }
+
+    fn setting(&self, name: &str) -> Option<String> {
+        self.machine.get(name).ok().flatten()
     }
 
     fn recent(&self) -> Vec<String> {
-        recent::parse(self.machine.get("recent").ok().flatten().as_deref())
+        recent::parse(self.setting("recent").as_deref())
     }
 
-    fn choose(&self, root: &Path) -> FsResult<Value> {
+    fn pinned(&self) -> Vec<Pinned> {
+        pinned::parse(self.setting("pinned").as_deref())
+    }
+
+    /// Keeps the folder as the one chosen, if it may open in place of `replace`, or beside the others.
+    fn choose(&self, root: &Path, replace: Option<u32>) -> FsResult<Value> {
         let folder = Folder::open(root)?;
+        self.notebooks.lock().unwrap().check(folder.root(), replace)?;
         let info = describe(&folder);
         *self.chosen.lock().unwrap() = Some(Arc::new(folder));
         Ok(info)
+    }
+
+    /// The pinned list for the window: `place` is for display, and `notebook` is the id of the one that is open there.
+    fn show_pinned(&self, list: &[Pinned]) -> Value {
+        let home = std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok();
+        let books = self.notebooks.lock().unwrap();
+        json!(list
+            .iter()
+            .map(|p| json!({
+                "name": p.shown(),
+                "folder": recent::folder_name(&p.root),
+                "place": recent::display_path(&p.root, home.as_deref()),
+                "notebook": books.iter().find(|n| n.folder.root().to_string_lossy() == p.root).map(|n| n.id),
+            }))
+            .collect::<Vec<_>>())
+    }
+
+    fn set_pinned(&self, list: Option<Vec<Pinned>>) -> FsResult<Value> {
+        let list = list.ok_or_else(|| FsError::new("UNKNOWN", "there is no such pinned notebook", None))?;
+        self.machine.set("pinned", &pinned::to_text(&list))?;
+        Ok(self.show_pinned(&list))
     }
 }
 
@@ -64,49 +99,122 @@ fn describe(folder: &Folder) -> Value {
     json!({ "root": root, "name": recent::folder_name(&root) })
 }
 
-/// The native folder picker. Nothing changes until `use_folder`. `None`: cancelled.
+/// The native folder picker. Nothing changes until `use_folder`. `None`: cancelled. `replace` is the notebook it is to take the place of.
 #[tauri::command]
-async fn pick_folder(state: State<'_, AppState>) -> Result<Option<Value>, FsError> {
+async fn pick_folder(state: State<'_, AppState>, replace: Option<u32>) -> Result<Option<Value>, FsError> {
     let Some(handle) = rfd::AsyncFileDialog::new().set_title("Open a folder of markdown files").pick_folder().await else { return Ok(None) };
-    state.choose(handle.path()).map(Some)
+    state.choose(handle.path(), replace).map(Some)
 }
 
 /// Chooses the `index`th folder of the recent list. `None`: there is no such entry.
 #[tauri::command]
-async fn pick_recent(state: State<'_, AppState>, index: usize) -> Result<Option<Value>, FsError> {
-    match state.recent().get(index) {
-        Some(root) => state.choose(&PathBuf::from(root)).map(Some),
-        None => Ok(None),
-    }
+async fn pick_recent(state: State<'_, AppState>, index: usize, replace: Option<u32>) -> Result<Option<Value>, FsError> {
+    state.recent().get(index).map(|root| state.choose(Path::new(root), replace)).transpose()
 }
 
-/// Starts working in the folder just chosen: the window has saved and closed everything in the last one.
+/// Chooses the `index`th pinned notebook. `None`: there is no such entry.
 #[tauri::command]
-fn use_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Value, FsError> {
+async fn pick_pinned(state: State<'_, AppState>, index: usize, replace: Option<u32>) -> Result<Option<Value>, FsError> {
+    state.pinned().get(index).map(|p| state.choose(Path::new(&p.root), replace)).transpose()
+}
+
+/// Opens the folder just chosen, in place of `replace` (the window has saved and closed everything in it) or below the others.
+#[tauri::command]
+fn use_folder(app: tauri::AppHandle, state: State<'_, AppState>, replace: Option<u32>) -> Result<Value, FsError> {
     let folder = state.chosen.lock().unwrap().take().ok_or_else(|| FsError::new("UNKNOWN", "no folder was chosen", None))?;
-    let mut info = describe(&folder);
-    *state.watcher.lock().unwrap() = None;
-    let watcher = watch(&app, folder.root());
-    info["watching"] = json!(watcher.is_ok());
-    if let Err(e) = &watcher {
-        eprintln!("documentForge: could not watch the folder ({e})");
-    }
-    *state.watcher.lock().unwrap() = watcher.ok();
-    let root = folder.root().to_string_lossy().to_string();
-    *state.folder.lock().unwrap() = Some(folder);
-    let _ = state.machine.set("recent", &recent::to_text(&recent::remember(state.recent(), &root)));
+    let info = open_notebook(&app, folder.clone(), replace)?;
+    let _ = state.machine.set("recent", &recent::to_text(&recent::remember(state.recent(), &folder.root().to_string_lossy())));
     if let Ok(menu) = build_menu(&app) {
         let _ = app.set_menu(menu);
     }
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.set_title(&format!("{} - documentForge", recent::folder_name(&root)));
+    notebooks_changed(&app);
+    Ok(info)
+}
+
+fn open_notebook(app: &tauri::AppHandle, folder: Arc<Folder>, replace: Option<u32>) -> FsResult<Value> {
+    let mut info = describe(&folder);
+    let mut books = app.state::<AppState>().inner().notebooks.lock().unwrap();
+    let id = books.open(folder.clone(), replace)?;
+    let watcher = watch(app, folder.root(), id);
+    info["notebook"] = json!(id);
+    info["watching"] = json!(watcher.is_ok());
+    match watcher {
+        Ok(w) => books.hold(id, w),
+        Err(e) => eprintln!("documentForge: could not watch the folder ({e})"),
     }
     Ok(info)
 }
 
-/// Watches the folder. Changes arrive in the window as `watch-batch` events: folder-relative paths, and a `rescan` flag when
-/// events may have been missed or the computer woke from sleep.
-fn watch(app: &tauri::AppHandle, root: &Path) -> notify::Result<Watching> {
+/// Remembers which notebooks are open, for the next start, and names them in the window's title (which Windows and the Dock show).
+fn notebooks_changed(app: &tauri::AppHandle) {
+    let state = app.state::<AppState>();
+    let roots = state.notebooks.lock().unwrap().roots();
+    let _ = state.machine.set("open", &recent::to_text(&roots));
+    if let Some(w) = app.get_webview_window("main") {
+        let names: Vec<_> = roots.iter().map(|r| recent::folder_name(r)).collect();
+        let _ = w.set_title(&format!("{} - documentForge", names.join(", ")));
+    }
+}
+
+/// Opens the notebooks that were open last, in their order. One that can't be opened now (a disk that isn't connected, say) is named in
+/// `failed`, and stays in the list for the next start unless the notebooks change first.
+#[tauri::command]
+async fn reopen_folders(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Value, FsError> {
+    state.notebooks.lock().unwrap().clear();
+    // Before there could be several, only the recent list said which was open.
+    let roots = state.setting("open").map_or_else(|| state.recent().into_iter().take(1).collect(), |t| recent::parse(Some(&t)));
+    let (mut opened, mut failed) = (Vec::new(), Vec::new());
+    for root in &roots {
+        match Folder::open(Path::new(root)).and_then(|f| open_notebook(&app, Arc::new(f), None)) {
+            Ok(info) => opened.push(info),
+            Err(_) => failed.push(recent::folder_name(root)),
+        }
+    }
+    Ok(json!({ "opened": opened, "failed": failed }))
+}
+
+/// Closes a notebook: the window has saved and closed everything in it.
+#[tauri::command]
+fn close_folder(app: tauri::AppHandle, state: State<'_, AppState>, notebook: u32) {
+    state.notebooks.lock().unwrap().close(notebook);
+    notebooks_changed(&app);
+}
+
+#[tauri::command]
+fn pinned_list(state: State<'_, AppState>) -> Value {
+    state.show_pinned(&state.pinned())
+}
+
+/// Pins an open notebook.
+#[tauri::command]
+fn pin_notebook(state: State<'_, AppState>, notebook: u32) -> Result<Value, FsError> {
+    let folder = state.folder(notebook)?;
+    state.set_pinned(Some(pinned::pin(state.pinned(), &folder.root().to_string_lossy())))
+}
+
+/// Pins a folder from the native picker, without opening it. `None`: cancelled.
+#[tauri::command]
+async fn pin_folder(state: State<'_, AppState>) -> Result<Option<Value>, FsError> {
+    let Some(handle) = rfd::AsyncFileDialog::new().set_title("Pin a folder of markdown files").pick_folder().await else { return Ok(None) };
+    let folder = Folder::open(handle.path())?;
+    state.set_pinned(Some(pinned::pin(state.pinned(), &folder.root().to_string_lossy()))).map(Some)
+}
+
+/// Takes the `index`th notebook off the pinned list. The folder is not touched.
+#[tauri::command]
+fn unpin_notebook(state: State<'_, AppState>, index: usize) -> Result<Value, FsError> {
+    state.set_pinned(pinned::unpin(state.pinned(), index))
+}
+
+/// The name documentForge shows for the `index`th pinned notebook. The folder is not renamed.
+#[tauri::command]
+fn rename_pinned(state: State<'_, AppState>, index: usize, name: String) -> Result<Value, FsError> {
+    state.set_pinned(pinned::rename(state.pinned(), index, &name))
+}
+
+/// Watches a notebook's folder. Changes arrive in the window as `watch-batch` events: the notebook's id, folder-relative paths, and a
+/// `rescan` flag when events may have been missed or the computer woke from sleep.
+fn watch(app: &tauri::AppHandle, root: &Path, notebook: u32) -> notify::Result<Watching> {
     let (tx, rx) = mpsc::channel::<notify::Result<notify::Event>>();
     let mut watcher = notify::recommended_watcher(tx)?;
     watcher.watch(root, RecursiveMode::Recursive)?;
@@ -138,20 +246,20 @@ fn watch(app: &tauri::AppHandle, root: &Path) -> notify::Result<Watching> {
                 batcher.push_rescan(now);
             }
             if let Some(batch) = batcher.poll(now) {
-                let _ = app.emit("watch-batch", batch);
+                let _ = app.emit("watch-batch", json!({ "notebook": notebook, "paths": batch.paths, "rescan": batch.rescan }));
             }
         }
     });
     Ok(Watching { stop, _watcher: watcher })
 }
 
-/// One Tauri command per operation on the open folder, each a thin wrapper over the dispatch the tests' bridge runs.
+/// One Tauri command per operation on an open notebook, each a thin wrapper over the dispatch the tests' bridge runs.
 macro_rules! folder_commands {
     ($($name:ident),* $(,)?) => {
         $(
             #[tauri::command]
-            async fn $name(state: State<'_, AppState>, args: Value) -> Result<Value, FsError> {
-                let folder = state.folder()?;
+            async fn $name(state: State<'_, AppState>, notebook: u32, args: Value) -> Result<Value, FsError> {
+                let folder = state.folder(notebook)?;
                 tauri::async_runtime::spawn_blocking(move || dispatch_folder(&folder, stringify!($name), &args))
                     .await
                     .map_err(|e| FsError::new("UNKNOWN", e.to_string(), None))?
@@ -161,15 +269,15 @@ macro_rules! folder_commands {
 }
 folder_commands!(list_documents, read_document, save_document, create_recovery);
 
-/// Shows a file of the open folder in Finder or Explorer. Nothing is opened, launched or written.
+/// Shows a file of a notebook in Finder or Explorer. Nothing is opened, launched or written.
 #[tauri::command]
-fn reveal_document(state: State<'_, AppState>, path: String) -> Result<(), FsError> {
-    let abs = state.folder()?.reveal_target(&path)?;
+fn reveal_document(state: State<'_, AppState>, notebook: u32, path: String) -> Result<(), FsError> {
+    let abs = state.folder(notebook)?.reveal_target(&path)?;
     platform::reveal(&abs).map(|_| ()).map_err(|e| FsError::from_io(&e, &path))
 }
 
-/// How the window was arranged for a folder. `key` is a SHA-256 of the folder's path; the store refuses any other name, so the
-/// window can't reach the recent list or anything else through this.
+/// How the window, or a notebook in it, was arranged. `key` is a SHA-256 (of a notebook's path, say); the store refuses any other name, so the
+/// window can't reach the recent or pinned list or anything else through this.
 #[tauri::command]
 fn view_get(state: State<'_, AppState>, key: String) -> Result<Option<String>, FsError> {
     state.machine.get(&format!("project-ui/{key}"))
@@ -302,7 +410,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     for (i, root) in recents.iter().enumerate() {
         recent_menu.append(&item(&format!("recent:{i}"), &recent::folder_name(root), None)?)?;
     }
-    let file = Submenu::with_items(app, "File", true, &[&item("open-folder", "Open Folder…", Some("CmdOrCtrl+O"))?, &recent_menu])?;
+    let file = Submenu::with_items(app, "File", true, &[&item("open-folder", "Open Folder…", Some("CmdOrCtrl+O"))?, &item("open-another", "Open Another Notebook…", Some("Shift+CmdOrCtrl+O"))?, &recent_menu])?;
     // On Windows the editor's own keys do undo and redo, so the items carry none and one keystroke can't do both.
     let edit = Submenu::with_items(
         app,
@@ -363,7 +471,7 @@ pub fn run() {
         }))
         .setup(|app| {
             let data_dir = if cfg!(windows) { app.path().app_local_data_dir()? } else { app.path().app_data_dir()? };
-            app.manage(AppState { folder: Mutex::new(None), chosen: Mutex::new(None), watcher: Mutex::new(None), machine: MachineStore::new(&data_dir), quit: QuitState::default() });
+            app.manage(AppState { notebooks: Mutex::default(), chosen: Mutex::new(None), machine: MachineStore::with_names(&data_dir, OWN_SETTINGS), quit: QuitState::default() });
             restore_window_state(app.handle());
             install_quit_routes(app.handle());
             app.set_menu(build_menu(app.handle())?)?;
@@ -379,7 +487,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            pick_folder, pick_recent, use_folder, list_documents, read_document, save_document, create_recovery, reveal_document, view_get, view_set, quit_ready
+            pick_folder, pick_recent, pick_pinned, use_folder, reopen_folders, close_folder, pinned_list, pin_notebook, pin_folder, unpin_notebook, rename_pinned,
+            list_documents, read_document, save_document, create_recovery, reveal_document, view_get, view_set, quit_ready
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

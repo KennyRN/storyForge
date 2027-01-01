@@ -7,12 +7,12 @@ const read = (p: string): string => readFileSync(fileURLToPath(new URL(`../docum
 const declared = [...(/COMMANDS: &\[&str\] = &\[([^\]]*)\]/.exec(read("build.rs"))?.[1].matchAll(/"([a-z_]+)"/g) ?? [])].map((m) => m[1]).sort();
 
 describe("documentForge's shell", () => {
-	it("grants the window its own commands and the hearing of events, and nothing else", () => {
+	it("grants the window its own commands, the hearing of events and being dragged by its top edge, and nothing else", () => {
 		expect(readdirSync(fileURLToPath(new URL("../documentforge/src-tauri/capabilities", import.meta.url)))).toEqual(["main.json"]);
 		const cap = JSON.parse(read("capabilities/main.json"));
 		const own = (cap.permissions as string[]).filter((p) => !p.startsWith("core:"));
 		expect(own.map((p) => p.replace(/^allow-/, "").replace(/-/g, "_")).sort()).toEqual(declared);
-		expect((cap.permissions as string[]).filter((p) => p.startsWith("core:"))).toEqual(["core:event:allow-listen", "core:event:allow-unlisten"]);
+		expect((cap.permissions as string[]).filter((p) => p.startsWith("core:"))).toEqual(["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize"]);
 		expect(cap.remote).toBeUndefined();
 	});
 

@@ -98,6 +98,6 @@
 	--radius: 6px;
 	--banner-h: 30px;
 	--top-gap: 20px;
-	--head-h: 40px; /* the top row of all three panels, so their first lines agree */
+	--head-h: 28px; /* the top band, storyForge's --band-h: the traffic lights and the chevron; the panels' boxes start below it */
 	--motion: 160ms;
 }

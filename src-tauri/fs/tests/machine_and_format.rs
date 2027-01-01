@@ -24,6 +24,12 @@ fn only_the_allow_listed_names_work() {
     store.set(&format!("snapshots/{hex}"), "{}").unwrap();
     assert_eq!(store.set("../escape", "x").unwrap_err().code, "FORBIDDEN");
     assert_eq!(store.get("etc/passwd").unwrap_err().code, "FORBIDDEN");
+    // An app's own names are its alone.
+    assert_eq!(store.set("pinned", "[]").unwrap_err().code, "FORBIDDEN");
+    let own = MachineStore::with_names(dir.path(), &["pinned"]);
+    own.set("pinned", "[]").unwrap();
+    assert_eq!(own.get("pinned").unwrap().as_deref(), Some("[]"));
+    assert_eq!(own.get("open").unwrap_err().code, "FORBIDDEN");
     let names: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect();
     assert!(names.iter().all(|n| !n.ends_with(".tmp")), "{names:?}");
 }

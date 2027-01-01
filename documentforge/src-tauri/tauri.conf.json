@@ -19,6 +19,8 @@
         "height": 800,
         "minWidth": 780,
         "minHeight": 400,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
         "theme": "Dark",
         "backgroundColor": "#293136"
       }

@@ -25,15 +25,30 @@ export function fitWidths(set: Widths, win: number): Widths {
 
 const STEP = 16;
 
-/** A divider: drag it, or use the arrow keys. `grow` is 1 when dragging right widens the panel, -1 when it narrows it. */
-export function divider(label: string, grow: 1 | -1, width: () => number, set: (px: number) => void): HTMLElement {
-	const line = el("div", { class: "df-divider", attrs: { role: "separator", "aria-orientation": "vertical", "aria-label": label, tabindex: "0" } });
+/** The least room a notebook keeps: its name, and two or three rows of its list. */
+export const NOTEBOOK_MIN = 120;
+
+/** The notebooks' heights when the `i`th is drawn `px` high: the one below it gives or takes the difference, and no other moves. */
+export function shareHeights(heights: readonly number[], i: number, px: number): number[] {
+	const pair = heights[i] + heights[i + 1];
+	const upper = clamp(px, NOTEBOOK_MIN, pair - NOTEBOOK_MIN);
+	return heights.map((h, n) => (n === i ? upper : n === i + 1 ? pair - upper : h));
+}
+
+/**
+ * A divider: drag it, or use the arrow keys. `grow` is 1 when dragging right (or down) makes the panel bigger, -1 when it makes it
+ * smaller. One that is `across` lies between two things one above the other.
+ */
+export function divider(label: string, grow: 1 | -1, size: () => number, set: (px: number) => void, across = false): HTMLElement {
+	const at = (e: PointerEvent): number => (across ? e.clientY : e.clientX);
+	const [less, more] = across ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"];
+	const line = el("div", { class: `df-divider${across ? " df-divider--across" : ""}`, attrs: { role: "separator", "aria-orientation": across ? "horizontal" : "vertical", "aria-label": label, tabindex: "0" } });
 	line.addEventListener("pointerdown", (e) => {
 		if (e.button !== 0) return;
 		e.preventDefault();
 		line.setPointerCapture(e.pointerId);
-		const [from, start] = [e.clientX, width()];
-		const move = (m: PointerEvent): void => set(start + (m.clientX - from) * grow);
+		const [from, start] = [at(e), size()];
+		const move = (m: PointerEvent): void => set(start + (at(m) - from) * grow);
 		const end = (): void => {
 			line.removeEventListener("pointermove", move);
 			line.removeEventListener("pointerup", end);
@@ -44,10 +59,10 @@ export function divider(label: string, grow: 1 | -1, width: () => number, set: (
 		line.addEventListener("pointercancel", end);
 	});
 	line.addEventListener("keydown", (e) => {
-		const way = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+		const way = e.key === more ? 1 : e.key === less ? -1 : 0;
 		if (!way) return;
 		e.preventDefault();
-		set(width() + STEP * way * grow);
+		set(size() + STEP * way * grow);
 	});
 	return line;
 }

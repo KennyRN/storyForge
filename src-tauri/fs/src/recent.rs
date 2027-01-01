@@ -66,7 +66,7 @@ pub fn folder_name(root: &str) -> String {
     std::path::Path::new(root).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| root.to_string())
 }
 
-fn clean_name(name: &str) -> String {
+pub(crate) fn clean_name(name: &str) -> String {
     let cleaned: String = name.chars().filter(|c| !c.is_control()).collect();
     cleaned.trim().chars().take(NAME_MAX_CHARS).collect()
 }

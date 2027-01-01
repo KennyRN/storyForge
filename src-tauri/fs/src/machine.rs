@@ -9,6 +9,8 @@ use crate::error::{FsError, FsResult};
 
 pub struct MachineStore {
     dir: PathBuf,
+    /// Names an app allows itself beyond the shared list (documentForge's `pinned` and `open`).
+    own: &'static [&'static str],
 }
 
 fn is_hex64(s: &str) -> bool {
@@ -27,11 +29,16 @@ pub fn is_allowed_name(name: &str) -> bool {
 
 impl MachineStore {
     pub fn new(dir: &Path) -> MachineStore {
-        MachineStore { dir: dir.to_path_buf() }
+        MachineStore::with_names(dir, &[])
+    }
+
+    /// As `new`, with names of the app's own.
+    pub fn with_names(dir: &Path, own: &'static [&'static str]) -> MachineStore {
+        MachineStore { dir: dir.to_path_buf(), own }
     }
 
     fn file(&self, name: &str) -> FsResult<PathBuf> {
-        if !is_allowed_name(name) {
+        if !is_allowed_name(name) && !self.own.contains(&name) {
             return Err(FsError::forbidden("not a machine-settings name", name));
         }
         Ok(self.dir.join(format!("{name}.json")))

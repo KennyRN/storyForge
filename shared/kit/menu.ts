@@ -32,16 +32,16 @@ export function nextEnabledIndex(items: readonly MenuItem[], from: number, dir: 
 let open: { close: () => void } | null = null;
 
 /** Fits a menu inside the window beside `at`, flipping a submenu to the left of its parent when there is no room on the right. */
-function place(menu: HTMLElement, at: { x: number; y: number }, flipTo?: number): void {
+function place(menu: HTMLElement, at: { x: number; y: number; rightAligned?: boolean }, flipTo?: number): void {
 	const r = menu.getBoundingClientRect();
-	let x = at.x;
+	let x = at.rightAligned ? at.x - r.width : at.x;
 	if (flipTo !== undefined && x + r.width > window.innerWidth - 4) x = flipTo - r.width;
 	menu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - r.width - 4))}px`;
 	menu.style.top = `${Math.max(4, Math.min(at.y, window.innerHeight - r.height - 4))}px`;
 }
 
 /** A context menu or small picker drawn in the page. Arrow keys move, Enter selects, Escape closes; focus returns to where it was. */
-export function showMenu(items: MenuItem[], at: { x: number; y: number }, options: { label?: string; returnTo?: HTMLElement | null } = {}): void {
+export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` is the menu's right edge. */ rightAligned?: boolean }, options: { label?: string; returnTo?: HTMLElement | null; /** The menu has gone, by any route. */ onClose?: () => void } = {}): void {
 	open?.close();
 	const returnTo = options.returnTo === undefined ? (document.activeElement as HTMLElement | null) : options.returnTo;
 	const menus: HTMLElement[] = [];
@@ -51,6 +51,7 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number }, option
 		document.removeEventListener("pointerdown", onOutside, true);
 		window.removeEventListener("blur", close);
 		open = null;
+		options.onClose?.();
 		returnTo?.focus?.();
 	};
 	const onOutside = (e: Event): void => {

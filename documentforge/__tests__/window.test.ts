@@ -3,9 +3,9 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { FolderEntry } from "../src/folderBackend";
-import { defaultWidths, fitWidths, LIMITS } from "../src/ui/layout";
+import { defaultWidths, fitWidths, LIMITS, NOTEBOOK_MIN, shareHeights } from "../src/ui/layout";
 import { foldersAbove, treeRows } from "../src/ui/treeRows";
-import { parseViewState } from "../src/ui/viewState";
+import { parseViewState, parseWindowView } from "../src/ui/viewState";
 
 const file = (p: string): FolderEntry => ({ path: p, kind: "file", size: 1, mtimeMs: 0 });
 const folder = (p: string): FolderEntry => ({ path: p, kind: "folder", size: 0, mtimeMs: 0 });
@@ -44,11 +44,22 @@ describe("the panels' widths", () => {
 	});
 });
 
+describe("the notebooks' heights", () => {
+	it("dragging between two moves only them, and leaves each its least", () => {
+		expect(shareHeights([300, 200, 250], 0, 340)).toEqual([340, 160, 250]);
+		expect(shareHeights([300, 200, 250], 1, 9999)).toEqual([300, 450 - NOTEBOOK_MIN, NOTEBOOK_MIN]);
+		expect(shareHeights([300, 200, 250], 1, 0)).toEqual([300, NOTEBOOK_MIN, 450 - NOTEBOOK_MIN]);
+		expect(readFileSync(new URL("../src/ui/app.css", import.meta.url), "utf8")).toContain(`min-height: ${NOTEBOOK_MIN}px; /* NOTEBOOK_MIN`);
+	});
+});
+
 describe("the stored arrangement", () => {
 	it("reads back what was stored, and ignores anything else", () => {
-		const view = { widths: { tree: 200, secondary: 400 }, main: "a.md", secondary: "b.md", expanded: ["docs"] };
+		const view = { main: "a.md", secondary: "b.md", expanded: ["docs"] };
 		expect(parseViewState(JSON.stringify(view))).toEqual(view);
-		for (const bad of [null, "", "{", "null", "[]", '{"widths":{"tree":"x"},"main":3,"expanded":"docs"}']) expect(parseViewState(bad)).toEqual({});
+		const win = { widths: { tree: 200, secondary: 400 }, heights: [300, 200] };
+		expect(parseWindowView(JSON.stringify(win))).toEqual(win);
+		for (const bad of [null, "", "{", "null", "[]", '{"widths":{"tree":"x"},"heights":[1,0],"main":3,"expanded":"docs"}']) expect([parseViewState(bad), parseWindowView(bad)]).toEqual([{}, {}]);
 	});
 });
 

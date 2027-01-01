@@ -38,7 +38,6 @@ export class FileTree {
 		private readonly hooks: FileTreeHooks,
 	) {
 		host.setAttribute("role", "tree");
-		host.setAttribute("aria-label", "Documents");
 		host.addEventListener("keydown", (e) => this.onKey(e));
 	}
 

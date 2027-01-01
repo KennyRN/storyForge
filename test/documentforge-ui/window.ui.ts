@@ -13,9 +13,11 @@ const start = async (page: Page, options: object = {}): Promise<void> => {
 	await page.waitForSelector("html[data-ready]");
 };
 const emit = (page: Page, event: string, payload?: unknown): Promise<void> => page.evaluate(([e, p]) => (window as unknown as { preview: PreviewApi }).preview.emit(e as string, p), [event, payload] as const);
+/** The shell says that a file of the notebook changed. */
+const changed = async (page: Page, path: string, notebook?: string): Promise<void> => emit(page, "watch-batch", { notebook: await act(page, "id", { in: notebook }), paths: [path], rescan: false });
 const outside = async (page: Page, action: string, body: { path: string }): Promise<void> => {
 	await act(page, action, body);
-	await emit(page, "watch-batch", { paths: [body.path], rescan: false });
+	await changed(page, body.path);
 };
 const called = (page: Page, cmd: string): Promise<number> => page.evaluate((c) => (window as unknown as { preview: PreviewApi }).preview.calls.filter((x) => x.cmd === c).length, cmd);
 /** As `called`, but only those the window has had its answer to. */
@@ -25,6 +27,7 @@ const row = (page: Page, name: string): Locator => page.getByRole("treeitem", { 
 const main = (page: Page): Locator => page.getByRole("region", { name: "Main editor" });
 const secondary = (page: Page): Locator => page.getByRole("region", { name: "Secondary editor" });
 const text = (panel: Locator): Locator => panel.locator(".cm-content");
+const name = (page: Page, notebook: string): Locator => page.getByRole("button", { name: `Notebook: ${notebook}`, exact: true });
 const notice = (page: Page): Locator => page.locator(".sf-notice-text");
 const openBeside = async (page: Page, name: string): Promise<void> => {
 	await row(page, name).click({ button: "right" });
@@ -33,7 +36,7 @@ const openBeside = async (page: Page, name: string): Promise<void> => {
 
 test("shows the folder's documents, folders first, without folders that hold none", async ({ page }) => {
 	await start(page);
-	await expect(page.getByRole("heading", { name: "Allotment" })).toBeVisible();
+	await expect(name(page, "Allotment")).toBeVisible();
 	await expect(page.locator(".df-row-name")).toHaveText(["archive", "notes", "plans", "README.md"]);
 	await row(page, "notes").click();
 	await expect(page.locator(".df-row-name")).toHaveText(["archive", "notes", "pests.md", "sowing.md", "plans", "README.md"]);
@@ -137,7 +140,7 @@ test("a change made by another program shows at once; over unsaved text, the tex
 	const kept = /_df-recovery\/.*\.md/.exec((await notice(page).textContent()) ?? "")![0];
 	expect(await act(page, "read", { path: kept })).toContain("Mine. ");
 	// The recovery file is in the tree, to read and not to edit.
-	await emit(page, "watch-batch", { paths: [kept], rescan: false });
+	await changed(page, kept);
 	await row(page, "_df-recovery").click();
 	await row(page, kept.slice("_df-recovery/".length)).click();
 	await expect(main(page)).toContainText("Read-only: recovery files are kept as they are");
@@ -173,17 +176,18 @@ test("opening another folder saves into the old one first, and cancelling the pi
 	await expect(text(main(page))).toBeFocused();
 	await page.keyboard.type("Before. ");
 	await act(page, "pick"); // cancelled
-	await page.getByRole("button", { name: "Open another folder" }).click();
+	await name(page, "Allotment").click();
+	await page.getByRole("button", { name: "Open Folder…" }).click();
 	await expect.poll(() => answered(page, "pick_folder")).toBe(1); // while a picker is open, another isn't
 	await expect(text(main(page))).toContainText("Before. ");
 	await act(page, "pick", { name: "Second", files: { "README.md": "# Second\n" } });
 	await emit(page, "menu", "open-folder");
-	await expect(page.getByRole("heading", { name: "Second" })).toBeVisible();
+	await expect(name(page, "Second")).toBeVisible();
 	await expect(main(page)).toContainText("Choose a document");
 	expect(await act(page, "read", { path: "README.md" })).toBe("# Second\n");
 	// Back in the first folder, with its document open as it was left.
 	await emit(page, "menu", "recent:1");
-	await expect(page.getByRole("heading", { name: "Allotment" })).toBeVisible();
+	await expect(name(page, "Allotment")).toBeVisible();
 	await expect(text(main(page))).toContainText("Before. ");
 	expect(await act(page, "read", { path: "README.md" })).toMatch(/^Before\. # Allotment/);
 });
@@ -219,7 +223,7 @@ test("the dividers resize the panels by mouse and keyboard, and nothing overlaps
 	await page.mouse.move(box.x - 80, 300, { steps: 4 });
 	await page.mouse.up();
 	expect(Math.abs((await width(secondary(page))) - before - 80)).toBeLessThanOrEqual(2);
-	await page.getByRole("separator", { name: "Width of the file list" }).focus();
+	await page.getByRole("separator", { name: "Width of the notebooks" }).focus();
 	await page.keyboard.press("ArrowRight");
 	expect(await width(page.locator(".df-tree-panel"))).toBe(276);
 	await page.setViewportSize({ width: 800, height: 500 });
@@ -272,8 +276,11 @@ test("the three panels are cards on one background, level at the top and foot; t
 	await expect(cards).toHaveCount(3);
 	const [list, centre, right] = await Promise.all([0, 1, 2].map((i) => box(cards.nth(i))));
 	expect(centre).toEqual(empty); // opening a document doesn't move the panel
+	const top = await box(name(page, "Allotment")); // the notebook's box shows where the editors' tops are
+	expect(top.y).toBe(28); // just under the band with the window's buttons and the chevron
+	expect([top.x, top.width]).toEqual([list.x, list.width]);
 	for (const c of [centre, right]) {
-		expect(c.y).toBe(list.y);
+		expect(c.y).toBe(top.y);
 		expect(c.y + c.height).toBe(list.y + list.height);
 	}
 	expect(centre.x - (list.x + list.width)).toBeCloseTo(29, 0); // the gap, and the divider in the middle of it
@@ -358,4 +365,192 @@ test("a click on the document in the secondary editor closes it, saved, and leav
 	await row(page, "sowing.md").dblclick();
 	await expect(secondary(page)).toBeEmpty();
 	await expect(text(main(page))).toContainText("Kept. ");
+});
+
+const books = (page: Page): Locator => page.locator(".df-notebook");
+const book = (page: Page, notebook: string): Locator => page.getByRole("region", { name: notebook, exact: true });
+const pick = (page: Page, notebook: string, files: Record<string, string>): Promise<unknown> => act(page, "pick", { name: notebook, files });
+const menu = async (page: Page, ...items: string[]): Promise<void> => {
+	await page.getByRole("button", { name: "Notebooks menu" }).click();
+	for (const i of items) await page.getByRole("menuitem", { name: i, exact: true }).click();
+};
+/** Opens a second notebook below the first. */
+const another = async (page: Page, notebook = "Second"): Promise<void> => {
+	await pick(page, notebook, { "README.md": `# ${notebook}\n`, "b.md": "beta\n" });
+	await menu(page, "Open Another Notebook", "Open Folder…");
+	await expect(name(page, notebook)).toBeVisible();
+};
+const listed = (page: Page): Locator => page.getByRole("list", { name: "Notebooks" }).getByRole("button");
+
+test("the notebook's name opens the list of pinned notebooks; choosing one puts it in this one's place", async ({ page }) => {
+	await start(page);
+	await name(page, "Allotment").click();
+	await expect(listed(page)).toHaveText(["Open Folder…", "Pin This Notebook"]);
+	await listed(page).getByText("Pin This Notebook").click();
+	await expect(name(page, "Allotment")).toBeFocused();
+	await pick(page, "Second", { "b.md": "beta\n" });
+	await name(page, "Allotment").click();
+	await expect(listed(page)).toHaveText(["Allotment", "Open Folder…", "Unpin This Notebook"]);
+	await listed(page).getByText("Open Folder…").click();
+	await expect(books(page)).toHaveCount(1);
+	await name(page, "Second").click();
+	await listed(page).getByText("Allotment").click();
+	await expect(name(page, "Allotment")).toBeVisible();
+	await expect(books(page)).toHaveCount(1);
+	// By keyboard: an arrow opens it, Escape closes it.
+	await name(page, "Allotment").focus();
+	await page.keyboard.press("ArrowDown");
+	await expect(listed(page).first()).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(listed(page)).toHaveCount(0);
+	await expect(name(page, "Allotment")).toBeFocused();
+});
+
+test("a second notebook opens below the first, and each saves into its own folder, though the files have the same name", async ({ page }) => {
+	await start(page);
+	await another(page);
+	await expect(books(page)).toHaveCount(2);
+	await book(page, "Allotment").getByRole("treeitem", { name: "README.md" }).click();
+	await expect(text(main(page))).toBeFocused();
+	await page.keyboard.type("One. ");
+	const second = book(page, "Second").getByRole("treeitem", { name: "README.md" });
+	await expect(second).toHaveAttribute("aria-selected", "false"); // the other README is the open one
+	await second.click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Open in secondary editor" }).click();
+	await expect(text(secondary(page))).toBeFocused();
+	await page.keyboard.type("Two. ");
+	await expect.poll(() => act(page, "read", { path: "README.md", in: "Second" })).toBe("Two. # Second\n");
+	await expect.poll(() => act(page, "read", { path: "README.md", in: "Allotment" })).toMatch(/^One\. # Allotment/);
+	// A change outside reaches only its own notebook's document.
+	await act(page, "write", { path: "README.md", in: "Second", text: "# Elsewhere\n" });
+	await changed(page, "README.md", "Second");
+	await expect(text(secondary(page))).toHaveText("# Elsewhere");
+	await expect(text(main(page))).toContainText("One. ");
+	await expect(notice(page)).toHaveCount(0);
+});
+
+test("closing a notebook saves and closes its documents only; the last one can't be closed", async ({ page }) => {
+	await start(page);
+	await another(page);
+	await book(page, "Allotment").getByRole("treeitem", { name: "README.md" }).click();
+	await book(page, "Second").getByRole("treeitem", { name: "b.md" }).click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Open in secondary editor" }).click();
+	await expect(text(secondary(page))).toBeFocused();
+	await page.keyboard.type("Kept. ");
+	await name(page, "Second").click();
+	await listed(page).getByText("Close Notebook").click();
+	await expect(books(page)).toHaveCount(1);
+	await expect(secondary(page)).toBeEmpty();
+	await expect(text(main(page))).toContainText("Allotment handbook");
+	await name(page, "Allotment").click();
+	await expect(listed(page).getByText("Close Notebook")).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await emit(page, "menu", "recent:0"); // in place of the one that is left
+	await expect(text(secondary(page))).toHaveText("Kept. beta"); // as it was left
+	await expect(main(page)).toContainText("Choose a document");
+});
+
+test("a folder that is open can't be opened again beside itself, and nothing changes", async ({ page }) => {
+	await start(page);
+	await another(page);
+	await emit(page, "menu", "recent:1");
+	await expect(notice(page)).toContainText("The folder could not be opened: it is open already");
+	await expect(books(page)).toHaveCount(2);
+	await expect(name(page, "Second")).toBeVisible();
+});
+
+test("dragging between two notebooks shares the panel out, the names stay put, and the next start has them as they were", async ({ page }) => {
+	await start(page);
+	await another(page);
+	const height = async (i: number): Promise<number> => (await books(page).nth(i).boundingBox())!.height;
+	expect(Math.abs((await height(0)) - (await height(1)))).toBeLessThanOrEqual(1);
+	const line = page.getByRole("separator", { name: "Height of Allotment" });
+	const at = (await line.boundingBox())!;
+	const [a, b, named] = [await height(0), await height(1), (await name(page, "Second").boundingBox())!.height];
+	await page.mouse.move(at.x + 60, at.y);
+	await page.mouse.down();
+	await page.mouse.move(at.x + 60, at.y - 150, { steps: 5 });
+	await page.mouse.up();
+	expect(Math.abs((await height(0)) - (a - 150))).toBeLessThanOrEqual(1);
+	expect(Math.abs((await height(1)) - (b + 150))).toBeLessThanOrEqual(1);
+	expect((await name(page, "Second").boundingBox())!.height).toBe(named);
+	// The name stays where it is while the documents scroll.
+	await book(page, "Allotment").getByRole("treeitem", { name: "notes" }).click();
+	await book(page, "Allotment").getByRole("treeitem", { name: "plans" }).click();
+	const tree = book(page, "Allotment").getByRole("tree");
+	const nameAt = (await name(page, "Allotment").boundingBox())!;
+	await page.setViewportSize({ width: 1280, height: 420 });
+	await tree.evaluate((e) => (e.scrollTop = 1000));
+	expect(await tree.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+	expect(await name(page, "Allotment").boundingBox()).toEqual(nameAt);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	const left = await height(0);
+	await emit(page, "close-requested");
+	await expect.poll(() => called(page, "quit_ready")).toBe(1);
+	await page.reload();
+	await page.waitForSelector("html[data-ready]");
+	await expect(books(page)).toHaveCount(2);
+	expect(Math.abs((await height(0)) - left)).toBeLessThanOrEqual(1);
+});
+
+test("the pinned notebooks' names are the app's own, and show everywhere; each says where it is", async ({ page }) => {
+	await start(page);
+	await name(page, "Allotment").click();
+	await listed(page).getByText("Pin This Notebook").click();
+	await pick(page, "Work", { "w.md": "work\n" });
+	await menu(page, "Pinned Notebooks…");
+	const dialog = page.getByRole("dialog", { name: "Pinned Notebooks" });
+	await dialog.getByRole("button", { name: "Pin a Folder…" }).click();
+	await expect(dialog.locator(".df-pinned-place")).toHaveText([/^~\/\d+\/Allotment$/, /^~\/\d+\/Work$/]);
+	await dialog.getByRole("textbox", { name: "Name of Allotment" }).fill("The plot");
+	await dialog.getByRole("button", { name: "Done" }).click(); // leaving the box keeps the name
+	await expect(name(page, "The plot")).toBeVisible();
+	await expect(dialog).toHaveCount(0);
+	// A pinned one opens as another notebook; one that is open can't be chosen again.
+	await page.getByRole("button", { name: "Notebooks menu" }).click();
+	await page.getByRole("menuitem", { name: "Open Another Notebook" }).click();
+	await expect(page.getByRole("menuitem", { name: "The plot" })).toHaveAttribute("aria-disabled", "true");
+	await page.getByRole("menuitem", { name: "Work" }).click();
+	await expect(books(page)).toHaveCount(2);
+	await menu(page, "Pinned Notebooks…");
+	// Cleared, the folder's own name is back. Unpinned, the notebook stays open.
+	await dialog.getByRole("textbox", { name: "Name of Allotment" }).fill("");
+	await page.keyboard.press("Enter");
+	await expect(dialog.getByRole("textbox", { name: "Name of Allotment" })).toHaveValue("Allotment");
+	await dialog.getByRole("button", { name: "Unpin Work" }).click();
+	await expect(dialog.locator(".df-pinned-row")).toHaveCount(1);
+	await page.keyboard.press("Escape");
+	await expect(books(page)).toHaveCount(2);
+});
+
+test("a notebook that has gone by the next start is named, and the others open", async ({ page }) => {
+	await start(page);
+	await another(page);
+	await act(page, "lose", { in: "Second" });
+	await page.reload();
+	await page.waitForSelector("html[data-ready]");
+	await expect(books(page)).toHaveCount(1);
+	await expect(notice(page)).toContainText("Second could not be opened");
+});
+
+test("the chevron's menu opens and closes, and the last notebook's list opens upwards where there is no room below", async ({ page }) => {
+	await start(page);
+	const button = page.getByRole("button", { name: "Notebooks menu" });
+	await button.click();
+	await expect(page.getByRole("menuitem")).toHaveText([/Open Another Notebook/, /Pinned Notebooks…/]);
+	await button.click();
+	await expect(page.getByRole("menuitem")).toHaveCount(0);
+	await button.click();
+	await expect(page.getByRole("menuitem")).toHaveCount(2);
+	await page.keyboard.press("Escape");
+	await expect(button).toBeFocused();
+	await another(page);
+	await page.getByRole("separator", { name: "Height of Allotment" }).focus();
+	for (let i = 0; i < 30; i++) await page.keyboard.press("ArrowDown");
+	await name(page, "Second").click();
+	const list = (await page.getByRole("list", { name: "Notebooks" }).boundingBox())!;
+	const nameAt = (await name(page, "Second").boundingBox())!;
+	expect(list.y).toBeGreaterThanOrEqual(0);
+	expect(list.y + list.height <= 800).toBe(true);
+	expect(nameAt.y + nameAt.height).toBeLessThanOrEqual(800);
 });

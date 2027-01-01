@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rename-pinned"
+description = "Enables the rename_pinned command without any pre-configured scope."
+commands.allow = ["rename_pinned"]
+
+[[permission]]
+identifier = "deny-rename-pinned"
+description = "Denies the rename_pinned command without any pre-configured scope."
+commands.deny = ["rename_pinned"]

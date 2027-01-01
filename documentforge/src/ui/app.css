@@ -93,32 +93,214 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	outline: none;
 }
 
+/* The invisible title bar, as storyForge's: an empty band across the top that drags the window. Windows keeps its own bar, so there is none. */
+.df-titlebar {
+	position: fixed;
+	z-index: 4;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: var(--head-h);
+}
+:root[data-platform="windows"] .df-titlebar {
+	display: none;
+}
+/* The left panel's menu, as storyForge's (.sf-navmenu-button): at the right end of the top band, level with the traffic lights. */
+.df-chevron {
+	position: absolute;
+	z-index: 5; /* over the band that drags the window */
+	top: 0;
+	right: var(--space-2);
+	display: inline-flex;
+	align-items: center;
+	height: var(--head-h);
+	padding: 0 6px;
+	border: 0;
+	border-radius: var(--radius);
+	background: transparent;
+	color: var(--purpose-text-muted);
+	cursor: pointer;
+}
+.df-chevron:hover,
+.df-chevron[aria-expanded="true"] {
+	color: var(--purpose-accent);
+}
+
+/* Three panels on the window's own background. What each holds is on a card, and the top cards start, and the bottom ones end, on the same lines. */
 .df-tree-panel {
+	position: relative;
 	display: flex;
 	flex: none;
 	flex-direction: column;
 	min-height: 0;
+	padding: var(--head-h) var(--half-gap) var(--half-gap);
 	background: var(--purpose-panel-bg);
 }
-/* Three panels on the window's own background. What each holds is on a card, and the cards start and end on the same lines. */
-.df-tree-head {
+.df-notebooks {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	overflow-y: auto; /* only with more notebooks than there is room for */
+}
+/* A notebook: its name, which stays put, and its documents, which scroll. Several share the panel in the proportions they were dragged to. */
+.df-notebook {
+	display: flex;
+	flex: 1 0 0;
+	flex-direction: column;
+	gap: var(--space-2);
+	min-height: 120px; /* NOTEBOOK_MIN in layout.ts */
+}
+.df-divider--across {
+	width: auto;
+	height: 1px;
+	margin: 10px 0;
+	cursor: row-resize;
+}
+.df-divider--across::after {
+	inset: -10px 0;
+}
+
+/* The notebook's name and its list, drawn as storyForge's chapter selector (src/ui/faces/faces.css, .sf-select), with a box of its own at rest. */
+.df-notebook-name {
+	flex: none;
+}
+.sf-select-current,
+.sf-select-row {
 	display: flex;
 	flex: none;
 	align-items: center;
-	gap: var(--space-2);
-	height: var(--head-h);
-	padding: 0 var(--space-1) 0 var(--half-gap); /* the name starts where the card's text does */
+	width: 100%;
+	border: 0;
+	background: transparent;
+	color: var(--purpose-text-muted);
+	font-family: var(--ts-list-family);
+	font-weight: var(--ts-list-weight);
+	font-size: var(--ts-list-size);
+	font-variation-settings: var(--ts-list-var);
+	text-align: left;
+	cursor: pointer;
 }
-.df-folder-name {
+.sf-select-current {
+	padding: 6px 14px; /* the name starts where the documents' names do */
+	border-radius: 10px;
+	background: var(--purpose-editor-bg);
+	color: var(--purpose-accent);
+}
+.sf-select-current:hover,
+.sf-select-current[aria-expanded="true"] {
+	background: var(--purpose-raised-bg);
+}
+/* Open, the name and the list are one raised piece: square where they join. */
+.sf-select-current[aria-expanded="true"] {
+	border-radius: 10px 10px 0 0;
+}
+.is-up .sf-select-current[aria-expanded="true"] {
+	border-radius: 0 0 10px 10px;
+}
+.sf-select-current:focus-visible {
+	outline-offset: -2px;
+}
+.sf-select-current-title {
+	flex: 1;
+	min-width: 0;
 	overflow: hidden;
-	margin: 0;
-	font-family: var(--ts-body-bold-family);
-	font-weight: var(--ts-body-bold-weight);
-	font-size: var(--ts-body-bold-size);
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	flex: 1;
 }
+.sf-select-list {
+	position: fixed; /* placed by notebook.ts */
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0 6px 5px;
+	border-radius: 0 0 10px 10px;
+	background: var(--purpose-raised-bg);
+	box-shadow: 0 8px 12px -2px var(--purpose-shadow); /* below the pair, with none over the join */
+	list-style: none;
+}
+.is-up .sf-select-list {
+	padding: 5px 6px 0;
+	border-radius: 10px 10px 0 0;
+	box-shadow: 0 -4px 12px -2px var(--purpose-shadow);
+}
+.sf-select-row {
+	padding: 4px 8px;
+	border-radius: 4px;
+	overflow-wrap: anywhere;
+}
+.sf-select-row:hover,
+.sf-select-row:focus-visible,
+.sf-select-row.is-active {
+	background: var(--purpose-accent);
+	color: var(--purpose-raised-bg);
+}
+.sf-select-separator {
+	flex: none;
+	height: 1px;
+	margin: 4px 8px;
+	background: var(--purpose-border);
+}
+
+/* The pinned notebooks' dialog. */
+.df-pinned {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-3);
+}
+.df-pinned p {
+	margin: 0;
+}
+.df-pinned-title {
+	margin: var(--space-2) 0 0;
+	font-family: var(--ts-body-bold-family);
+	font-weight: var(--ts-body-bold-weight);
+	font-size: 16px;
+}
+.df-pinned-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.df-pinned-list:empty {
+	display: none;
+}
+.df-pinned-row {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-2);
+}
+.df-pinned-text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.df-pinned-place {
+	overflow: hidden;
+	padding-left: 9px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.df-field {
+	width: 100%;
+	padding: 6px 8px;
+	border: 1px solid var(--purpose-border);
+	border-radius: var(--radius);
+	background: var(--purpose-editor-bg);
+	color: var(--purpose-text);
+}
+.df-field:focus-visible {
+	border-color: var(--purpose-accent);
+}
+
 .df-tree,
 .df-card {
 	flex: 1;
@@ -126,11 +308,8 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	border-radius: 10px;
 	background: var(--purpose-editor-bg);
 }
-.df-tree-panel {
-	padding: 0 var(--half-gap) var(--half-gap);
-}
 .df-tree-note {
-	margin: 0 0 var(--space-2) var(--half-gap);
+	margin: 0 var(--half-gap);
 }
 .df-tree-note:empty {
 	display: none;
@@ -242,7 +421,7 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
-	padding: var(--head-h) var(--half-gap) var(--half-gap); /* nothing is drawn over the editors, but their cards start level with the list's */
+	padding: var(--head-h) var(--half-gap) var(--half-gap); /* nothing is drawn over the editors, but their cards start level with the first notebook's name */
 }
 .df-panel--main {
 	flex: 1;

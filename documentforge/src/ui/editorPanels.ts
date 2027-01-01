@@ -13,7 +13,17 @@ export const SLOTS: readonly Slot[] = ["main", "secondary"];
 
 const NAMES: Record<Slot, string> = { main: "Main editor", secondary: "Secondary editor" };
 
+/** An open notebook, as far as its documents go. */
+export interface PanelNotebook {
+	readonly id: number;
+	readonly folder: DocumentFolder;
+	/** A document's text, for one that can be read but not edited. */
+	read(path: string): Promise<string>;
+	reveal(path: string): void;
+}
+
 interface Occupant {
+	book: PanelNotebook;
 	path: string;
 	/** The banner, if any, and the editor. It is moved whole between the panels, so the undo history and the place in the text go with it. */
 	body: HTMLElement;
@@ -24,25 +34,22 @@ interface Occupant {
 
 export interface EditorPanelsHooks {
 	notices: NoticeCenter;
-	/** A document's text, for one that can be read but not edited. */
-	read(path: string): Promise<string>;
-	reveal(path: string): void;
 	/** A panel's document changed. */
 	onChange(): void;
 }
 
 /**
- * The main and secondary editors. Each holds at most one document, and a document is in at most one of them: an editor isn't told
+ * The main and secondary editors, over every open notebook. Each holds at most one document, and a document is in at most one of them: an editor isn't told
  * of another's typing, so opening it in the other panel moves it there. Opening, moving and closing run one at a time, and no
  * document leaves a panel until its text is on disk or in a recovery file.
  */
 export class EditorPanels {
 	private readonly held: Record<Slot, Occupant | null> = { main: null, secondary: null };
 	private readonly asked: Record<Slot, number> = { main: 0, secondary: 0 };
-	private folder: DocumentFolder | null = null;
 	private last: Promise<unknown> = Promise.resolve();
 	private active: Slot = "main";
 	private endingsShown = new Set<string>();
+	private readonly gone = new WeakSet<PanelNotebook>();
 
 	constructor(
 		private readonly hosts: Record<Slot, HTMLElement>,
@@ -60,27 +67,27 @@ export class EditorPanels {
 		return run;
 	}
 
-	/** The folder the documents are in. Close everything first (`closeAll`). */
-	setFolder(folder: DocumentFolder | null): void {
-		this.folder = folder;
-		this.endingsShown.clear();
+	/** The panel's document, if it is this notebook's. */
+	pathIn(slot: Slot, book: PanelNotebook): string | null {
+		const o = this.held[slot];
+		return o?.book === book ? o.path : null;
 	}
 
-	pathIn(slot: Slot): string | null {
-		return this.held[slot]?.path ?? null;
+	isEmpty(slot: Slot): boolean {
+		return this.held[slot] === null;
 	}
 
-	where(path: string): Slot | null {
-		return SLOTS.find((s) => this.held[s] && foldKey(this.held[s]!.path) === foldKey(path)) ?? null;
+	where(book: PanelNotebook, path: string): Slot | null {
+		return SLOTS.find((s) => this.held[s]?.book === book && foldKey(this.held[s]!.path) === foldKey(path)) ?? null;
 	}
 
 	/** Opens a document in a panel, moving it there if the other has it. Of several asked for quickly in one panel, only the last opens. */
-	open(slot: Slot, path: string, options: { focus?: boolean } = {}): Promise<void> {
+	open(slot: Slot, book: PanelNotebook, path: string, options: { focus?: boolean } = {}): Promise<void> {
 		const ask = ++this.asked[slot];
 		return this.inTurn(async () => {
-			if (ask !== this.asked[slot] || !this.folder) return;
-			const at = this.where(path);
-			const opened = at === slot ? true : at ? await this.move(at, slot) : await this.openNew(slot, path, this.folder);
+			if (ask !== this.asked[slot] || this.gone.has(book)) return;
+			const at = this.where(book, path);
+			const opened = at === slot ? true : at ? await this.move(at, slot) : await this.openNew(slot, book, path);
 			if (opened && options.focus !== false) this.held[slot]?.mounted.view.focus();
 		});
 	}
@@ -98,12 +105,12 @@ export class EditorPanels {
 		return true;
 	}
 
-	private async openNew(slot: Slot, path: string, folder: DocumentFolder): Promise<boolean> {
+	private async openNew(slot: Slot, book: PanelNotebook, path: string): Promise<boolean> {
 		let occupant: Occupant;
 		try {
-			occupant = await this.mount(path, folder);
+			occupant = await this.mount(book, path);
 		} catch (e) {
-			this.hooks.notices.notify({ kind: "error", key: `open:${path}`, text: `Could not open ${baseName(path)}: ${(e as Error)?.message ?? String(e)}`, ms: 8000 });
+			this.hooks.notices.notify({ kind: "error", key: `${book.id}:open:${path}`, text: `Could not open ${baseName(path)}: ${(e as Error)?.message ?? String(e)}`, ms: 8000 });
 			return false;
 		}
 		const displaced = this.held[slot];
@@ -117,48 +124,51 @@ export class EditorPanels {
 		return true;
 	}
 
-	private async mount(path: string, folder: DocumentFolder): Promise<Occupant> {
+	private async mount(book: PanelNotebook, path: string): Promise<Occupant> {
 		const editor = el("div", { class: "sf-editor" });
 		let session: DocumentSession<"document">;
 		try {
-			session = await folder.writer.open(path);
+			session = await book.folder.writer.open(path);
 		} catch (e) {
 			if (!(e instanceof DocumentRefused)) throw e;
 			// It can't be edited, but it may still be read (a recovery file, say). If not, the reason it can't be edited is the one to give.
-			const text = await this.hooks.read(path).catch(() => {
+			const text = await book.read(path).catch(() => {
 				throw new Error(e.reason);
 			});
 			const banner = el("div", { class: "sf-editor-banner sf-editor-banner--warning", attrs: { role: "note" } }, noticeIcon("warning", 16), el("span", { text: `Read-only: ${e.reason}` }));
-			return { path, body: el("div", { class: "sf-editor-pane" }, banner, editor), mounted: mountReadOnlyEditor(editor, parseProseFile(text).body) };
+			return { book, path, body: el("div", { class: "sf-editor-pane" }, banner, editor), mounted: mountReadOnlyEditor(editor, parseProseFile(text).body) };
 		}
-		this.listen(session);
-		return { path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { spelling: true }), session };
+		this.listen(book, session);
+		return { book, path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { spelling: true }), session };
 	}
 
 	/** Says so when a save goes wrong or a document changes outside. Both stop when the session closes. */
-	private listen(session: DocumentSession<"document">): void {
+	private listen(book: PanelNotebook, session: DocumentSession<"document">): void {
 		const { notices } = this.hooks;
-		const ctx = { appName: "documentForge", reveal: this.hooks.reveal };
+		const ctx = { appName: "documentForge", reveal: (path: string) => book.reveal(path) };
+		const own = (key: string): string => `${book.id}:${key}`; // two notebooks may each have a README.md
 		session.onSaveResult((result) => {
 			const { show, clear } = noticesForSave(result, ctx);
-			for (const key of clear) notices.dismissKey(key);
+			for (const key of clear) notices.dismissKey(own(key));
 			for (const n of show) {
 				if (n.key?.startsWith("endings:")) {
-					if (this.endingsShown.has(n.key)) continue;
-					this.endingsShown.add(n.key);
+					if (this.endingsShown.has(own(n.key))) continue;
+					this.endingsShown.add(own(n.key));
 				}
-				notices.notify(n);
+				notices.notify(n.key ? { ...n, key: own(n.key) } : n);
 			}
 		});
 		session.onReload((e) => {
-			if (e.cause === "outside-change" && e.recoveryPath) notices.notify(noticeForOutsideChange(session.path, e.recoveryPath, ctx));
+			if (e.cause !== "outside-change" || !e.recoveryPath) return;
+			const n = noticeForOutsideChange(session.path, e.recoveryPath, ctx);
+			notices.notify(n.key ? { ...n, key: own(n.key) } : n);
 		});
 	}
 
 	/** Puts a document's unsaved text on disk or in a recovery file. False when neither worked: it must stay open. */
 	private async settle(o: Occupant): Promise<boolean> {
 		if (!o.session?.dirty) return true;
-		const results = (await this.folder?.writer.flushAll()) ?? [];
+		const results = await o.book.folder.writer.flushAll();
 		return !results.some((r) => r.kind === "recovery-failed" && r.path === o.session!.path);
 	}
 
@@ -179,6 +189,15 @@ export class EditorPanels {
 		return this.inTurn(() => this.closeNow(SLOTS));
 	}
 
+	/** Closes the notebook's documents, as `closeAll` does, and opens no more of them. False leaves the notebook as it was. */
+	closeNotebook(book: PanelNotebook): Promise<boolean> {
+		return this.inTurn(async () => {
+			if (!(await this.closeNow(SLOTS.filter((s) => this.held[s]?.book === book)))) return false;
+			this.gone.add(book);
+			return true;
+		});
+	}
+
 	private async closeNow(slots: readonly Slot[]): Promise<boolean> {
 		const going = slots.map((s) => this.held[s]).filter((o): o is Occupant => o !== null);
 		for (const o of going) if (!(await this.settle(o))) return false;
@@ -188,12 +207,17 @@ export class EditorPanels {
 		return true;
 	}
 
+	/** The notebook stays open after all. */
+	keepNotebook(book: PanelNotebook): void {
+		this.gone.delete(book);
+	}
+
 	/** The open document is gone from the disk: closes it. Unsaved text goes to a recovery file, and the author is told either way. */
-	async vanished(path: string): Promise<void> {
-		const slot = this.where(path);
+	async vanished(book: PanelNotebook, path: string): Promise<void> {
+		const slot = this.where(book, path);
 		if (!slot) return;
 		const unsaved = this.held[slot]?.session?.dirty;
-		if ((await this.close(slot)) && !unsaved) this.hooks.notices.notify({ kind: "information", key: `gone:${path}`, text: `${baseName(path)} was moved or deleted outside documentForge, so it was closed.`, ms: 8000 });
+		if ((await this.close(slot)) && !unsaved) this.hooks.notices.notify({ kind: "information", key: `${book.id}:gone:${path}`, text: `${baseName(path)} was moved or deleted outside documentForge, so it was closed.`, ms: 8000 });
 	}
 
 	undo(): void {

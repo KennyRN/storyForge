@@ -1,9 +1,15 @@
-/** How the window was arranged for a folder: kept on this computer by the shell, never in the folder. */
+/** How the window, and each notebook in it, was arranged: kept on this computer by the shell, never in the folders. */
 import type { Invoke } from "../folderBackend";
 import type { Widths } from "./layout";
 
-export interface ViewState {
+/** The window's own: the side panels' widths, and how the notebooks share the left one. */
+export interface WindowView {
 	widths?: Widths;
+	heights?: number[];
+}
+
+/** A notebook's: which of its documents were open where, and its open folders. */
+export interface ViewState {
 	main?: string | null;
 	secondary?: string | null;
 	expanded?: string[];
@@ -11,23 +17,35 @@ export interface ViewState {
 
 const isWidth = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
-/** Reads what was stored, leaving out anything that isn't what it should be. */
-export function parseViewState(text: unknown): ViewState {
-	let v: Record<string, unknown>;
+function stored(text: unknown): Record<string, unknown> {
 	try {
-		v = JSON.parse(String(text)) as Record<string, unknown>;
+		const v = JSON.parse(String(text)) as Record<string, unknown>;
+		return typeof v === "object" && v !== null ? v : {};
 	} catch {
 		return {};
 	}
-	if (typeof v !== "object" || v === null) return {};
+}
+
+/** Both read what was stored, leaving out anything that isn't what it should be. */
+export function parseWindowView(text: unknown): WindowView {
+	const v = stored(text);
 	const w = v.widths as Partial<Widths> | undefined;
 	return {
 		...(isWidth(w?.tree) && isWidth(w?.secondary) ? { widths: { tree: w!.tree!, secondary: w!.secondary! } } : {}),
+		...(Array.isArray(v.heights) && v.heights.every((h) => isWidth(h) && h > 0) ? { heights: v.heights as number[] } : {}),
+	};
+}
+export function parseViewState(text: unknown): ViewState {
+	const v = stored(text);
+	return {
 		...(typeof v.main === "string" ? { main: v.main } : {}),
 		...(typeof v.secondary === "string" ? { secondary: v.secondary } : {}),
 		...(Array.isArray(v.expanded) ? { expanded: v.expanded.filter((x): x is string => typeof x === "string") } : {}),
 	};
 }
+
+/** What the window's own arrangement is stored under, where a notebook's has its path. */
+export const WINDOW_VIEW = "documentForge's window";
 
 /** The shell stores it under a hash of the folder's path. */
 export async function viewKey(root: string): Promise<string> {
@@ -36,5 +54,5 @@ export async function viewKey(root: string): Promise<string> {
 }
 
 /** Failing to read or keep it is never worth a message: the window just opens in its usual arrangement. */
-export const loadView = async (invoke: Invoke, key: string): Promise<ViewState> => parseViewState(await invoke("view_get", { key }).catch(() => null));
-export const saveView = async (invoke: Invoke, key: string, view: ViewState): Promise<void> => void (await invoke("view_set", { key, text: JSON.stringify(view) }).catch(() => undefined));
+export const loadView = async <T>(invoke: Invoke, key: string, parse: (text: unknown) => T): Promise<T> => parse(await invoke("view_get", { key }).catch(() => null));
+export const saveView = async (invoke: Invoke, key: string, view: ViewState | WindowView): Promise<void> => void (await invoke("view_set", { key, text: JSON.stringify(view) }).catch(() => undefined));
