@@ -98,6 +98,7 @@
 .sf-editing-body { padding: 4px 0 8px; }
 /* Style's own checks, set in beneath it. The open one is outlined, so that only Style itself is the filled row. */
 .sf-editing-group { margin-left: 10px; }
+.sf-editing-group-name { display: flex; justify-content: space-between; gap: var(--space-2); padding-top: 10px; }
 .sf-editing-group .sf-editing-tool.is-active:not(:hover) { background: none; color: var(--edit-tool); }
 .sf-editing-group .sf-editing-tool.is-active:not(:focus-visible) { outline: 1px solid var(--edit-tool); outline-offset: -1px; }
 .sf-editing-hint { margin: 0; padding: 4px 10px; color: var(--purpose-text-muted); font-family: var(--ts-hint-family); font-weight: var(--ts-hint-weight); font-size: var(--ts-hint-size); font-variation-settings: var(--ts-hint-var); }

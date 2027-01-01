@@ -31,7 +31,7 @@ async function go(page: Page, name: string): Promise<void> {
 }
 const tools = (page: Page) => page.getByRole("region", { name: "Editing tools" });
 const tool = (page: Page, name: string) => tools(page).getByRole("button", { name: new RegExp(`^${name}`) });
-const STYLE = ["Passive sentences", "Repeated words", "Filler words", "Filter words", "Adverbs", "Sentence openings", "Wordy phrases", "Clichés", "Long sentences"];
+const STYLE = ["Long sentences", "Sentence openings", "Passive sentences", "Repeated words", "Filler words", "Filter words", "Adverbs", "Wordy phrases", "Clichés"];
 /** Opens a tool, by way of Style for the ones kept there. */
 async function openTool(page: Page, name: string): Promise<void> {
 	if (STYLE.includes(name) && (await tool(page, "Style").getAttribute("aria-expanded")) === "false") await tool(page, "Style").click();
@@ -163,7 +163,12 @@ test.describe("the editing side", () => {
 		await openEditing(page);
 		const scores = page.getByRole("region", { name: "Chapter scores" });
 		await expect(scores).toContainText(/Reading Ease\d+, [a-zA-Z ]+/);
-		await expect(scores).toContainText(/average \d+ words/);
+		await expect(scores.locator(".sf-score-name")).toHaveText(["Reading Ease", "Paragraphs"]);
+		// The average sentence is in Style, with the sentence checks, which come first.
+		await tool(page, "Style").click();
+		await expect(tools(page).locator(".sf-editing-group .sf-editing-name")).toHaveText(STYLE);
+		await expect(tools(page).locator(".sf-editing-group-name")).toHaveText([/^Sentencesaverage \d+ words$/, "Words", "Phrases"]);
+		await shot(page, "editing-side-groups");
 		await scores.locator(".sf-score").first().hover();
 		await expect(page.getByRole("tooltip")).toContainText("Rough reading age");
 		await scores.getByRole("button", { name: /longest 66$/ }).click();

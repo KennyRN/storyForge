@@ -20,17 +20,24 @@ export type HelperCheckId = "spelling" | "grammar" | "tenses" | "passives";
 /** The checks worked out here, from the words alone. */
 export type OwnCheckId = "homophones" | "repeats" | "fillers" | "filters" | "adverbs" | "openings" | "wordy" | "cliches" | "long";
 
+export type StyleGroup = "sentences" | "words" | "phrases";
 export interface EditingCheck {
 	id: EditingCheckId;
 	label: string;
 	hint: string;
 	/** Needs the checking helper's answer. */
 	helper?: true;
-	/** One of the matters of taste kept together under Style (Kenny, 1 January 2027). */
-	style?: true;
+	/** One of the matters of taste kept together under Style, and its group there (Kenny, 1 January 2027). */
+	style?: StyleGroup;
 }
 /** The tool that holds the style checks. */
 export const STYLE = { id: "style", label: "Style", hint: "Matters of taste, not mistakes. Open one to mark it in the chapter." } as const;
+/** Style's groups, in order; its checks are in this order in EDITING_CHECKS too. The average sentence is said beside the first. */
+export const STYLE_GROUPS: readonly { id: StyleGroup; label: string }[] = [
+	{ id: "sentences", label: "Sentences" },
+	{ id: "words", label: "Words" },
+	{ id: "phrases", label: "Phrases" },
+];
 
 /** Another use of a word within this many words is a repeat. */
 export const REPEAT_WINDOW = 40;
@@ -44,15 +51,15 @@ export const EDITING_CHECKS: readonly EditingCheck[] = [
 	{ id: "grammar", label: "Grammar", hint: "Wrong verb forms, mixed-up words, and the same word twice in a row.", helper: true },
 	{ id: "tenses", label: "Tenses", hint: "Verbs outside the story’s tense. Speech, and thoughts in italics, are left out.", helper: true },
 	{ id: "homophones", label: "Homophones", hint: "Words that sound or look like another, with what each one means. Most will be right." },
-	{ id: "passives", label: "Passive sentences", hint: "Something is done to someone. Often right, sometimes weaker.", helper: true, style: true },
-	{ id: "repeats", label: "Repeated words", hint: `The same word again within ${REPEAT_WINDOW} words. Common words and Codex names are left out.`, style: true },
-	{ id: "fillers", label: "Filler words", hint: "Words a sentence can often do without.", style: true },
-	{ id: "filters", label: "Filter words", hint: "Words that put a character between the reader and what happens.", style: true },
-	{ id: "adverbs", label: "Adverbs", hint: "Words ending in -ly. A stronger verb may do.", style: true },
-	{ id: "openings", label: "Sentence openings", hint: `${OPENINGS_RUN} or more sentences in a row that begin with the same word. Speech is left out.`, style: true },
-	{ id: "wordy", label: "Wordy phrases", hint: "Phrases with a shorter way to say them.", style: true },
-	{ id: "cliches", label: "Clichés", hint: "Phrases readers have met many times.", style: true },
-	{ id: "long", label: "Long sentences", hint: `Sentences of ${LONG_SENTENCE} words or more.`, style: true },
+	{ id: "long", label: "Long sentences", hint: `Sentences of ${LONG_SENTENCE} words or more.`, style: "sentences" },
+	{ id: "openings", label: "Sentence openings", hint: `${OPENINGS_RUN} or more sentences in a row that begin with the same word. Speech is left out.`, style: "sentences" },
+	{ id: "passives", label: "Passive sentences", hint: "Something is done to someone. Often right, sometimes weaker.", helper: true, style: "sentences" },
+	{ id: "repeats", label: "Repeated words", hint: `The same word again within ${REPEAT_WINDOW} words. Common words and Codex names are left out.`, style: "words" },
+	{ id: "fillers", label: "Filler words", hint: "Words a sentence can often do without.", style: "words" },
+	{ id: "filters", label: "Filter words", hint: "Words that put a character between the reader and what happens.", style: "words" },
+	{ id: "adverbs", label: "Adverbs", hint: "Words ending in -ly. A stronger verb may do.", style: "words" },
+	{ id: "wordy", label: "Wordy phrases", hint: "Phrases with a shorter way to say them.", style: "phrases" },
+	{ id: "cliches", label: "Clichés", hint: "Phrases readers have met many times.", style: "phrases" },
 ];
 
 /** A place in the text, `[from, to)`; `words` is a long sentence's length. */

@@ -1,10 +1,10 @@
 import { debounce } from "../../core/debounce";
-import { EDITING_CHECKS, helperFinds, examineChapter, STYLE, withDoubled, type ChapterScores, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
+import { EDITING_CHECKS, helperFinds, examineChapter, STYLE, STYLE_GROUPS, withDoubled, type ChapterScores, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
 import type { CheckReport } from "../../../shared/checking/report";
 import type { NarrationTense } from "../../../shared/checking/tenses";
 import { el, fill } from "../kit/dom";
 import type { AppModel } from "../model";
-import { mountChapterScores } from "./chapterScores";
+import { average, mountChapterScores } from "./chapterScores";
 import { SIDES } from "../sides";
 
 /** The most finds listed for one tool; all of them are still counted, and marked in the text. */
@@ -14,7 +14,7 @@ const WAIT_MS = 300;
 /**
  * The editing side's tools, at the top of the context panel (decision 181): one row for each check with its count. Opening one lists its finds and
  * marks them in the chapter; choosing a find goes to it there. One tool is open at a time. The matters of taste are kept together under Style,
- * which opens to a row for each.
+ * which opens to a row for each, in three groups; the chapter's average sentence is said beside the first.
  *
  * **The tools only read.** They follow the chapter's text through `EditorHost.watchText`, as the read-only chapter text does, and never reach the
  * prose writer, a session or the disk (an architecture test). Changing the words is the author's own typing in the chapter.
@@ -47,7 +47,8 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 	};
 	const rows = EDITING_CHECKS.map(makeRow);
 	const style = makeRow(STYLE);
-	fill(style.body, el("p", { class: "sf-editing-hint", text: STYLE.hint }), el("div", { class: "sf-editing-group" }, ...rows.filter((r) => r.check.style).flatMap((r) => [r.button, r.body])));
+	const averageSentence = el("span", {});
+	fill(style.body, el("p", { class: "sf-editing-hint", text: STYLE.hint }), ...STYLE_GROUPS.map((g) => el("div", { class: "sf-editing-group", attrs: { role: "group", "aria-label": g.label } }, el("p", { class: "sf-editing-hint sf-editing-group-name" }, el("span", { text: g.label }), g.id === "sentences" ? averageSentence : null), ...rows.filter((r) => r.check.style === g.id).flatMap((r) => [r.button, r.body]))));
 	const nothing = el("p", { class: "sf-editing-hint", text: "Open a chapter to edit it." });
 	const card = el("div", { class: "sf-editing-card" }, nothing, ...[...rows.filter((r) => !r.check.style), style].flatMap((r) => [r.button, r.body]));
 	fill(host, card);
@@ -150,6 +151,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 		}
 		const styleOpen = finds !== null && isStyle(open);
 		style.button.hidden = finds === null;
+		averageSentence.textContent = scores?.sentences.length ? `average ${average(scores.sentences)} words` : "";
 		style.count.textContent = String(rows.reduce((sum, r) => sum + (r.check.style ? (findsOf(r.check.id)?.length ?? 0) : 0), 0));
 		style.button.setAttribute("aria-expanded", String(styleOpen));
 		style.button.classList.toggle("is-active", styleOpen);
@@ -194,7 +196,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 			reset: check,
 			update: (changes) => {
 				// Until the next check, each find keeps to its own words, so choosing one straight after typing still goes to the right place.
-				for (const f of new Set([...openFinds(), ...Object.values(helped?.finds ?? {}).flat(), ...(scores?.sentences ?? []), ...(scores?.paragraphs ?? [])])) {
+				for (const f of new Set([...openFinds(), ...Object.values(helped?.finds ?? {}).flat(), ...(scores?.paragraphs ?? [])])) {
 					f.from = changes.mapPos(f.from, 1);
 					f.to = Math.max(f.from, changes.mapPos(f.to, -1));
 				}
