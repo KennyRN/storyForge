@@ -168,22 +168,11 @@ test.describe("the editing side", () => {
 		await expect(page.getByRole("tooltip")).toContainText("Rough reading age");
 		await scores.getByRole("button", { name: /longest 66$/ }).click();
 		expect(await selected(page)).toMatch(/^“You came,”/);
-		const map = await box(page, ".sf-score-map");
-		await page.mouse.move(map.x + 3, map.y + 3); // the first square is the first sentence
+		const strip = await box(page, ".sf-score-strip");
+		await page.mouse.move(strip.x + 1, strip.y + 20);
 		await expect(scores).toContainText("Sentences16 words");
-		// A long chapter's squares shrink to fit: every sentence is drawn, inside a box that is the same size.
-		const before = await box(page, ".sf-score-card");
-		const long = Array.from({ length: 700 }, (_, i) => `Go${" on".repeat((i * 7) % 32)}.`).join(" ");
-		await page.evaluate(() => window.__app.editors!.focus("centre"));
-		await page.keyboard.press(DOC_END);
-		await page.keyboard.insertText(` ${long}`);
-		await expect(scores.getByRole("img")).toHaveAccessibleName(/^7\d\d sentences/);
-		const drawn = await page.locator(".sf-score-map").evaluate((m: SVGSVGElement) => ({ squares: [...m.querySelectorAll("path")].map((p) => p.getAttribute("d")!.split("M").length - 1).reduce((a, b) => a + b), foot: m.getBBox().y + m.getBBox().height, right: m.getBBox().x + m.getBBox().width, w: m.clientWidth, h: m.clientHeight }));
-		expect(drawn.squares).toBeGreaterThan(700);
-		expect(drawn.foot).toBeLessThanOrEqual(drawn.h);
-		expect(drawn.right).toBeLessThanOrEqual(drawn.w);
-		expect(await box(page, ".sf-score-card")).toEqual(before);
-		await shot(page, "editing-side-long");
+		await page.mouse.click(strip.x + 1, strip.y + 20);
+		expect(await selected(page)).toMatch(/^The lantern swung .* wet boards\.$/);
 		// They follow the typing: a new longest sentence and paragraph.
 		await page.evaluate(() => window.__app.editors!.focus("centre"));
 		await page.keyboard.press(DOC_END);

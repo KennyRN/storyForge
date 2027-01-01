@@ -117,11 +117,6 @@
 .sf-score-go:disabled { cursor: default; }
 .sf-score-go:hover:not(:disabled) { color: var(--purpose-accent); }
 .sf-score-go:focus-visible { outline: 2px solid var(--purpose-focus-ring); outline-offset: 2px; border-radius: 2px; }
-.sf-score-map { display: block; box-sizing: border-box; width: calc(100% - 20px); height: 60px; margin: 2px 10px; }
-.sf-score-key { display: flex; justify-content: space-between; padding: 2px 10px 5px; color: var(--purpose-text-muted); white-space: nowrap; }
-.sf-score-key span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 4px; background: var(--heat); }
-[data-heat="a"] { --heat: var(--purpose-heat-a); }
-[data-heat="b"] { --heat: var(--purpose-heat-b); }
-[data-heat="c"] { --heat: var(--purpose-heat-c); }
-[data-heat="d"] { --heat: var(--purpose-heat-d); }
-.sf-score-map path { fill: var(--heat); }
+.sf-score-strip { display: block; box-sizing: border-box; width: calc(100% - 20px); height: 36px; margin: 2px 10px; cursor: pointer; }
+.sf-score-strip path { fill: var(--purpose-decoration); }
+.sf-score-strip path.is-alike { fill: var(--purpose-edit-mark); }
