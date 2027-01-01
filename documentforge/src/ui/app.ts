@@ -50,19 +50,16 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	// ------------------------------------------------------------------------------- the parts
 	const bookHost = el("div", { class: "df-notebooks" });
 	const menuButton = chevron(() => {
-		// With several open, these two act on the one last used, so they name it.
 		const book = inUse();
-		const [pin, several] = [book && pinOf(book), books.length > 1];
-		const which = book && several ? label(book) : "This Notebook";
+		const openFolder = (instead: Notebook | null) => ({ iconElement: icon("folder-open", 24), onSelect: () => void choose("pick_folder", instead) });
+		const another = "Open Another Notebook";
 		return [
-			{ label: book && several ? `Open a folder in place of ${label(book)}` : "Open Folder…", iconElement: icon("folder-open", 24), onSelect: () => void choose("pick_folder", book) },
-			{ label: `${pin ? "Unpin" : "Pin"} ${which}`, iconElement: icon(pin ? "unpin" : "pin", 24), disabled: !book, onSelect: () => void (pin ? changePinned("unpin_notebook", { index: pinned.indexOf(pin) }) : changePinned("pin_notebook", { notebook: book!.id })) },
-			{ gap: true },
-			{
-				label: "Open Another Notebook",
-				submenu: [...pinnedRows(pinned).map((p, i) => ({ label: p.text, disabled: pinned[i].notebook !== null, onSelect: () => void choose("pick_pinned", null, { index: i }) })), ...(pinned.length ? [{ gap: true }] : []), { label: "Open Folder…", iconElement: icon("folder-open", 24), onSelect: () => void choose("pick_folder", null) }],
-			},
-			{ label: "Pinned Notebooks…", onSelect: showPinned },
+			// With several open, it takes the place of the one last used, so it names it.
+			{ ...openFolder(book), label: book && books.length > 1 ? `Open a folder in place of ${label(book)}` : "Open Folder…" },
+			pinned.length
+				? { label: another, iconElement: icon("folder-plus", 24), submenu: [...pinnedRows(pinned).map((p, i) => ({ label: p.text, disabled: pinned[i].notebook !== null, onSelect: () => void choose("pick_pinned", null, { index: i }) })), { gap: true }, { ...openFolder(null), label: "Open Folder…" }] }
+				: { label: another, iconElement: icon("folder-plus", 24), onSelect: () => void choose("pick_folder", null) },
+			{ label: "Pinned Notebooks", iconElement: icon("pin", 24), onSelect: showPinned },
 		];
 	});
 	const treePanel = el("nav", { class: "df-tree-panel", attrs: { "aria-label": "Notebooks" } }, menuButton, bookHost);
@@ -81,7 +78,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	};
 	const panels = el("div", { class: "df-panels" }, treePanel, divider("Width of the notebooks", 1, () => drawn().tree, setWidth("tree")), hosts.main, divider("Width of the secondary editor", -1, () => drawn().secondary, setWidth("secondary")), hosts.secondary);
 	const startNote = el("p", { class: "sf-muted", text: "Open any folder to work on the markdown documents in it." });
-	const start = el("div", { class: "df-start" }, el("h1", { class: "df-start-title", text: "documentForge" }), startNote, button({ label: "Open Folder…", kind: "primary", onClick: () => void choose("pick_folder", null) }));
+	const start = el("div", { class: "df-start" }, el("h1", { class: "df-start-title", text: "documentForge" }), startNote, button({ label: "Open Folder…", onClick: () => void choose("pick_folder", null) }));
 	// No title bar is drawn: an empty band across the top drags the window, as storyForge's does.
 	const band = el("div", { class: "df-titlebar", attrs: { "data-tauri-drag-region": "" } });
 	const noticeHost = el("div");
@@ -129,8 +126,8 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 		clearTimeout(viewTimer);
 		viewTimer = undefined;
 		await Promise.all([
-			saveView(host.invoke, windowKey, { ...(widths ? { widths } : {}), heights }),
-			...books.map((b) => saveView(host.invoke, b.viewKey, { main: editors.pathIn("main", b), secondary: editors.pathIn("secondary", b), expanded: b.tree.expandedFolders() })),
+			saveView(host.invoke, windowKey, { ...(widths ? { widths } : {}), heights, ...(editors.typewriter ? { typewriter: true } : {}) }),
+			...books.map((b) => saveView(host.invoke, b.viewKey, { main: editors.pathIn("main", b), secondary: editors.pathIn("secondary", b), expanded: b.tree.expandedFolders(), kept: b.tree.keptFolders() })),
 		]);
 	};
 	const keepView = (): void => {
@@ -227,11 +224,23 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 			pinned: () => pinned,
 			canClose: () => books.length > 1,
 			openFolder: (b) => void choose("pick_folder", b),
+			togglePin: (b) => togglePin(b),
 			openPinned: (b, index) => void choose("pick_pinned", b, { index }),
 			close: (b) => void closeBook(b),
 			openDocument: (slot, b, path) => void editors.open(slot, b, path),
 			closeDocument: (slot) => void editors.close(slot),
 			reveal: (b, path) => void host.invoke("reveal_document", { notebook: b.id, path }).catch((e) => notices.notify({ kind: "error", text: `Could not show ${baseName(path)}: ${saying(e)}` })),
+			create: async (b, kind, path) => {
+				try {
+					await b.folder.create(kind, path);
+					b.drawDocuments();
+					return true;
+				} catch (e) {
+					const taken = (e as { code?: string })?.code === "EEXIST";
+					notices.notify({ kind: "error", text: `Could not make ${baseName(path).replace(/\.md$/i, "")}: ${taken ? "something with that name is there already" : saying(e)}` });
+					return false;
+				}
+			},
 			where: (b, path) => editors.where(b, path),
 			onExpand: () => keepView(),
 		});
@@ -247,6 +256,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 				heights.push(heights.length ? heights.reduce((a, b) => a + b, 0) / heights.length : NOTEBOOK_MIN);
 				books.push(book);
 			}
+			book.tree.setKept(view.kept ?? []);
 			book.tree.setExpanded(view.expanded ?? []);
 			await refreshPinned();
 			drawBooks();
@@ -278,8 +288,18 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 			notices.notify({ kind: "error", key: "pinned", text: `The pinned notebooks could not be changed: ${saying(e)}` });
 		}
 	}
+	function togglePin(book: Notebook): Promise<void> {
+		const pin = pinOf(book);
+		return pin ? changePinned("unpin_notebook", { index: pinned.indexOf(pin) }) : changePinned("pin_notebook", { notebook: book.id });
+	}
 	function showPinned(): void {
-		openPinnedDialog({ list: () => pinned, rename: (index, name) => changePinned("rename_pinned", { index, name }), unpin: (index) => changePinned("unpin_notebook", { index }), add: () => changePinned("pin_folder") });
+		openPinnedDialog({
+			list: () => pinned,
+			unpinned: () => books.filter((b) => !pinOf(b)).map((b) => ({ name: b.info.name, place: b.info.place, pin: () => togglePin(b) })),
+			rename: (index, name) => changePinned("rename_pinned", { index, name }),
+			unpin: (index) => changePinned("unpin_notebook", { index }),
+			add: () => changePinned("pin_folder"),
+		});
 	}
 
 	// ------------------------------------------------------------------- changes made outside
@@ -349,6 +369,7 @@ export async function startApp(host: Host, root: HTMLElement): Promise<void> {
 	await change(async () => {
 		const view = await loadView(host.invoke, windowKey, parseWindowView);
 		widths = view.widths ?? null;
+		editors.setTypewriter(view.typewriter === true);
 		const { opened, failed } = (await host.invoke("reopen_folders")) as { opened: NotebookInfo[]; failed: string[] };
 		for (const info of opened) {
 			try {

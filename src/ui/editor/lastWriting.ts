@@ -1,5 +1,5 @@
-import { isolateHistory } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
+import { insertInto } from "../../../shared/editor/insertText";
 
 /**
  * Where Edit ▸ Special Characters puts a character (Brief 10, decision 56): the editor the author last wrote in, not a
@@ -11,8 +11,7 @@ import type { EditorView } from "@codemirror/view";
  * a keystroke does: the prose writer and the session counter for a chapter or note (typing, never a paste), `FieldState`
  * for a field; one ⌘Z takes it back. Nothing here reaches a file.
  */
-/** The character is typing to the session counter and the aids (never a paste), and its own undo step, so one ⌘Z takes back just it. */
-export const INSERTION_EVENT = "input.type";
+export { INSERTION_EVENT } from "../../../shared/editor/insertText";
 
 export type WritingState = { ok: true } | { ok: false; reason: string };
 
@@ -113,15 +112,6 @@ export function writingState(): { view: EditorView | null; state: WritingState }
 export function insertWriting(text: string): boolean {
 	const { view, state } = writingState();
 	if (!view || !state.ok) return false;
-	const { from, to } = view.state.selection.main;
-	view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: INSERTION_EVENT, annotations: isolateHistory.of("full"), scrollIntoView: true });
-	view.focus();
+	insertInto(view, text);
 	return true;
-}
-
-/** Puts `text` in at one editor's selection as typing with its own undo step (the right-click menu's special characters: the same route as the Edit menu's). */
-export function insertInto(view: EditorView, text: string): void {
-	const { from, to } = view.state.selection.main;
-	view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: INSERTION_EVENT, annotations: isolateHistory.of("full"), scrollIntoView: true });
-	view.focus();
 }

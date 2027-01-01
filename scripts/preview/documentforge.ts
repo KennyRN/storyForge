@@ -43,7 +43,7 @@ export function documentForgePreview(): Plugin {
 		}
 		return root;
 	};
-	const describe = (root: string) => ({ root, name: path.basename(root) });
+	const describe = (root: string) => ({ root, name: path.basename(root), place: root.replace(base, "~") });
 	const choose = (root: string | null | undefined, replace: unknown) => {
 		for (const o of open) if (root && o.id !== replace && `${root}/`.startsWith(`${o.root}/`)) throw { code: "FORBIDDEN", message: o.root === root ? "it is open already" : `it is inside ${path.basename(o.root)}, which is open` };
 		chosen = root ?? null;

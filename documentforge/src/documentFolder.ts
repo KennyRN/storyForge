@@ -65,6 +65,12 @@ export class DocumentFolder {
 		return this.cutShort;
 	}
 
+	/** Makes an empty document or a folder, and lists it. */
+	async create(kind: "file" | "folder", path: string): Promise<void> {
+		await this.backend.create(kind, path);
+		await this.relist();
+	}
+
 	/** Why the document can't be edited, or null when it can. */
 	refusal(path: string): string | null {
 		const rule = editRefusal(path);

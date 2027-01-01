@@ -73,14 +73,13 @@ impl AppState {
 
     /// The pinned list for the window: `place` is for display, and `notebook` is the id of the one that is open there.
     fn show_pinned(&self, list: &[Pinned]) -> Value {
-        let home = std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok();
         let books = self.notebooks.lock().unwrap();
         json!(list
             .iter()
             .map(|p| json!({
                 "name": p.shown(),
                 "folder": recent::folder_name(&p.root),
-                "place": recent::display_path(&p.root, home.as_deref()),
+                "place": place(&p.root),
                 "notebook": books.iter().find(|n| n.folder.root().to_string_lossy() == p.root).map(|n| n.id),
             }))
             .collect::<Vec<_>>())
@@ -93,10 +92,15 @@ impl AppState {
     }
 }
 
+/// Where a folder is, as the window shows it: the user's own home folder as `~`.
+fn place(root: &str) -> String {
+    recent::display_path(root, std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok().as_deref())
+}
+
 /// What the window shows of a folder. `root` is for display and for remembering how the window was arranged; it is never sent back.
 fn describe(folder: &Folder) -> Value {
     let root = folder.root().to_string_lossy();
-    json!({ "root": root, "name": recent::folder_name(&root) })
+    json!({ "root": root, "name": recent::folder_name(&root), "place": place(&root) })
 }
 
 /// The native folder picker. Nothing changes until `use_folder`. `None`: cancelled. `replace` is the notebook it is to take the place of.
@@ -267,7 +271,7 @@ macro_rules! folder_commands {
         )*
     };
 }
-folder_commands!(list_documents, read_document, save_document, create_recovery);
+folder_commands!(list_documents, read_document, save_document, create_recovery, new_document, new_folder);
 
 /// Shows a file of a notebook in Finder or Explorer. Nothing is opened, launched or written.
 #[tauri::command]
@@ -457,7 +461,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 pub fn run() {
-    // Before any window exists: the Mac's own text substitutions are off in the editor, and spellcheck underlines on.
+    // Before any window exists: the Mac's own text substitutions are off in the editor. The editor itself turns the spelling and grammar marks off.
     if let Err(e) = platform::register_editor_text_defaults() {
         eprintln!("documentForge: could not set the editor's text defaults ({e})");
     }
@@ -488,7 +492,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             pick_folder, pick_recent, pick_pinned, use_folder, reopen_folders, close_folder, pinned_list, pin_notebook, pin_folder, unpin_notebook, rename_pinned,
-            list_documents, read_document, save_document, create_recovery, reveal_document, view_get, view_set, quit_ready
+            list_documents, read_document, save_document, create_recovery, new_document, new_folder, reveal_document, view_get, view_set, quit_ready
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

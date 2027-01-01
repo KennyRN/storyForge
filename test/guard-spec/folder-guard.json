@@ -437,6 +437,181 @@
 			"to": "b.md",
 			"expect": "refuse",
 			"reason": "documentForge has no such operation"
+		},
+		{
+			"id": "new-document-root",
+			"op": "new-document",
+			"path": "Plans.md",
+			"expect": "allow",
+			"reason": "the author's own part of the folder"
+		},
+		{
+			"id": "new-document-nested",
+			"op": "new-document",
+			"path": "docs/Café notes.md",
+			"expect": "allow",
+			"reason": "the author's own part of the folder"
+		},
+		{
+			"id": "new-document-refused-escape",
+			"op": "new-document",
+			"path": "../x.md",
+			"expect": "refuse",
+			"reason": "leaves the folder"
+		},
+		{
+			"id": "new-document-refused-absolute",
+			"op": "new-document",
+			"path": "/x.md",
+			"expect": "refuse",
+			"reason": "not a safe path"
+		},
+		{
+			"id": "new-document-refused-hidden",
+			"op": "new-document",
+			"path": ".x.md",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "new-document-refused-hidden-deep",
+			"op": "new-document",
+			"path": "docs/.drafts/x.md",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "new-document-refused-node-modules",
+			"op": "new-document",
+			"path": "node_modules/x.md",
+			"expect": "refuse",
+			"reason": "installed by a tool"
+		},
+		{
+			"id": "new-document-refused-recovery",
+			"op": "new-document",
+			"path": "_DF-recovery/x.md",
+			"expect": "refuse",
+			"reason": "the recovery folder, in any case"
+		},
+		{
+			"id": "new-document-refused-storyforge",
+			"op": "new-document",
+			"path": "_backstage/x.md",
+			"expect": "refuse",
+			"reason": "storyForge's own data"
+		},
+		{
+			"id": "new-document-refused-storyforge-backup",
+			"op": "new-document",
+			"path": "_sf-backup/x.md",
+			"expect": "refuse",
+			"reason": "storyForge's own data"
+		},
+		{
+			"id": "new-folder-root",
+			"op": "new-folder",
+			"path": "Plans",
+			"expect": "allow",
+			"reason": "the author's own part of the folder"
+		},
+		{
+			"id": "new-folder-nested",
+			"op": "new-folder",
+			"path": "docs/Café notes",
+			"expect": "allow",
+			"reason": "the author's own part of the folder"
+		},
+		{
+			"id": "new-folder-refused-escape",
+			"op": "new-folder",
+			"path": "../x",
+			"expect": "refuse",
+			"reason": "leaves the folder"
+		},
+		{
+			"id": "new-folder-refused-absolute",
+			"op": "new-folder",
+			"path": "/x",
+			"expect": "refuse",
+			"reason": "not a safe path"
+		},
+		{
+			"id": "new-folder-refused-hidden",
+			"op": "new-folder",
+			"path": ".x",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "new-folder-refused-hidden-deep",
+			"op": "new-folder",
+			"path": "docs/.drafts/x",
+			"expect": "refuse",
+			"reason": "hidden"
+		},
+		{
+			"id": "new-folder-refused-node-modules",
+			"op": "new-folder",
+			"path": "node_modules/x",
+			"expect": "refuse",
+			"reason": "installed by a tool"
+		},
+		{
+			"id": "new-folder-refused-recovery",
+			"op": "new-folder",
+			"path": "_DF-recovery/x",
+			"expect": "refuse",
+			"reason": "the recovery folder, in any case"
+		},
+		{
+			"id": "new-folder-refused-storyforge",
+			"op": "new-folder",
+			"path": "_backstage/x",
+			"expect": "refuse",
+			"reason": "storyForge's own data"
+		},
+		{
+			"id": "new-folder-refused-storyforge-backup",
+			"op": "new-folder",
+			"path": "_sf-backup/x",
+			"expect": "refuse",
+			"reason": "storyForge's own data"
+		},
+		{
+			"id": "new-document-refused-text",
+			"op": "new-document",
+			"path": "notes.txt",
+			"expect": "refuse",
+			"reason": "not markdown"
+		},
+		{
+			"id": "new-document-refused-empty",
+			"op": "new-document",
+			"path": "",
+			"expect": "refuse",
+			"reason": "the folder itself"
+		},
+		{
+			"id": "new-folder-refused-empty",
+			"op": "new-folder",
+			"path": "",
+			"expect": "refuse",
+			"reason": "the folder itself"
+		},
+		{
+			"id": "new-folder-refused-recovery-root",
+			"op": "new-folder",
+			"path": "_df-recovery",
+			"expect": "refuse",
+			"reason": "the recovery folder"
+		},
+		{
+			"id": "new-folder-refused-storyforge-root",
+			"op": "new-folder",
+			"path": "_Backstage",
+			"expect": "refuse",
+			"reason": "storyForge's own data"
 		}
 	]
 }

@@ -17,6 +17,7 @@ body {
 	font-weight: var(--ts-body-weight);
 	font-size: var(--ts-body-size);
 	line-height: 1.4;
+	font-variant-ligatures: none; /* "->" stays "->" */
 	-webkit-font-smoothing: antialiased;
 	overflow: hidden;
 }
@@ -30,7 +31,7 @@ input {
 }
 :focus-visible {
 	outline: 2px solid var(--purpose-focus-ring);
-	outline-offset: 1px;
+	outline-offset: 2px;
 }
 /* Rings are for the keyboard (shared/kit/inputMode.ts). */
 html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
@@ -67,6 +68,25 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 }
 .sf-scrollbar.is-showing {
 	opacity: 0.55;
+}
+
+/* Controls as the style guide draws them (9.1, 9.4, 9.5): an ordinary button is an outline, and it and its words turn amber under the pointer. */
+.sf-button {
+	border-radius: 5px;
+}
+.sf-button--default:not(.sf-button--icon) {
+	border-color: var(--purpose-control-border);
+	background: transparent;
+}
+.sf-button--default:not(.sf-button--icon):hover:not(:disabled) {
+	border-color: var(--purpose-accent);
+	background: transparent;
+	color: var(--purpose-accent);
+}
+.sf-dialog {
+	border: 0;
+	border-radius: 8px;
+	background: var(--purpose-menu-bg);
 }
 
 .df-panels {
@@ -173,7 +193,7 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	width: 100%;
 	border: 0;
 	background: transparent;
-	color: var(--purpose-text-muted);
+	color: var(--purpose-text);
 	font-family: var(--ts-list-family);
 	font-weight: var(--ts-list-weight);
 	font-size: var(--ts-list-size);
@@ -233,16 +253,22 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 .sf-select-row:hover,
 .sf-select-row:focus-visible,
 .sf-select-row.is-active {
-	background: var(--purpose-accent);
-	color: var(--purpose-raised-bg);
+	background: var(--purpose-row-chosen);
+	color: var(--purpose-on-row-chosen);
 }
-.sf-select-separator {
-	flex: none;
-	height: 1px;
-	margin: 4px 8px;
-	background: var(--purpose-border);
+/* What can be done with this notebook: icons, under the names. */
+.df-notebook-actions {
+	display: flex;
+	gap: var(--space-1);
+	padding-top: var(--space-1);
 }
-
+.df-hover-icon {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+}
 /* The pinned notebooks' dialog. */
 .df-pinned {
 	display: flex;
@@ -258,6 +284,9 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	font-family: var(--ts-body-bold-family);
 	font-weight: var(--ts-body-bold-weight);
 	font-size: 16px;
+}
+h3.df-pinned-title {
+	font-size: var(--ts-body-bold-size);
 }
 .df-pinned-list {
 	display: flex;
@@ -283,6 +312,9 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	gap: 2px;
 	min-width: 0;
 }
+.df-pinned-open {
+	padding-left: 9px;
+}
 .df-pinned-place {
 	overflow: hidden;
 	padding-left: 9px;
@@ -292,13 +324,11 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 .df-field {
 	width: 100%;
 	padding: 6px 8px;
-	border: 1px solid var(--purpose-border);
-	border-radius: var(--radius);
-	background: var(--purpose-editor-bg);
+	height: 32px;
+	border: 1px solid var(--purpose-control-border);
+	border-radius: 4px;
+	background: var(--purpose-panel-bg);
 	color: var(--purpose-text);
-}
-.df-field:focus-visible {
-	border-color: var(--purpose-accent);
 }
 
 .df-tree,
@@ -327,8 +357,34 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	font-variation-settings: var(--ts-list-var);
 	line-height: 1.1;
 }
+.df-field[aria-invalid] {
+	border-color: var(--purpose-trouble);
+}
 .df-tree-empty {
 	margin: var(--space-2);
+	line-height: 1.4;
+}
+/* A new page or folder being named, and a folder with nothing in it: where a row at that depth is. */
+.df-new,
+.df-folder-empty {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5em;
+	padding: 3px 8px 3px calc(8px + var(--depth, 0) * 8px);
+}
+.df-folder-empty {
+	padding-left: calc(16px + var(--depth, 0) * 8px);
+}
+.df-new > .sf-icon {
+	margin-top: 8px;
+}
+.df-new-field {
+	flex: 1;
+	min-width: 0;
+}
+.df-new-problem {
+	color: var(--purpose-trouble);
+	font-size: var(--ts-hint-size);
 	line-height: 1.4;
 }
 .df-row {

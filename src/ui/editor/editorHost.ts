@@ -1,4 +1,6 @@
-import { contextMenu, type EditorMenuHooks } from "./contextMenu";
+import { contextMenu, type TextMenuHooks } from "../../../shared/editor/contextMenu";
+import { ownMenu } from "./contextMenu";
+import type { CodexLinkSource } from "./codexLinks";
 import type { ProseSession } from "../../core/proseWriter";
 import { parseProseFile } from "../../../shared/saving/proseFile";
 import { isLibraryChapterPath } from "../../core/paths";
@@ -62,25 +64,30 @@ export class EditorHost {
 	}
 
 	/** What the right-click menu needs (Brief 28): the chapter's editor gets every row, a Codex entry in the context panel gets the ones that apply to it. */
-	private menuHooks(inChapter: boolean): EditorMenuHooks {
+	private menuHooks(inChapter: boolean, links: CodexLinkSource | null): TextMenuHooks {
 		const model = this.model;
 		return {
-			inChapter,
 			active: () => model.nav.face === "storytelling",
-			typewriter: () => ({ available: !!model.running && !model.running.readOnlyReason && !model.running.settings.readOnly, on: model.typewriterLine() !== null }),
+			typewriter: () => (inChapter ? { available: !!model.running && !model.running.readOnlyReason && !model.running.settings.readOnly, on: model.typewriterLine() !== null } : null),
 			toggleTypewriter: () => void model.toggleTypewriter(),
 			find: () => this.find(false),
 			specialCharacters: () => model.running?.settings.values.typingSpecialCharacters ?? [],
-			neighbours: () => {
-				const n = model.chapterNeighbours();
-				return { previous: n.previous !== null, next: n.next !== null, canAdd: !!model.nav.book && !!model.running && !model.running.readOnlyReason };
-			},
-			go: (which) => void model.goToNeighbour(which),
-			newChapter: () => void model.addNextChapter(),
-			showInCodex: (path) => void model.showEntryInLibrary(path),
-			nameTaken: (name) => model.codexNameTaken(name),
-			createEntry: (name) => model.createCodexEntry(name),
-			openEntry: (path) => void model.followCodexLink(path),
+			own: ownMenu(
+				{
+					inChapter,
+					neighbours: () => {
+						const n = model.chapterNeighbours();
+						return { previous: n.previous !== null, next: n.next !== null, canAdd: !!model.nav.book && !!model.running && !model.running.readOnlyReason };
+					},
+					go: (which) => void model.goToNeighbour(which),
+					newChapter: () => void model.addNextChapter(),
+					showInCodex: (path) => void model.showEntryInLibrary(path),
+					nameTaken: (name) => model.codexNameTaken(name),
+					createEntry: (name) => model.createCodexEntry(name),
+					openEntry: (path) => void model.followCodexLink(path),
+				},
+				links,
+			),
 		};
 	}
 
@@ -270,7 +277,7 @@ export class EditorHost {
 			const editorHost = el("div", { class: "sf-editor" });
 			const covered = (): boolean => (slot === "centre" ? this.model.centreCovered : slot === "codex" || slot === "archive" ? !(this.model.nav.face === "storyforge" && this.model.nav.forgeTab === slot) : false);
 			const links = this.model.codexLinksFor(project.entry(path)?.path ?? path, slot !== "archive");
-			const mounted = session ? mountSessionEditor(editorHost, session, { covered, typing: () => this.model.typingOptions(), links, onUpdate: (c, n) => this.emitText(path, c, n), spelling: this.checked(slot), ...(slot === "lore" || (slot === "centre" && isLibraryChapterPath(path)) ? { extras: [contextMenu(this.menuHooks(slot === "centre"), covered, links.source)] } : {}), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
+			const mounted = session ? mountSessionEditor(editorHost, session, { covered, typing: () => this.model.typingOptions(), links, onUpdate: (c, n) => this.emitText(path, c, n), spelling: this.checked(slot), ...(slot === "lore" || (slot === "centre" && isLibraryChapterPath(path)) ? { extras: [contextMenu(this.menuHooks(slot === "centre", links.source), covered)] } : {}), ...(slot === "centre" && isLibraryChapterPath(path) ? { typewriter: this.model.typewriterLine() } : {}) }) : mountReadOnlyEditor(editorHost, readOnlyText ?? "", { onUpdate: (c, n) => this.emitText(path, c, n) });
 			occupant = { path: session?.path ?? project.entry(path)?.path ?? path, mounted, session, offs: [] };
 			trackWriting(mounted.view);
 			if (session) this.watch(occupant, session);

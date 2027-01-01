@@ -70,9 +70,9 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 	/** Builds one level. `parentRow` is the row a submenu hangs from. */
 	const build = (list: MenuItem[], parent: { menu: HTMLElement; row: HTMLElement } | null): { menu: HTMLElement; focusRow: (i: number) => void } => {
 		const rows: (HTMLElement | null)[] = [];
-		const menu = el("div", { class: `sf-menu${list.some((x) => x.iconElement) ? " sf-menu--icons" : ""}`, attrs: { role: "menu", tabindex: "-1", ...(options.label ? { "aria-label": options.label } : {}) } });
+		const menu = el("div", { class: "sf-menu", attrs: { role: "menu", tabindex: "-1", ...(options.label ? { "aria-label": options.label } : {}) } });
 		let current = -1;
-		let sub: { menu: HTMLElement } | null = null;
+		let sub: { menu: HTMLElement; of: number } | null = null;
 		const closeSub = (): void => {
 			if (!sub) return;
 			sub.menu.remove();
@@ -90,11 +90,13 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 			if (!item.submenu || !row || item.disabled) return;
 			closeSub();
 			const child = build(item.submenu, { menu, row });
-			sub = { menu: child.menu };
+			sub = { menu: child.menu, of: i };
 			const rr = row.getBoundingClientRect();
 			document.body.append(child.menu);
 			menus.push(child.menu);
-			place(child.menu, { x: rr.right - 2, y: rr.top - 6 }, rr.left + 2);
+			// Beside a row; below an icon, which has others beside it.
+			if (item.iconElement) place(child.menu, { x: rr.left, y: rr.bottom + 9 });
+			else place(child.menu, { x: rr.right - 2, y: rr.top - 6 }, rr.left + 2);
 			if (focusFirst) child.focusRow(nextEnabledIndex(item.submenu, -1, 1));
 		};
 
@@ -111,7 +113,7 @@ export function showMenu(items: MenuItem[], at: { x: number; y: number; /** `x` 
 				return;
 			}
 			if (item.iconElement) {
-				const b = el("button", { class: "sf-menu-item sf-menu-item--icon", attrs: { role: "menuitem", type: "button", tabindex: "-1", "aria-label": item.label ?? "" }, on: { click: () => choose(item), mouseenter: closeSub } }, item.iconElement);
+				const b = el("button", { class: "sf-menu-item sf-menu-item--icon", attrs: { role: "menuitem", type: "button", tabindex: "-1", "aria-label": item.label ?? "", ...(item.submenu ? { "aria-haspopup": "menu" } : {}) }, on: { click: () => (item.submenu ? openSub(i, false) : choose(item)), mouseenter: () => sub?.of !== i && closeSub() } }, item.iconElement);
 				if (item.disabled) b.setAttribute("aria-disabled", "true");
 				attachTooltip(b, item.label ?? "");
 				menu.append(b);

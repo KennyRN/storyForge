@@ -16,6 +16,8 @@ const COMMANDS: &[&str] = &[
     "read_document",
     "save_document",
     "create_recovery",
+    "new_document",
+    "new_folder",
     "reveal_document",
     "view_get",
     "view_set",

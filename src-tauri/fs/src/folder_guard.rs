@@ -1,8 +1,8 @@
 //! documentForge's write guard, for an ordinary folder of markdown files. This is the Rust twin of
 //! `documentforge/src/folderGuard.ts`: both must give every row of `test/guard-spec/folder-guard.json` its expected result.
 //!
-//! Two things may be written, and nothing else: the text of a markdown document that already exists (compare-then-write), and
-//! a new recovery file. storyForge's guard (`guard.rs`) is separate and unchanged by anything here.
+//! Three things may be written, and nothing else: the text of a markdown document that already exists (compare-then-write), a new
+//! recovery file, and a new document or folder the author asked for, under a name that is free. storyForge's guard (`guard.rs`) is separate and unchanged by anything here.
 use crate::guard::{Decision, GuardOp};
 use crate::paths::{is_hidden_path, resolve_path};
 
@@ -28,22 +28,28 @@ fn refuse(reason: impl Into<String>) -> Decision {
     Decision::Refuse(reason.into())
 }
 
-fn check_edit(raw: &str) -> Decision {
-    let Some(p) = resolve_path(raw).filter(|p| !p.is_empty()) else { return refuse(format!("\"{raw}\" is not a safe relative path")) };
+/// A path in the author's own part of the folder: not hidden, installed, a recovery file or storyForge's.
+fn check_own(raw: &str) -> Result<String, Decision> {
+    let Some(p) = resolve_path(raw).filter(|p| !p.is_empty()) else { return Err(refuse(format!("\"{raw}\" is not a safe relative path"))) };
     if is_ignored(&p) {
-        return refuse("hidden files and node_modules are left alone");
+        return Err(refuse("hidden files and node_modules are left alone"));
     }
     let first = p.split('/').next().unwrap_or("").to_lowercase();
     if first == RECOVERY_ROOT {
-        return refuse("recovery files are kept as they are");
+        return Err(refuse("recovery files are kept as they are"));
     }
     if STORYFORGE_ROOTS.contains(&first.as_str()) {
-        return refuse("storyForge's own data is left alone");
+        return Err(refuse("storyForge's own data is left alone"));
     }
-    if !is_document_name(&p) {
-        return refuse("only markdown documents (.md and .markdown) are edited");
+    Ok(p)
+}
+
+fn check_document(raw: &str) -> Decision {
+    match check_own(raw) {
+        Ok(p) if is_document_name(&p) => Decision::Allow,
+        Ok(_) => refuse("only markdown documents (.md and .markdown) are edited"),
+        Err(refused) => refused,
     }
-    Decision::Allow
 }
 
 fn check_recovery(raw: &str) -> Decision {
@@ -57,8 +63,9 @@ fn check_recovery(raw: &str) -> Decision {
 
 pub fn check_folder_guard(op: &GuardOp) -> Decision {
     match op {
-        GuardOp::ProseWrite(path) => check_edit(path),
+        GuardOp::ProseWrite(path) | GuardOp::NewDocument(path) => check_document(path),
+        GuardOp::NewFolder(path) => check_own(path).map_or_else(|refused| refused, |_| Decision::Allow),
         GuardOp::RecoveryCreate(path) => check_recovery(path),
-        _ => refuse("documentForge only saves documents and creates recovery files"),
+        _ => refuse("documentForge only saves documents, and creates documents, folders and recovery files"),
     }
 }

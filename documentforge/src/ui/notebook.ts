@@ -1,9 +1,13 @@
+import { button } from "../../../shared/kit/button";
 import { el } from "../../../shared/kit/dom";
+import { hideTooltip } from "../../../shared/kit/tooltip";
 import { mountSelectList, type SelectRow, type SelectState } from "../../../shared/kit/selectList";
 import type { DocumentFolder } from "../documentFolder";
 import type { FolderBackend } from "../folderBackend";
 import type { PanelNotebook, Slot } from "./editorPanels";
 import { FileTree } from "./fileTree";
+import { icon } from "./icons";
+import type { NewKind } from "./newEntry";
 import type { PinnedNotebook } from "./pinned";
 
 /** What the shell says of a notebook it has opened. */
@@ -11,8 +15,9 @@ export interface NotebookInfo {
 	notebook: number;
 	/** For display, and for remembering how it was arranged. It is never sent back. */
 	root: string;
-	/** The folder's own name. */
+	/** The folder's own name, and where it is, for display. */
 	name: string;
+	place: string;
 	/** False when changes made by other programs can't be heard of. */
 	watching?: boolean;
 }
@@ -25,11 +30,14 @@ export interface NotebookHooks {
 	canClose(): boolean;
 	openFolder(book: Notebook): void;
 	openPinned(book: Notebook, index: number): void;
+	/** Pins this one, or unpins it. */
+	togglePin(book: Notebook): Promise<void>;
 	close(book: Notebook): void;
 
 	openDocument(slot: Slot, book: Notebook, path: string): void;
 	closeDocument(slot: Slot): void;
 	reveal(book: Notebook, path: string): void;
+	create(book: Notebook, kind: NewKind, path: string): Promise<boolean>;
 	where(book: Notebook, path: string): Slot | null;
 	onExpand(): void;
 }
@@ -66,12 +74,13 @@ export class Notebook implements PanelNotebook {
 			open: (slot, path) => hooks.openDocument(slot, this, path),
 			close: (slot) => hooks.closeDocument(slot),
 			reveal: (path) => this.reveal(path),
+			create: (kind, path) => hooks.create(this, kind, path),
 			where: (path) => hooks.where(this, path),
 			onExpand: () => hooks.onExpand(),
 		});
 		this.select = mountSelectList(
 			this.nameHost,
-			() => ({ title: hooks.label(this), label: `Notebook: ${hooks.label(this)}`, listLabel: "Notebooks", rows: this.rows(), onChoose: (key) => this.chosen(key) }),
+			() => ({ title: hooks.label(this), label: `Notebook: ${hooks.label(this)}`, listLabel: "Notebooks", rows: this.rows(), footer: [this.actions()], onChoose: (key) => this.chosen(key) }),
 			this.state,
 			{ onToggled: () => this.placeList() },
 		);
@@ -112,23 +121,44 @@ export class Notebook implements PanelNotebook {
 	}
 
 	private rows(): SelectRow[] {
+		const pinned = this.hooks.pinned();
+		return pinnedRows(pinned).map((r, i) => ({ ...r, active: pinned[i].notebook === this.id }));
+	}
+
+	/** What can be done with this notebook, as icons under the names. The pin is the one that takes the pin out while it is pinned. */
+	private actions(): HTMLElement {
 		const { hooks } = this;
-		const pinned = hooks.pinned();
-		return [
-			...pinnedRows(pinned).map((r, i) => ({ ...r, active: pinned[i].notebook === this.id })),
-			{ key: "open", text: "Open Folder…", separatorBefore: pinned.length > 0 },
-			...(hooks.canClose() ? [{ key: "close", text: "Close Notebook" }] : []),
-		];
+		const name = hooks.label(this);
+		const action = (of: Parameters<typeof icon>[0], tooltip: string, onClick: () => void): HTMLElement => {
+			const b = button({ iconElement: icon(of, 24), tooltip, onClick });
+			b.classList.add("df-hover-icon");
+			return b;
+		};
+		const closing = (act: () => void) => (): void => {
+			this.state.expanded = false;
+			hideTooltip();
+			this.select.render();
+			act();
+		};
+		const isPinned = hooks.pinned().some((p) => p.notebook === this.id);
+		const pin = action(isPinned ? "unpin" : "pin", `${isPinned ? "Unpin" : "Pin"} ${name}`, () => {
+			hideTooltip();
+			// The list stays open, so that the icon is seen to change.
+			void hooks.togglePin(this).then(() => this.nameHost.querySelector<HTMLElement>(".df-pin")?.focus());
+		});
+		pin.classList.add("df-pin");
+		return el(
+			"div",
+			{ class: "df-notebook-actions" },
+			action("folder-open", "Open Folder…", closing(() => hooks.openFolder(this))),
+			pin,
+			hooks.canClose() ? action("close", `Close ${name}`, closing(() => hooks.close(this))) : null,
+		);
 	}
 
 	private chosen(key: string): void {
-		const { hooks } = this;
-		if (key === "open") hooks.openFolder(this);
-		else if (key === "close") hooks.close(this);
-		else {
-			const index = Number(key.slice("pinned:".length));
-			if (hooks.pinned()[index]?.notebook !== this.id) hooks.openPinned(this, index);
-		}
+		const index = Number(key.slice("pinned:".length));
+		if (this.hooks.pinned()[index]?.notebook !== this.id) this.hooks.openPinned(this, index);
 	}
 
 	/** The list hangs from the name, fixed to the window so that the panel never cuts it off; with too little room below, it opens upwards. */

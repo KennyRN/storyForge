@@ -1,5 +1,5 @@
 /**
- * The disk, as documentForge sees it: four narrow commands over the folder that is open (`src-tauri/fs/src/folder.rs`). `invoke` is
+ * The disk, as documentForge sees it: six narrow commands over the folder that is open (`src-tauri/fs/src/folder.rs`). `invoke` is
  * Tauri's in the app and a bridge to the same Rust code in the tests.
  */
 import { checkFolderGuard, type FolderOp } from "./folderGuard";
@@ -82,5 +82,10 @@ export class FolderBackend {
 	async createRecovery(path: string, text: string): Promise<void> {
 		this.assertAllowed({ op: "recovery-create", path });
 		await this.call("create_recovery", { path, text });
+	}
+	/** A new, empty document, or a new folder. Fails with EEXIST if the name is taken. */
+	async create(kind: "file" | "folder", path: string): Promise<void> {
+		this.assertAllowed({ op: kind === "file" ? "new-document" : "new-folder", path });
+		await this.call(kind === "file" ? "new_document" : "new_folder", { path });
 	}
 }

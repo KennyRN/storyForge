@@ -48,6 +48,7 @@
 	color: var(--purpose-text-muted);
 }
 .sf-button--icon:hover:not(:disabled) {
+	background: transparent; /* an icon never gains a background */
 	color: var(--purpose-accent);
 }
 .sf-button.is-active {
@@ -255,13 +256,18 @@
 	height: 36px;
 	padding: 0;
 	vertical-align: top;
+	color: var(--purpose-text-muted);
 }
-/* The words under the icons start where the icons do. */
-.sf-menu--icons .sf-menu-item:not(.sf-menu-item--icon) {
-	padding-left: 8px;
+/* A hover icon, not a row: only its colour changes. */
+.sf-menu-item--icon:not([aria-disabled="true"]):hover,
+.sf-menu-item--icon:not([aria-disabled="true"]):focus-visible,
+.sf-menu-item--icon[aria-expanded="true"] {
+	background: transparent;
+	color: var(--purpose-accent);
 }
-.sf-menu--icons .sf-menu-tick {
-	display: none;
+/* A menu of icons alone is as wide as they are. */
+.sf-menu:not(:has(> :not(.sf-menu-item--icon))) {
+	min-width: 0;
 }
 .sf-menu-key {
 	flex: none;

@@ -43,6 +43,9 @@ pub enum GuardOp {
     BackupCreate(String),
     RecoveryCreate(String),
     CodexRename { from: String, to: String },
+    /// A new document or folder in documentForge's ordinary folder (`folder_guard.rs`). Refused here: storyForge has no such operation.
+    NewDocument(String),
+    NewFolder(String),
 }
 
 impl GuardOp {
@@ -65,6 +68,8 @@ impl GuardOp {
             "link-rewrite" => GuardOp::LinkRewrite(p()?),
             "backup-create" => GuardOp::BackupCreate(p()?),
             "recovery-create" => GuardOp::RecoveryCreate(p()?),
+            "new-document" => GuardOp::NewDocument(p()?),
+            "new-folder" => GuardOp::NewFolder(p()?),
             "rename" => {
                 let (from, to) = ft()?;
                 GuardOp::Rename { from, to }
@@ -90,7 +95,9 @@ impl GuardOp {
             | GuardOp::ProseWrite(p)
             | GuardOp::LinkRewrite(p)
             | GuardOp::BackupCreate(p)
-            | GuardOp::RecoveryCreate(p) => vec![p],
+            | GuardOp::RecoveryCreate(p)
+            | GuardOp::NewDocument(p)
+            | GuardOp::NewFolder(p) => vec![p],
             GuardOp::FrontmatterEdit { path, .. } => vec![path],
         }
     }
@@ -236,6 +243,7 @@ fn bad(raw: &str) -> Decision {
 
 pub fn check_guard(op: &GuardOp) -> Decision {
     match op {
+        GuardOp::NewDocument(_) | GuardOp::NewFolder(_) => refuse("only documentForge has this operation"),
         GuardOp::CodexRename { from, to } => {
             let Some(f) = resolve(from) else { return bad(from) };
             let Some(t) = resolve(to) else { return bad(to) };

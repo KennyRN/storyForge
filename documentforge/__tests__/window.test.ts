@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { FolderEntry } from "../src/folderBackend";
 import { defaultWidths, fitWidths, LIMITS, NOTEBOOK_MIN, shareHeights } from "../src/ui/layout";
+import { newNameProblem } from "../src/ui/newEntry";
 import { foldersAbove, treeRows } from "../src/ui/treeRows";
 import { parseViewState, parseWindowView } from "../src/ui/viewState";
 
@@ -16,6 +17,17 @@ describe("the file tree's rows", () => {
 
 	it("puts folders first, in name order, and leaves out folders that hold no document", () => {
 		expect(shown()).toEqual(["docs", "A", "b"]);
+	});
+	it("keeps a folder made here, empty as it is, with the folders above it", () => {
+		expect(treeRows(entries, new Set(["src"]), new Set(["src/empty"])).map((r) => r.path)).toEqual(["docs", "Src", "Src/empty", "A.md", "b.md"]);
+	});
+	it("says what is wrong with a new page or folder's name", () => {
+		const why = (kind: "file" | "folder", name: string, parent = ""): string | null => newNameProblem(kind, parent, name, entries);
+		for (const ok of ["Plan", "Plan.md", "v1.2", "Café, 2nd"]) expect([ok, why("file", ok)]).toEqual([ok, null]);
+		expect(why("file", "docs")).toBeNull(); // a folder's name is free for a page
+		for (const bad of ["", " ", "a/b", "a:b", "..", ".x", "x.", "CON", "nul.txt"]) expect([bad, why("file", bad) !== null, why("folder", bad) !== null]).toEqual([bad, true, true]);
+		expect([why("file", "a"), why("file", "2 FIRST", "docs"), why("folder", "src")].map((w) => w?.startsWith("There is already"))).toEqual([true, true, true]);
+		expect([why("folder", "_df-recovery"), why("folder", "node_modules")].every((w) => w?.startsWith("That name is kept"))).toBe(true);
 	});
 	it("takes only .md off a document's name, and nothing off a folder's", () => {
 		expect(treeRows([folder("v1.md"), file("v1.md/a.b.md"), file("c.MD"), file("c.markdown")], new Set(["v1.md"])).map((r) => r.name)).toEqual(["v1.md", "a.b", "c", "c.markdown"]);
@@ -70,7 +82,7 @@ describe("documentForge's theme", () => {
 	const root = fileURLToPath(new URL("../../", import.meta.url));
 	const read = (p: string): string => readFileSync(path.join(root, p), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 	const theme = read("documentforge/src/ui/theme/theme.css");
-	const palette = read("shared/theme/everforest-soft-dark.css");
+	const palette = read("shared/theme/forge-temper.css");
 
 	it("defines every property the shared editor, the shared kit and the window are drawn with", () => {
 		const drawn = ["shared/editor/editor.css", "shared/kit/kit.css", "documentforge/src/ui/app.css"].map(read).join("\n");

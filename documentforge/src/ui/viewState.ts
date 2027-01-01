@@ -2,10 +2,11 @@
 import type { Invoke } from "../folderBackend";
 import type { Widths } from "./layout";
 
-/** The window's own: the side panels' widths, and how the notebooks share the left one. */
+/** The window's own: the side panels' widths, how the notebooks share the left one, and typewriter scrolling. */
 export interface WindowView {
 	widths?: Widths;
 	heights?: number[];
+	typewriter?: boolean;
 }
 
 /** A notebook's: which of its documents were open where, and its open folders. */
@@ -13,6 +14,8 @@ export interface ViewState {
 	main?: string | null;
 	secondary?: string | null;
 	expanded?: string[];
+	/** Folders made in documentForge, which show while they are empty. */
+	kept?: string[];
 }
 
 const isWidth = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -33,14 +36,17 @@ export function parseWindowView(text: unknown): WindowView {
 	return {
 		...(isWidth(w?.tree) && isWidth(w?.secondary) ? { widths: { tree: w!.tree!, secondary: w!.secondary! } } : {}),
 		...(Array.isArray(v.heights) && v.heights.every((h) => isWidth(h) && h > 0) ? { heights: v.heights as number[] } : {}),
+		...(v.typewriter === true ? { typewriter: true } : {}),
 	};
 }
 export function parseViewState(text: unknown): ViewState {
 	const v = stored(text);
+	const list = (key: "expanded" | "kept"): Partial<ViewState> => (Array.isArray(v[key]) ? { [key]: v[key].filter((x): x is string => typeof x === "string") } : {});
 	return {
 		...(typeof v.main === "string" ? { main: v.main } : {}),
 		...(typeof v.secondary === "string" ? { secondary: v.secondary } : {}),
-		...(Array.isArray(v.expanded) ? { expanded: v.expanded.filter((x): x is string => typeof x === "string") } : {}),
+		...list("expanded"),
+		...list("kept"),
 	};
 }
 

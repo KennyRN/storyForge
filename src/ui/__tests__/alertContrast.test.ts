@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
  * The five alerts' contrast on Forge: Temper (Brief 20, decision 157), WCAG 2 on flat sRGB: `--ef-fg` on each tint (Temper's own: 5.1:1 or better, its table) and the
  * alert's edge colour on its tint (4.7:1 or better). IMPORTANT is Temper's own important teal.
  */
-const palette = readFileSync("src/ui/theme/forge-temper.css", "utf8");
+const palette = readFileSync("shared/theme/forge-temper.css", "utf8");
 const raw = (name: string): string => new RegExp(`--${name}:\\s*([^;]+);`).exec(palette)![1].trim();
 const hex = (name: string): string => {
 	const v = raw(name).replace(/\/\*.*?\*\//g, "").trim();

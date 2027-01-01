@@ -24,11 +24,15 @@ export function foldersAbove(path: string): string[] {
 
 /**
  * The rows to draw, top to bottom: in each folder its folders first, then its documents, in name order. A folder with no
- * document anywhere inside it is left out. `expanded` holds the open folders' `foldKey`s.
+ * document anywhere inside it is left out, unless it is one of `kept` (`foldKey`s), made here and still empty. `expanded` holds the open folders' `foldKey`s.
  */
-export function treeRows(entries: readonly FolderEntry[], expanded: ReadonlySet<string>): TreeRow[] {
+export function treeRows(entries: readonly FolderEntry[], expanded: ReadonlySet<string>, kept: ReadonlySet<string> = new Set()): TreeRow[] {
 	const useful = new Set<string>();
-	for (const e of entries) if (e.kind === "file") for (const f of foldersAbove(e.path)) useful.add(f);
+	for (const e of entries) {
+		const isKept = e.kind === "folder" && kept.has(foldKey(e.path));
+		if (isKept) useful.add(e.path);
+		if (isKept || e.kind === "file") for (const f of foldersAbove(e.path)) useful.add(f);
+	}
 	const inside = new Map<string, FolderEntry[]>();
 	for (const e of entries) {
 		if (e.kind === "folder" && !useful.has(e.path)) continue;

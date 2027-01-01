@@ -1,4 +1,4 @@
-//! documentForge's ordinary folder: its guard table, and its four operations on a real folder.
+//! documentForge's ordinary folder: its guard table, and its operations on a real folder.
 use serde::Deserialize;
 use serde_json::json;
 use std::fs;
@@ -27,7 +27,7 @@ struct Table {
 fn every_row_of_the_folder_table_passes() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/guard-spec/folder-guard.json");
     let table: Table = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
-    assert!(table.rows.len() >= 62, "the table has shrunk: {}", table.rows.len());
+    assert!(table.rows.len() >= 87, "the table has shrunk: {}", table.rows.len());
     let failures: Vec<String> = table
         .rows
         .iter()
@@ -137,6 +137,26 @@ fn recovery_files_are_created_and_never_overwritten() {
     assert_eq!(f.save_document("_df-recovery/docs/plan 1.md", "mine", "x").unwrap_err().code, "FORBIDDEN");
 }
 
+#[test]
+fn a_new_document_or_folder_takes_only_a_free_name_in_a_folder_that_is_there() {
+    let (dir, f) = folder();
+    put(&dir, "a.md", "one");
+    f.create_folder("Plans").unwrap();
+    f.create_document("Plans/June.md").unwrap();
+    assert_eq!(get(&dir, "Plans/June.md"), "");
+    for e in [f.create_document("a.md"), f.create_folder("a.md"), f.create_folder("Plans")] {
+        assert_eq!(e.unwrap_err().code, "EEXIST");
+    }
+    assert_eq!(get(&dir, "a.md"), "one");
+    assert_eq!(f.create_document("gone/x.md").unwrap_err().code, "ENOENT");
+    assert_eq!(f.create_folder("gone/x").unwrap_err().code, "ENOENT");
+    for p in ["notes.txt", ".x.md", "_df-recovery/x.md"] {
+        assert_eq!(f.create_document(p).unwrap_err().code, "FORBIDDEN", "{p}");
+    }
+    assert_eq!(f.create_folder("_backstage").unwrap_err().code, "FORBIDDEN");
+    assert_eq!(names(dir.path()), ["Plans", "a.md"]);
+}
+
 /// Only the Mac exchanges files in one step: elsewhere there is no swapped-out file to write into.
 #[cfg(target_os = "macos")]
 #[test]
@@ -167,6 +187,8 @@ fn never_follows_a_link() {
         assert!(f.save_document(p, "x", "y").is_err());
     }
     assert!(f.create_recovery("_df-recovery/a 1.md", "mine").is_err());
+    assert!(f.create_document("linked/new.md").is_err());
+    assert!(f.create_folder("linked/new").is_err());
     assert_eq!(names(outside.path()), ["x.md"]);
     assert_eq!(fs::read_to_string(outside.path().join("x.md")).unwrap(), "x");
 }
@@ -182,7 +204,7 @@ fn a_whole_disk_and_a_file_are_not_folders_to_open() {
 }
 
 #[test]
-fn the_window_reaches_only_the_four_commands() {
+fn the_window_reaches_only_its_own_commands() {
     let (dir, f) = folder();
     put(&dir, "a.md", "one");
     for cmd in ["write_text", "write_binary", "create_file", "create_folder", "rename", "retire", "remove_temp", "compare_write", "scan"] {
@@ -198,6 +220,8 @@ fn storyforge_still_refuses_an_ordinary_document() {
     let (dir, _f) = folder();
     put(&dir, "README.md", "one");
     let p = Project::open(dir.path(), false).unwrap();
+    assert_eq!(p.create_file("new-document", "x.md", b"").unwrap_err().code, "FORBIDDEN");
+    assert_eq!(p.create_new_folder("x").unwrap_err().code, "FORBIDDEN");
     assert_eq!(p.compare_write("prose-write", "README.md", "one", "two").unwrap_err().code, "FORBIDDEN");
     assert_eq!(p.create_file("recovery-create", "_df-recovery/a 1.md", b"x").unwrap_err().code, "FORBIDDEN");
 }

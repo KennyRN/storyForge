@@ -88,6 +88,20 @@ describe.skipIf(!available())("an ordinary folder", () => {
 		await expect(backend.createRecovery("docs/b.md", "y")).rejects.toMatchObject({ code: "FORBIDDEN" });
 	});
 
+	it("makes an empty document and a folder, never over anything", async () => {
+		const { folder, backend, get, all } = await open({ "a.md": "one\n" });
+		await folder.create("folder", "Plans");
+		await folder.create("file", "Plans/June.md");
+		expect(folder.entries().map((e) => e.path)).toEqual(["Plans", "Plans/June.md", "a.md"]);
+		const s = await folder.writer.open("Plans/June.md");
+		s.setBody("Sow.");
+		expect((await s.save()).kind).toBe("saved");
+		await expect(folder.create("file", "a.md")).rejects.toMatchObject({ code: "EEXIST" });
+		await expect(folder.create("file", "gone/x.md")).rejects.toMatchObject({ code: "ENOENT" });
+		await expect(backend.create("folder", "_backstage")).rejects.toMatchObject({ code: "FORBIDDEN" });
+		expect([get("a.md"), get("Plans/June.md"), all()]).toEqual(["one\n", "Sow.", ["Plans/June.md", "a.md"]]);
+	});
+
 	it("sees a new file once the folder is listed again, and leaves open documents alone", async () => {
 		const { folder, put } = await open({ "a.md": "one\n" });
 		const s = await folder.writer.open("a.md");

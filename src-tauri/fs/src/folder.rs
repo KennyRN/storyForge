@@ -1,13 +1,14 @@
 //! An ordinary folder of markdown files, for documentForge. It uses storyForge's own disk operations (`ops.rs`: atomic
-//! compare-then-write, exclusive create, containment) under documentForge's rules (`folder_guard.rs`), and offers four of them:
-//! list, read, save and create a recovery file. Opening writes nothing.
+//! compare-then-write, exclusive create, containment) under documentForge's rules (`folder_guard.rs`), and offers six of them:
+//! list, read, save, and create a recovery file, a document or a folder. Opening writes nothing.
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::error::{FsError, FsResult};
-use crate::folder_guard::{is_document_name, is_ignored};
+use crate::folder_guard::{check_folder_guard, is_document_name, is_ignored};
+use crate::guard::{Decision, GuardOp};
 use crate::ops::{mtime_ms, CompareOutcome, Hooks, Project};
 use crate::paths::{icloud_placeholder_target, resolve_path};
 
@@ -131,6 +132,22 @@ impl Folder {
     pub fn create_recovery(&self, rel: &str, text: &str) -> FsResult<()> {
         self.inner.create_file("recovery-create", rel, text.as_bytes())
     }
+
+    /// A new, empty document in a folder that is there. EEXIST if the name is taken: never overwrites.
+    pub fn create_document(&self, rel: &str) -> FsResult<()> {
+        if let Decision::Refuse(reason) = check_folder_guard(&GuardOp::NewDocument(rel.to_string())) {
+            return Err(FsError::forbidden(reason, rel));
+        }
+        if let Some((parent, _)) = rel.rsplit_once('/') {
+            self.inner.reveal_target(parent)?; // creating a file makes the folders above it, and one that has gone is not to come back
+        }
+        self.inner.create_file("new-document", rel, b"")
+    }
+
+    /// A new folder in a folder that is there. EEXIST if the name is taken.
+    pub fn create_folder(&self, rel: &str) -> FsResult<()> {
+        self.inner.create_new_folder(rel)
+    }
 }
 
 /// Whether a change at this path matters to an open folder: anything the listing could show, or an iCloud stub of it. The folder
@@ -149,6 +166,14 @@ pub fn dispatch_folder(folder: &Folder, cmd: &str, args: &Value) -> FsResult<Val
         "save_document" => Ok(json!(folder.save_document(arg("path")?, arg("expected")?, arg("text")?)?)),
         "create_recovery" => {
             folder.create_recovery(arg("path")?, arg("text")?)?;
+            Ok(Value::Null)
+        }
+        "new_document" => {
+            folder.create_document(arg("path")?)?;
+            Ok(Value::Null)
+        }
+        "new_folder" => {
+            folder.create_folder(arg("path")?)?;
             Ok(Value::Null)
         }
         other => Err(FsError::new("UNKNOWN", format!("unknown command {other}"), None)),

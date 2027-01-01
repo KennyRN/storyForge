@@ -19,6 +19,8 @@
     "allow-read-document",
     "allow-save-document",
     "allow-create-recovery",
+    "allow-new-document",
+    "allow-new-folder",
     "allow-reveal-document",
     "allow-view-get",
     "allow-view-set",

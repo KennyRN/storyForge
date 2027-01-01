@@ -1,38 +1,21 @@
-import { spokenName } from "../../../shared/editor/typing/characterNames";
-import { selectAll } from "@codemirror/commands";
+import { isolateHistory } from "@codemirror/commands";
 import { syntaxTree } from "@codemirror/language";
-import { Prec, type Extension } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
-import { classifyLinkTarget, codexLinkMarkdown } from "../../core/codexLinks";
+import type { EditorView } from "@codemirror/view";
+import type { MenuPlace, TextMenuHooks } from "../../../shared/editor/contextMenu";
+import { protectedAt } from "../../../shared/editor/protection";
 import { touchesProtected } from "../../../shared/editor/typing/protectedText";
-import { countWords } from "../../core/wordCount";
+import { classifyLinkTarget, codexLinkMarkdown } from "../../core/codexLinks";
 import { openCodexPicker } from "../kit/codexPicker";
 import { openDialog } from "../kit/dialog";
 import { el } from "../kit/dom";
-import { menuPoint, showMenu, type MenuItem } from "../kit/menu";
-import { isWindows } from "../../../shared/editor/platform";
 import { nameProblem } from "../screens/renameCodex";
-import { emphasisKeymap } from "../../../shared/editor/dressingView";
-import { linkAt } from "../../../shared/editor/links";
 import type { CodexLinkSource } from "./codexLinks";
-import { insertInto } from "./lastWriting";
-import { protectedAt } from "../../../shared/editor/protection";
-import { menuRows, selectionLinkable, shortcutText, unlinked, whichMenu, wholeLink, type MenuKind, type Row, type RowContext } from "./contextMenuPlan";
-import { isolateHistory } from "@codemirror/commands";
+import { ownRows, selectionLinkable } from "./contextMenuPlan";
 
-/**
- * What the right-click menu needs from the app (Brief 28). The editor host gives it for the chapter and for a Codex entry in the context panel;
- * the library side's texts get none, so they keep the system's menu (spelling is on there, decision 180).
- */
-export interface EditorMenuHooks {
-	/** False where the system's menu stays (the library side, the editing side: spelling is on there). */
-	active(): boolean;
-	/** The chapter editor (all the rows) or a Codex entry (without the chapter rows and Typewriter Scrolling). */
+/** What storyForge's own rows of the right-click menu need from the app (Brief 28); the menu itself is the shared editor's. */
+export interface OwnMenuHooks {
+	/** The chapter editor (all the rows) or a Codex entry (without the chapter rows). */
 	inChapter: boolean;
-	typewriter(): { available: boolean; on: boolean };
-	toggleTypewriter(): void;
-	find(): void;
-	specialCharacters(): string[];
 	neighbours(): { previous: boolean; next: boolean; canAdd: boolean };
 	go(which: "previous" | "next"): void;
 	newChapter(): void;
@@ -43,9 +26,6 @@ export interface EditorMenuHooks {
 	/** Opens an entry in the context panel (the storytelling side's route). */
 	openEntry(path: string): void;
 }
-
-/** Paste from a page-drawn menu would have to read the clipboard, which the webview asks the author to allow each time. Until that is ruled on, the row is greyed (Brief 28 §1). */
-export const PASTE_FROM_MENU_WORKS = false;
 
 const hasLinkLike = (view: EditorView, from: number, to: number): boolean => {
 	let found = false;
@@ -60,55 +40,21 @@ const hasLinkLike = (view: EditorView, from: number, to: number): boolean => {
 	return found;
 };
 
-const paragraphAt = (view: EditorView, pos: number): { from: number; to: number } => {
-	const doc = view.state.doc;
-	let first = doc.lineAt(pos);
-	let last = first;
-	while (first.number > 1 && doc.line(first.number - 1).text.trim() !== "") first = doc.line(first.number - 1);
-	while (last.number < doc.lines && doc.line(last.number + 1).text.trim() !== "") last = doc.line(last.number + 1);
-	return { from: first.from, to: last.to };
-};
-
-/** The extension: a right-click, the menu key and Shift-F10 open the app's own menu where the hooks say it applies. */
-export function contextMenu(hooks: EditorMenuHooks, covered: () => boolean, links: CodexLinkSource | null): Extension {
-	const open = (view: EditorView, pointer: { x: number; y: number; pos: number | null }): boolean => {
-		const sel = view.state.selection.main;
-		const probe = pointer.pos ?? sel.head;
-		const link = linkAt(view.state, probe);
-		const decided = whichMenu({ selection: { from: sel.from, to: sel.to }, pos: pointer.pos, link: link ? { from: link.from, to: link.to } : null });
-		if (decided.caretTo !== null) view.dispatch({ selection: { anchor: decided.caretTo } });
-		const kind: MenuKind = decided.kind;
-		const readOnly = view.state.readOnly || !view.contentDOM.isContentEditable;
-		const range = view.state.selection.main;
-		const text = view.state.sliceDoc(range.from, range.to);
-		const prot = protectedAt(view.state, range.head);
-		const linkable = range.from !== range.to && selectionLinkable(text, !prot || touchesProtected(prot, range.from, range.to) || hasLinkLike(view, range.from, range.to));
+/** The chapter and Codex rows, and what they do. */
+export function ownMenu(hooks: OwnMenuHooks, links: CodexLinkSource | null): NonNullable<TextMenuHooks["own"]> {
+	return ({ view, kind, readOnly, selection: snapshot, link }: MenuPlace) => {
+		const { from, to, text } = snapshot;
+		const prot = protectedAt(view.state, view.state.selection.main.head);
+		const linkable = from !== to && selectionLinkable(text, !prot || touchesProtected(prot, from, to) || hasLinkLike(view, from, to));
 		const target = link && links ? classifyLinkTarget(links.fromFile, link.target, links.world()) : null;
 		const entryPath = target && target.kind === "codex" ? target.path : null;
-		const tw = hooks.typewriter();
 		const nb = hooks.neighbours();
-		const ctx: RowContext = {
-			kind,
-			inChapter: hooks.inChapter,
-			readOnly,
-			typewriterOn: tw.on,
-			typewriterAvailable: tw.available,
-			hasPrevious: nb.previous,
-			hasNext: nb.next,
-			canAddChapter: nb.canAdd,
-			linkable,
-			linkIsEntry: entryPath !== null && links?.live === true,
-			wordsInSelection: countWords(text),
-			hasEntries: !!links && links.entries().some((e) => !e.archived),
-			pasteWorks: PASTE_FROM_MENU_WORKS,
-		};
 
 		const insertLink = (from: number, to: number, words: string, entry: string): void => {
 			if (!links) return;
 			view.dispatch({ changes: { from, to, insert: codexLinkMarkdown(links.fromFile, entry, words) }, userEvent: "input.type", annotations: isolateHistory.of("full"), scrollIntoView: true });
 			view.focus();
 		};
-		const snapshot = { from: range.from, to: range.to, text };
 		const stillThere = (): boolean => view.state.sliceDoc(snapshot.from, snapshot.to) === snapshot.text;
 
 		const linkToEntry = (): void => {
@@ -180,38 +126,8 @@ export function contextMenu(hooks: EditorMenuHooks, covered: () => boolean, link
 			input.select();
 		};
 
-		const takeWholeLink = (command: "cut" | "copy"): void => {
-			view.focus();
-			const before = view.state.selection.main;
-			const own = link && kind === "link" && before.from === before.to;
-			if (own && link) view.dispatch({ selection: { anchor: link.from, head: link.to } });
-			document.execCommand(command);
-			if (own && command === "copy") view.dispatch({ selection: { anchor: before.anchor, head: before.head } });
-		};
-		const clip = (command: "cut" | "copy"): void => {
-			if (kind === "link") return takeWholeLink(command);
-			view.focus();
-			document.execCommand(command);
-		};
-
-		const run = (id: Row["id"]): void => {
+		const run = (id: string): void => {
 			switch (id) {
-				case "select-paragraph": {
-					const p = paragraphAt(view, view.state.selection.main.head);
-					view.dispatch({ selection: { anchor: p.from, head: p.to } });
-					view.focus();
-					return;
-				}
-				case "select-all":
-					view.focus();
-					selectAll(view);
-					return;
-				case "find":
-					hooks.find();
-					return;
-				case "typewriter":
-					hooks.toggleTypewriter();
-					return;
 				case "link-to-entry":
 					return linkToEntry();
 				case "new-entry":
@@ -222,81 +138,16 @@ export function contextMenu(hooks: EditorMenuHooks, covered: () => boolean, link
 					return hooks.go("next");
 				case "new-chapter":
 					return hooks.newChapter();
-				case "cut":
-				case "copy":
-					return clip(id);
-				case "bold":
-				case "italic":
-					view.focus();
-					emphasisKeymap[id === "bold" ? 0 : 1].run(view);
-					return;
 				case "open-entry":
 					if (entryPath && links) links.open(entryPath);
 					return;
 				case "show-in-codex":
 					if (entryPath) hooks.showInCodex(entryPath);
 					return;
-				case "remove-link":
-					if (link) {
-						const words = unlinked(wholeLink(view.state.doc.toString(), link));
-						view.dispatch({ changes: { from: link.from, to: link.to, insert: words }, userEvent: "input.format", annotations: isolateHistory.of("full") });
-						view.focus();
-					}
-					return;
 				default:
 			}
 		};
-
-		const characters = hooks.specialCharacters();
-		const items: MenuItem[] = [];
-		for (const row of menuRows(ctx)) {
-			if (row.gapBefore) items.push({ gap: true });
-			if (row.quiet) {
-				items.push({ label: row.label, quiet: true });
-				continue;
-			}
-			const item: MenuItem = {
-				label: row.label,
-				...(row.shortcut ? { shortcut: shortcutText(row.shortcut, isWindows) } : {}),
-				...(row.checked !== undefined ? { checked: row.checked } : {}),
-				...(row.disabled ? { disabled: true, ...(row.reason ? { title: row.reason } : {}) } : {}),
-				...(row.id === "special-characters"
-					? {
-							submenu: characters.length
-								? characters.map((c): MenuItem => ({ label: c, title: spokenName(c), onSelect: () => insertInto(view, c) }))
-								: [{ label: "None: add some in Settings", disabled: true }],
-						}
-					: { onSelect: () => run(row.id) }),
-			};
-			items.push(item);
-		}
-		showMenu(items, { x: pointer.x, y: pointer.y }, { label: "Text", returnTo: view.contentDOM });
-		return true;
+		const rows = ownRows({ kind, inChapter: hooks.inChapter, readOnly, hasPrevious: nb.previous, hasNext: nb.next, canAddChapter: nb.canAdd, linkable, linkIsEntry: entryPath !== null && links?.live === true, hasEntries: !!links && links.entries().some((e) => !e.archived) });
+		return { rows, run };
 	};
-
-	return [
-		EditorView.domEventHandlers({
-			contextmenu(event, view) {
-				if (!hooks.active()) return false;
-				event.preventDefault();
-				if (covered()) return true;
-				const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
-				return open(view, { x: event.clientX, y: event.clientY, pos });
-			},
-		}),
-		// From the keyboard: the menu key and Shift-F10 open the menu that fits, at the caret.
-		Prec.high(
-			keymap.of(
-				["ContextMenu", "Shift-F10"].map((key) => ({
-					key,
-					run: (view: EditorView) => {
-						if (!hooks.active() || covered()) return false;
-						const at = view.coordsAtPos(view.state.selection.main.head);
-						const p = at ? { x: at.left, y: at.bottom } : menuPoint(view.contentDOM);
-						return open(view, { ...p, pos: null });
-					},
-				})),
-			),
-		),
-	];
 }

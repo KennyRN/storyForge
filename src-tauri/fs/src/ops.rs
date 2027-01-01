@@ -324,10 +324,10 @@ impl Project {
     }
 
     /// Exclusive create: fails with EEXIST if `rel` exists, and never overwrites. `op` is `create-file`,
-    /// `backup-create` or `recovery-create`.
+    /// `backup-create`, `recovery-create` or `new-document`.
     pub fn create_file(&self, op: &str, rel: &str, content: &[u8]) -> FsResult<()> {
         let guard_op = GuardOp::from_spec(op, Some(rel), None, None, None).map_err(|m| FsError::new("UNKNOWN", m, Some(rel)))?;
-        if !matches!(guard_op, GuardOp::CreateFile(_) | GuardOp::BackupCreate(_) | GuardOp::RecoveryCreate(_)) {
+        if !matches!(guard_op, GuardOp::CreateFile(_) | GuardOp::BackupCreate(_) | GuardOp::RecoveryCreate(_) | GuardOp::NewDocument(_)) {
             return Err(FsError::forbidden(format!("{op} is not a create operation"), rel));
         }
         self.guard(&guard_op, rel)?;
@@ -358,6 +358,13 @@ impl Project {
         self.guard(&GuardOp::CreateFolder(rel.to_string()), rel)?;
         let abs = self.inside(rel)?;
         fs::create_dir_all(&abs).map_err(|e| io_err(&e, rel))
+    }
+
+    /// Makes one folder in a folder that is there: EEXIST if the name is taken, by anything.
+    pub fn create_new_folder(&self, rel: &str) -> FsResult<()> {
+        self.guard(&GuardOp::NewFolder(rel.to_string()), rel)?;
+        let abs = self.inside(rel)?;
+        fs::create_dir(&abs).map_err(|e| io_err(&e, rel))
     }
 
     /// Compare-then-write (docs/tauri-shell.md §4). Writes `text` only if the file still holds exactly

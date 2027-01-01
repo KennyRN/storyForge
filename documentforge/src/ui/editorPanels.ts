@@ -1,4 +1,6 @@
+import { contextMenu, type TextMenuHooks } from "../../../shared/editor/contextMenu";
 import { mountReadOnlyEditor, mountSessionEditor, type MountedEditor, openFind, openFindReplace, redo, undo } from "../../../shared/editor/editor";
+import { DEFAULT_SPECIAL_CHARACTERS } from "../../../shared/editor/typing/defaults";
 import { el, fill } from "../../../shared/kit/dom";
 import { noticeIcon } from "../../../shared/kit/noticeIcons";
 import type { NoticeCenter } from "../../../shared/kit/notices";
@@ -52,6 +54,7 @@ export class EditorPanels {
 	private active: Slot = "main";
 	private endingsShown = new Set<string>();
 	private readonly gone = new WeakSet<PanelNotebook>();
+	private typewriterOn = false;
 
 	constructor(
 		private readonly hosts: Record<Slot, HTMLElement>,
@@ -145,7 +148,31 @@ export class EditorPanels {
 			return { book, path, body: el("div", { class: "sf-editor-pane" }, banner, editor), mounted: mountReadOnlyEditor(editor, parseProseFile(text).body) };
 		}
 		this.listen(book, session);
-		return { book, path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { spelling: true }), session };
+		const occupant: Occupant = { book, path: session.path, body: el("div", { class: "sf-editor-pane" }, editor), mounted: mountSessionEditor(editor, session, { spelling: false, typewriter: null, extras: [contextMenu(this.textMenu(() => occupant))] }), session };
+		return occupant;
+	}
+
+	/** storyForge's right-click menu, without its chapter and Codex rows. As there, only the main editor has typewriter scrolling. */
+	private textMenu(of: () => Occupant): TextMenuHooks {
+		return {
+			active: () => true,
+			typewriter: () => (this.held.main === of() ? { available: true, on: this.typewriterOn } : null),
+			toggleTypewriter: () => {
+				this.setTypewriter(!this.typewriterOn);
+				this.hooks.onChange();
+			},
+			find: () => openFind(of().mounted.view),
+			specialCharacters: () => DEFAULT_SPECIAL_CHARACTERS,
+		};
+	}
+
+	/** Typewriter scrolling in the main editor. */
+	get typewriter(): boolean {
+		return this.typewriterOn;
+	}
+	setTypewriter(on: boolean): void {
+		this.typewriterOn = on;
+		for (const slot of SLOTS) this.held[slot]?.mounted.setTypewriter?.(on && slot === "main" ? "middle" : null);
 	}
 
 	/** Says so when a save goes wrong or a document changes outside. Both stop when the session closes. */
@@ -244,6 +271,7 @@ export class EditorPanels {
 
 	private changed(): void {
 		for (const slot of SLOTS) this.draw(slot);
+		this.setTypewriter(this.typewriterOn); // a document may have moved to the other panel
 		this.hooks.onChange();
 	}
 
