@@ -734,11 +734,11 @@ test("the chevron's menu is three icons: open a folder in the notebook's place, 
 	await open();
 	await expect(item("Open a folder in place of Recipes")).toBeVisible();
 	await page.keyboard.press("Escape");
-	// The dialog pins the open ones that aren't, and unpins.
+	// The dialog adds the open ones that aren't favourites, and takes them off.
 	await menu(page, "Favourite Notebooks");
 	await dialog(page).getByRole("button", { name: "Remove Recipes from Favourites" }).click();
 	await expect(dialog(page).getByRole("button", { name: "Add Recipes to Favourites" })).toBeVisible();
-	await expect(dialog(page).getByRole("button", { name: "Pin Second" })).toBeVisible();
+	await expect(dialog(page).getByRole("button", { name: "Add Second to Favourites" })).toBeVisible();
 });
 
 const rgb = (page: Page, purpose: string): Promise<string> =>
