@@ -1,4 +1,4 @@
-import { createElement, type IconNode, PanelRight } from "lucide";
+import { createElement, type IconNode } from "lucide";
 
 /** The Codex list's solid folder: the same shape as `FOLDER_FILLED` in storyForge's src/ui/kit/icons.ts. */
 const FOLDER_FILLED: IconNode = [
@@ -24,18 +24,23 @@ const FOLDER = "M10.5 19h-5.5a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0
 const FOLDER_HEART: IconNode = [["path", { d: FOLDER }], ["path", { d: HEART }]];
 const FOLDER_HEART_FILLED: IconNode = [["path", { d: FOLDER }], ["path", { d: HEART, fill: "currentColor" }]];
 
+/** Which panel a document is in, supplied by Kenny: Tabler's filled circle-chevron-right for the centre, circle-chevrons-right for the right. */
+const IN_MAIN: IconNode = [["path", { d: "M12 2c5.523 0 10 4.477 10 10a10 10 0 0 1 -20 0c0 -5.523 4.477 -10 10 -10m-.293 6.293a1 1 0 0 0 -1.414 0l-.083 .094a1 1 0 0 0 .083 1.32l2.292 2.293l-2.292 2.293a1 1 0 0 0 1.414 1.414l3 -3a1 1 0 0 0 0 -1.414z" }]];
+const IN_SECONDARY: IconNode = [["path", { d: "M12.073 1.868c5.494 .04 9.926 4.505 9.926 10c0 5.494 -4.432 9.959 -9.926 10c-5.494 .04 -9.992 -4.36 -10.073 -9.853v-.295c.081 -5.493 4.579 -9.893 10.073 -9.852m-2.366 6.425a1 1 0 0 0 -1.414 0l-.083 .094a1 1 0 0 0 .083 1.32l2.292 2.293l-2.292 2.293a1 1 0 0 0 1.414 1.414l3 -3a1 1 0 0 0 0 -1.414zm4 0a1 1 0 0 0 -1.414 0l-.083 .094a1 1 0 0 0 .083 1.32l2.292 2.293l-2.292 2.293a1 1 0 0 0 1.414 1.414l3 -3a1 1 0 0 0 0 -1.414z" }]];
+
 /** Close: Tabler's circle-x, as in storyForge's src/ui/kit/actionIcons.ts. */
 const CIRCLE_X: IconNode = [
 	["path", { d: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" }],
 	["path", { d: "M10 10l4 4m0 -4l-4 4" }],
 ];
 
-/** Lucide icons (ISC; see Icon Licences.md). Importing only these keeps the bundle to them. */
-const ICONS = { "folder-filled": FOLDER_FILLED, chevron: CHEVRON, secondary: PanelRight, "folder-open": FOLDER_OPEN, "folder-plus": FOLDER_PLUS, pin: PIN, unpin: PIN_OFF, favourite: FOLDER_HEART, unfavourite: FOLDER_HEART_FILLED, close: CIRCLE_X } satisfies Record<string, IconNode>;
+const ICONS = { "folder-filled": FOLDER_FILLED, chevron: CHEVRON, "in-main": IN_MAIN, "in-secondary": IN_SECONDARY, "folder-open": FOLDER_OPEN, "folder-plus": FOLDER_PLUS, pin: PIN, unpin: PIN_OFF, favourite: FOLDER_HEART, unfavourite: FOLDER_HEART_FILLED, close: CIRCLE_X } satisfies Record<string, IconNode>;
+
+const FILLED: ReadonlySet<string> = new Set(["folder-filled", "in-main", "in-secondary"]);
 
 /** An icon in the current text colour. Decorative: the control it sits in carries the label. */
 export function icon(name: keyof typeof ICONS, size = 16): SVGElement {
-	const svg = createElement(ICONS[name], { width: size, height: size, "aria-hidden": "true", ...(name === "folder-filled" ? { fill: "currentColor", stroke: "none" } : {}) });
+	const svg = createElement(ICONS[name], { width: size, height: size, "aria-hidden": "true", ...(FILLED.has(name) ? { fill: "currentColor", stroke: "none" } : {}) });
 	svg.classList.add("sf-icon");
 	return svg;
 }

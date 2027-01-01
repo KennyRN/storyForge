@@ -556,7 +556,7 @@ h3.df-favourites-title {
 .df-row:focus-visible {
 	outline-offset: -2px;
 }
-/* Open in the secondary editor: a quieter block, with that editor's icon. */
+/* Open in the secondary editor: a quieter block. Each has its panel's mark: one chevron for the centre, two for the right. */
 .df-row.is-beside {
 	background: var(--purpose-raised-hover);
 }
@@ -579,6 +579,7 @@ h3.df-favourites-title {
 	border: 0;
 }
 .df-row[data-kind="file"]:hover,
+.df-row.is-here,
 .df-row.is-beside {
 	padding-right: 28px;
 }
@@ -586,6 +587,7 @@ h3.df-favourites-title {
 	visibility: hidden;
 }
 .df-row:hover .df-row-action,
+.df-row.is-here .df-row-action,
 .df-row.is-beside .df-row-action {
 	visibility: visible;
 	background: transparent;

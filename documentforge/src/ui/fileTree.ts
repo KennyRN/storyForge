@@ -238,11 +238,12 @@ export class FileTree {
 			r.kind === "folder" ? icon("folder-filled") : null,
 		);
 		node.style.setProperty("--depth", String(r.depth));
-		if (r.kind === "file") {
+		if (slot === "main") node.append(el("span", { class: "df-row-action" }, icon("in-main"))); // a mark, not a button: the row itself opens it there
+		else if (r.kind === "file") {
 			// One button for the secondary editor: it opens the document there, and closes it again.
 			const there = slot === "secondary";
 			const beside = button({
-				iconElement: icon("secondary", 14),
+				iconElement: icon("in-secondary"),
 				tooltip: there ? "Close Secondary Editor" : "Open in Secondary Editor",
 				onClick: (e) => {
 					e.stopPropagation();

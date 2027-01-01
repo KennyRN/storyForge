@@ -334,9 +334,29 @@ test("the list is drawn as the Codex is: a folder's icon after its name, a line 
 	expect(at.inside - at.name.left).toBeCloseTo(8, 0);
 	await row(page, "pests.md").click();
 	await page.mouse.move(700, 400);
+	await expect(row(page, "pests.md")).toHaveAttribute("aria-selected", "true"); // opening draws the list again
 	const css = (l: Locator, p: string) => l.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
 	expect(await css(row(page, "pests.md"), "background-color")).toBe(await css(page.locator(".df-tree"), "color"));
 	expect(await css(row(page, "pests.md"), "color")).toBe(await css(page.locator(".df-tree"), "background-color"));
+});
+
+test("a mark on its row says which panel a document is open in: one chevron for the centre, two for the right", async ({ page }) => {
+	await start(page);
+	const mark = (name: string): Locator => row(page, name).locator(".df-row-action");
+	await row(page, "notes").click();
+	await row(page, "README.md").click();
+	await row(page, "pests.md").hover();
+	await mark("pests.md").click(); // under the pointer, the button that opens it on the right
+	await page.mouse.move(700, 400);
+	await expect(mark("README.md")).toBeVisible();
+	await expect(mark("pests.md")).toBeVisible();
+	const chevrons = (name: string): Promise<number> => mark(name).locator("path").evaluate((p) => p.getAttribute("d")!.split("a1 1 0 0 0 1.414 1.414").length - 1);
+	expect([await chevrons("README.md"), await chevrons("pests.md")]).toEqual([1, 2]);
+	expect(await row(page, "README.md").getByRole("button").count()).toBe(0);
+	await expect(page.locator(".df-row-action:visible")).toHaveCount(2);
+	await mark("pests.md").click();
+	await page.mouse.move(700, 400);
+	await expect(page.locator(".df-row-action:visible")).toHaveCount(1);
 });
 
 test("a click on the document in the secondary editor closes it, saved, and leaves the main one; so does Return", async ({ page }) => {
