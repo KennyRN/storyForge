@@ -590,11 +590,14 @@ h3.df-favourites-title {
 .df-row:hover,
 .df-row.is-here {
 	background: var(--purpose-list);
-	color: var(--purpose-editor-bg);
+	color: var(--purpose-on-list);
 }
 .df-row.is-beside {
 	background: var(--purpose-list-beside);
-	color: var(--purpose-editor-bg);
+	color: var(--purpose-on-list);
+}
+.df-row:is(:hover, .is-here, .is-beside) .df-row-within {
+	opacity: 1;
 }
 /* At the row's right end, over it, so that a row is as tall with them as without. */
 .df-row-action {

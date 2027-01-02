@@ -88,8 +88,11 @@
 	--ts-list-weight: 400;
 	--ts-list-size: 16px;
 	--ts-list-var: normal;
-	--purpose-list: var(--purpose-text);
-	--purpose-list-beside: var(--role-accent-pressed); /* the row of the document in the secondary editor */
+	/* Kenny, 2 January 2027: the Codex and what is related to it take the theme's secondary colour, blue in Temper, for words and highlight, and
+	   its first shade for a second highlight. The words on both are the darkest in the palette: 5.7 to 1 on the first, 3.8 on the second. */
+	--purpose-list: var(--blue-an00);
+	--purpose-list-beside: var(--blue-sh01); /* the row of the document in the secondary editor */
+	--purpose-on-list: var(--purpose-panel-bg);
 
 	--gap: 28px; /* between two panels' cards, half on each side of the divider */
 	--half-gap: 14px;

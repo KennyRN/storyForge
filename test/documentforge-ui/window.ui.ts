@@ -337,7 +337,7 @@ test("the list is drawn as the Codex is: a folder's icon after its name, a line 
 	await expect(row(page, "pests.md")).toHaveAttribute("aria-selected", "true"); // opening draws the list again
 	const css = (l: Locator, p: string) => l.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
 	expect(await css(row(page, "pests.md"), "background-color")).toBe(await css(page.locator(".df-tree"), "color"));
-	expect(await css(row(page, "pests.md"), "color")).toBe(await css(page.locator(".df-tree"), "background-color"));
+	expect(await css(row(page, "pests.md"), "color")).toBe(await css(page.locator("body"), "background-color"));
 });
 
 test("a mark on its row says which panel a document is open in: one chevron for the centre, two for the right", async ({ page }) => {
@@ -355,7 +355,7 @@ test("a mark on its row says which panel a document is open in: one chevron for 
 	await expect(page.locator(".df-row-action:visible")).toHaveCount(2);
 	// Another block for the right one, in the same family.
 	const fill = (name: string): Promise<string> => row(page, name).evaluate((r) => getComputedStyle(r).backgroundColor);
-	expect([await fill("README.md"), await fill("pests.md")]).toEqual(["rgb(188, 170, 141)", "rgb(178, 146, 81)"]);
+	expect([await fill("README.md"), await fill("pests.md")]).toEqual(["rgb(130, 159, 196)", "rgb(96, 128, 166)"]);
 });
 
 test("a click on a row's chevron swaps the two panels' documents, with their unsaved words and undo; with one empty, the document changes sides", async ({ page }) => {
