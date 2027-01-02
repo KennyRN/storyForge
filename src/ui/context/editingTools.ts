@@ -1,20 +1,24 @@
 import { debounce } from "../../core/debounce";
-import { EDITING_CHECKS, helperFinds, examineChapter, examineDepth, STYLE, STYLE_GROUPS, withDoubled, type ChapterScores, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds } from "../../core/editingChecks";
+import { EDITING_CHECKS, helperFinds, examineChapter, examineDepth, STYLE, STYLE_GROUPS, withDoubled, type ChapterScores, type EditingCheckId, type EditingFind, type EditingFinds, type HelperFinds, type Stretch } from "../../core/editingChecks";
 import type { CheckReport } from "../../../shared/checking/report";
 import type { NarrationTense } from "../../../shared/checking/tenses";
 import { el, fill } from "../kit/dom";
 import type { AppModel } from "../model";
-import { average, mountChapterScores } from "./chapterScores";
+import { mountChapterScores } from "./chapterScores";
+import { mountDepthPanel } from "./depthPanel";
 import { SIDES } from "../sides";
 
 /** The most finds listed for one tool; all of them are still counted, and marked in the text. */
 const MOST_LISTED = 200;
 const WAIT_MS = 300;
+const average = (all: readonly Stretch[]): number => Math.round(all.reduce((n, s) => n + s.words, 0) / all.length);
+const longest = (all: readonly Stretch[]): Stretch => all.reduce((a, b) => (b.words > a.words ? b : a));
 
 /**
  * The editing side's tools, at the top of the context panel (decision 181): one row for each check with its count. Opening one lists its finds and
  * marks them in the chapter; choosing a find goes to it there. One tool is open at a time. The matters of taste are kept together under Style,
- * which opens to a row for each, in three groups; the chapter's average sentence is said beside the first.
+ * which opens to a row for each, in groups. Sentences and Paragraphs give the chapter's average length and a row that goes to the longest; Depth
+ * Check (docs/depth-check.md) is the last row.
  *
  * **The tools only read.** They follow the chapter's text through `EditorHost.watchText`, as the read-only chapter text does, and never reach the
  * prose writer, a session or the disk (an architecture test). Changing the words is the author's own typing in the chapter.
@@ -47,13 +51,28 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 	};
 	const rows = EDITING_CHECKS.map(makeRow);
 	const style = makeRow(STYLE);
-	const averageSentence = el("span", {});
-	fill(style.body, el("p", { class: "sf-editing-hint", text: STYLE.hint }), ...STYLE_GROUPS.map((g) => el("div", { class: "sf-editing-group", attrs: { role: "group", "aria-label": g.label } }, el("p", { class: "sf-editing-hint sf-editing-group-name" }, el("span", { text: g.label }), g.id === "sentences" ? averageSentence : null), ...rows.filter((r) => r.check.style === g.id).flatMap((r) => [r.button, r.body]))));
+	const goTo = (place: { from: number; to: number }): void => void (path && model.editors?.goTo(path, place));
+	/** A group's average, for its name's line, and the row that goes to its longest. */
+	const makeLengths = (of: "sentences" | "paragraphs", label: string) => {
+		const mean = el("span", {});
+		const words = el("span", { class: "sf-editing-count" });
+		const button = el("button", { class: "sf-editing-tool", dataset: { editTool: STYLE.id }, attrs: { type: "button" }, on: { click: () => scores?.[of].length && goTo(longest(scores[of])) } }, el("span", { class: "sf-editing-name", text: label }), words);
+		const draw = (): void => {
+			const all = scores?.[of] ?? [];
+			mean.textContent = all.length ? `average ${average(all)} words` : "";
+			words.textContent = all.length ? String(longest(all).words) : "";
+			button.hidden = all.length === 0;
+		};
+		return { mean, button, draw };
+	};
+	const lengths: Partial<Record<(typeof STYLE_GROUPS)[number]["id"], ReturnType<typeof makeLengths>>> = { sentences: makeLengths("sentences", "Show Longest Sentence"), paragraphs: makeLengths("paragraphs", "Show Longest Paragraph") };
+	const depthHost = el("div", { class: "sf-editing-group sf-depth-group" });
+	fill(style.body, el("p", { class: "sf-editing-hint", text: STYLE.hint }), ...STYLE_GROUPS.map((g) => el("div", { class: "sf-editing-group", attrs: { role: "group", "aria-label": g.label } }, el("p", { class: "sf-editing-hint sf-editing-group-name" }, el("span", { text: g.label }), lengths[g.id]?.mean ?? null), lengths[g.id]?.button ?? null, ...rows.filter((r) => r.check.style === g.id).flatMap((r) => [r.button, r.body]))), depthHost);
 	const nothing = el("p", { class: "sf-editing-hint", text: "Open a chapter to edit it." });
 	const card = el("div", { class: "sf-editing-card" }, nothing, ...[...rows.filter((r) => !r.check.style), style].flatMap((r) => [r.button, r.body]));
 	fill(host, card);
-	const goTo = (place: { from: number; to: number }): void => void (path && model.editors?.goTo(path, place));
-	const { draw: drawScores, depth } = mountChapterScores(scoresHost, goTo, {
+	const drawScores = mountChapterScores(scoresHost);
+	const depth = mountDepthPanel(depthHost, card, {
 		examine: () => {
 			const now = path ? (model.editors?.liveText(path) ?? null) : null;
 			return now === null ? null : { text: now, report: examineDepth(now, model.peopleNames()) };
@@ -61,8 +80,8 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 		goTo,
 		viewpoint: () => model.viewpointName(),
 		onMarks: () => {
-			// One thing is marked at a time: a list of Depth Check's puts the open tool away, as a tool does the list.
-			if (depth.marks() && open) open = isStyle(open) ? STYLE.id : null;
+			// One thing is marked at a time: a list of Depth Check's puts the open check away, as a check does the list.
+			if (depth.marks()) open = STYLE.id;
 			draw();
 		},
 	});
@@ -72,7 +91,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 		if (id === STYLE.id) open = isStyle(open) ? null : id;
 		else if (open === id) open = isStyle(id) ? STYLE.id : null;
 		else open = id;
-		if (open && open !== STYLE.id) depth.closeList();
+		if (open !== STYLE.id) depth.closeList();
 		checkSoon.cancel();
 		check(); // against the text as it is now, not as it was a moment ago
 	};
@@ -165,7 +184,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 		}
 		const styleOpen = finds !== null && isStyle(open);
 		style.button.hidden = finds === null;
-		averageSentence.textContent = scores?.sentences.length ? `average ${average(scores.sentences)} words` : "";
+		for (const l of Object.values(lengths)) l.draw();
 		style.count.textContent = String(rows.reduce((sum, r) => sum + (r.check.style ? (findsOf(r.check.id)?.length ?? 0) : 0), 0));
 		style.button.setAttribute("aria-expanded", String(styleOpen));
 		style.button.classList.toggle("is-active", styleOpen);
@@ -212,7 +231,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 			reset: check,
 			update: (changes) => {
 				// Until the next check, each find keeps to its own words, so choosing one straight after typing still goes to the right place.
-				for (const f of new Set([...openFinds(), ...Object.values(helped?.finds ?? {}).flat(), ...(scores?.paragraphs ?? [])])) {
+				for (const f of new Set([...openFinds(), ...Object.values(helped?.finds ?? {}).flat(), ...(scores?.sentences ?? []), ...(scores?.paragraphs ?? [])])) {
 					f.from = changes.mapPos(f.from, 1);
 					f.to = Math.max(f.from, changes.mapPos(f.to, -1));
 				}

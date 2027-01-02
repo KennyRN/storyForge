@@ -28,9 +28,9 @@
 - New: **Homophones** shows words that sound or look like another, with what each one means.
 - New: **Passive sentences.**
 - New: **Style** holds the matters of taste in three groups: sentences (with their average length), words, and phrases. Doubled words are now in Grammar.
-- New: **the chapter's scores**, in a box that is always at the foot of the editing side's panel: its Flesch Reading Ease, and its average and longest paragraph.
+- New: **the chapter's Flesch Reading Ease**, in a box that is always at the foot of the editing side's panel. Style gives its average sentence and paragraph, and shows the longest of each.
 - Changed: on the editing side, **a Codex entry opens under the Codex list** in the left panel, with its row at the top of the list. Click it again to close it.
-- New: **Depth Check**, beneath the chapter's scores. Run it on a finished chapter to see where the senses fall, whether the opening's details carry an opinion, which plain nouns arrive bare, and any late stretch worth a look. It gives no score and changes nothing.
+- New: **Depth Check**, at the foot of Style. Run it on a finished chapter to see where the senses fall, whether the opening's details carry an opinion, which plain nouns arrive bare, and any late stretch worth a look. It gives no score and changes nothing.
 - Changed: Editing's icon is a clipboard with a tick.
 - Each editing tool has its own colour, on its title, its highlighted row and the words it finds, in the panel and in the chapter.
 - Changed: the computer's own red underlines no longer show on the editing side; only the Spelling tool marks spelling there.

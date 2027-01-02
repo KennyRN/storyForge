@@ -21,7 +21,7 @@ export type HelperCheckId = "spelling" | "grammar" | "tenses" | "passives";
 /** The checks worked out here, from the words alone. */
 export type OwnCheckId = "homophones" | "repeats" | "fillers" | "filters" | "adverbs" | "openings" | "wordy" | "cliches" | "long";
 
-export type StyleGroup = "sentences" | "words" | "phrases";
+export type StyleGroup = "sentences" | "paragraphs" | "words" | "phrases";
 export interface EditingCheck {
 	id: EditingCheckId;
 	label: string;
@@ -33,9 +33,10 @@ export interface EditingCheck {
 }
 /** The tool that holds the style checks. */
 export const STYLE = { id: "style", label: "Style", hint: "Matters of taste, not mistakes. Open one to mark it in the chapter." } as const;
-/** Style's groups, in order; its checks are in this order in EDITING_CHECKS too. The average sentence is said beside the first. */
+/** Style's groups, in order; its checks are in this order in EDITING_CHECKS too. The average length is said beside the first two, each with a row that shows the longest; the second has no checks of its own. */
 export const STYLE_GROUPS: readonly { id: StyleGroup; label: string }[] = [
 	{ id: "sentences", label: "Sentences" },
+	{ id: "paragraphs", label: "Paragraphs" },
 	{ id: "words", label: "Words" },
 	{ id: "phrases", label: "Phrases" },
 ];

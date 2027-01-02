@@ -41,11 +41,11 @@ export interface DepthPanel {
 }
 
 /**
- * Depth Check (docs/depth-check.md), the last row of the chapter's box: closed until the author asks, and then a map of where the senses fall, the
+ * Depth Check (docs/depth-check.md), the last row of Style: closed until the author asks, and then a map of where the senses fall, the
  * stretches worth a look, the opening's senses, and three lists that can be marked in the chapter one at a time. It never runs by itself: after an
  * edit it says that the chapter has changed and waits to be asked. It gives no score, suggests no wording and changes nothing.
  */
-export function mountDepthPanel(host: HTMLElement, hooks: DepthHooks): DepthPanel {
+export function mountDepthPanel(host: HTMLElement, scroller: HTMLElement, hooks: DepthHooks): DepthPanel {
 	let path: string | null = null;
 	let shown: { text: string; report: DepthReport } | null = null;
 	let changed = false;
@@ -55,8 +55,8 @@ export function mountDepthPanel(host: HTMLElement, hooks: DepthHooks): DepthPane
 	/** Each find's key and the words around it, as they were when it was found: its place moves with the typing, and these don't. */
 	let said = new Map<Place, { key: string; before: string; words: string; after: string }>();
 
-	const value = el("span", { class: "sf-score-value", text: "run" });
-	const button = el("button", { class: "sf-score sf-depth-row", attrs: { type: "button", "aria-expanded": "false", "aria-controls": "sf-depth" }, on: { click: () => (shown ? close() : run()) } }, el("span", { class: "sf-score-name", text: "Depth Check" }), value);
+	const value = el("span", { class: "sf-editing-count", text: "run" });
+	const button = el("button", { class: "sf-editing-tool", dataset: { editTool: "depth" }, attrs: { type: "button", "aria-expanded": "false", "aria-controls": "sf-depth" }, on: { click: () => (shown ? close() : (run(), toTop())) } }, el("span", { class: "sf-editing-name", text: "Depth Check" }), value);
 	attachTooltip(button, "Where the senses fall in this chapter, and what to look at. Runs only when you ask.");
 	const body = el("div", { class: "sf-depth", dataset: { editTool: "depth" }, attrs: { id: "sf-depth", role: "region", "aria-label": "Depth Check" } });
 	host.append(button, body);
@@ -86,6 +86,8 @@ export function mountDepthPanel(host: HTMLElement, hooks: DepthHooks): DepthPane
 		draw();
 		hooks.onMarks();
 	};
+	/** It is the last row, so what it has to show would open out of sight. */
+	const toTop = (): void => void (scroller.scrollTop += button.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 6);
 	const close = (): void => {
 		shown = null;
 		list = null;
@@ -183,11 +185,11 @@ export function mountDepthPanel(host: HTMLElement, hooks: DepthHooks): DepthPane
 	const draw = (): void => {
 		button.setAttribute("aria-expanded", String(!!shown));
 		value.textContent = shown ? "close" : "run";
-		host.parentElement?.classList.toggle("is-deep", !!shown);
+		button.classList.toggle("is-active", !!shown);
 		body.hidden = !shown;
 		if (!shown) return fill(body);
 		const r = shown.report;
-		const scrolled = host.scrollTop;
+		const scrolled = scroller.scrollTop;
 		const flags = r.flags.filter(stays);
 		const rungs = [1, 2, 3].map((n) => r.nouns.filter((x) => x.rung === n).length);
 		const hint = (text: string): HTMLElement => el("p", { class: "sf-editing-hint", text });
@@ -205,7 +207,7 @@ export function mountDepthPanel(host: HTMLElement, hooks: DepthHooks): DepthPane
 						...LISTS.flatMap((l) => listRows(l.id, l.label, l.hint())),
 					]),
 		);
-		host.scrollTop = scrolled;
+		scroller.scrollTop = scrolled;
 	};
 	draw();
 

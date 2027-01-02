@@ -1,6 +1,6 @@
 # Depth Check
 
-Kenny, 1 January 2027, from a design written outside this project. The last row of the chapter's box on the editing side. Four linked looks at a finished chapter: which senses appear, where their weight falls, whether the details carry the character's opinion, and which plain nouns arrive bare.
+Kenny, 1 January 2027, from a design written outside this project. Style's last row on the editing side (Kenny, 2 January 2027; it began in the chapter's box). Four linked looks at a finished chapter: which senses appear, where their weight falls, whether the details carry the character's opinion, and which plain nouns arrive bare.
 
 ## The rules it keeps
 
@@ -16,7 +16,7 @@ It runs only when asked and never in storytelling. It gives no score and no targ
 - **A late jump** is three static sense sentences in a row in the tail, or a stretch fuller than any part of its opening. It lists the senses and words the opening doesn't have. **A silence** is 500 words of the tail with no sense word.
 - **Opinion** is a marker, or a question mark in the narration, in the same sentence.
 - **Plain nouns:** the first mention of each, outside speech. In an opening it is bare, has a picture, or has a picture and an opinion.
-- **The panel** (`src/ui/context/depthPanel.ts`): a list marks its finds in the chapter; one thing is marked at a time, so a list puts the open tool away and a tool the list. After an edit it says so and waits for Check Again.
+- **The panel** (`src/ui/context/depthPanel.ts`): a list marks its finds in the chapter; one thing is marked at a time, so a list puts the open check away and a check the list. Closing Style takes its marks away and keeps what it found. After an edit it says so and waits for Check Again.
 
 ## Where it leaves the design
 

@@ -159,25 +159,27 @@ test.describe("the editing side", () => {
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
 	});
 
-	test("the chapter's scores are always there, follow the typing, and lead to their places", async ({ page }) => {
+	test("the chapter's score is always there; Style gives the average lengths, shows the longest, and follows the typing", async ({ page }) => {
 		await openEditing(page);
 		const scores = page.getByRole("region", { name: "Chapter scores" });
 		await expect(scores).toContainText(/Reading Ease\d+, [a-zA-Z ]+/);
-		await expect(scores.locator(".sf-score-name")).toHaveText(["Reading Ease", "Paragraphs", "Depth Check"]);
-		// The average sentence is in Style, with the sentence checks, which come first.
+		await expect(scores.locator(".sf-score-name")).toHaveText(["Reading Ease"]);
+		// The lengths are in Style, with the sentence checks first and Depth Check last.
 		await tool(page, "Style").click();
-		await expect(tools(page).locator(".sf-editing-group .sf-editing-name")).toHaveText(STYLE);
-		await expect(tools(page).locator(".sf-editing-group-name")).toHaveText([/^Sentencesaverage \d+ words$/, "Words", "Phrases"]);
+		await expect(tools(page).locator(".sf-editing-group .sf-editing-name")).toHaveText(["Show Longest Sentence", ...STYLE.slice(0, 3), "Show Longest Paragraph", ...STYLE.slice(3), "Depth Check"]);
+		await expect(tools(page).locator(".sf-editing-group-name")).toHaveText([/^Sentencesaverage \d+ words$/, /^Paragraphsaverage \d+ words$/, "Words", "Phrases"]);
 		await shot(page, "editing-side-groups");
 		await scores.locator(".sf-score").first().hover();
 		await expect(page.getByRole("tooltip")).toContainText("Rough reading age");
-		await scores.getByRole("button", { name: /up to 66$/ }).click();
+		await tool(page, "Show Longest Paragraph").click();
 		expect(await selected(page)).toMatch(/^“You came,”/);
+		await tool(page, "Show Longest Sentence").click();
+		expect(await selected(page)).toMatch(/^He could see past her/);
 		// They follow the typing: a new longest paragraph.
 		await page.evaluate(() => window.__app.editors!.focus("centre"));
 		await page.keyboard.press(DOC_END);
 		await page.keyboard.type(` On${" on".repeat(69)}.`);
-		await expect(scores.getByRole("button", { name: /up to 9\d$/ })).toBeVisible();
+		await expect(tool(page, "Show Longest Paragraph")).toContainText(/9\d$/);
 		await go(page, "Storytelling");
 		await expect(scores).toBeHidden();
 	});
@@ -187,15 +189,16 @@ test.describe("the editing side", () => {
 		const opening = `John ran to the barn. ${plain(3)} She saw the red door, and it was too bright. ${plain(3)} The air smelled of tar.\n\n${Array.from({ length: 11 }, () => `He pulled the cold rope. ${plain(3)}`).join(" ")}`;
 		const tail = (n: number) => Array.from({ length: n }, () => `${plain(8)} He gripped the damp rail.`).join("\n\n");
 		await openEditing(page, `# The Barn\n\n${opening}\n\n${tail(8)}\n\nThe tallow was rancid. The walls were smoky and brown. The floor was slick and grey.\n\n${tail(3)}\n`, "John ran");
-		const scores = page.getByRole("region", { name: "Chapter scores" });
 		const depth = page.getByRole("region", { name: "Depth Check" });
 		const before = await box(page, ".sf-score-card");
+		await tool(page, "Style").click();
 		await expect(depth).toBeHidden(); // never by itself
-		await scores.getByRole("button", { name: /^Depth Check/ }).click();
+		await tools(page).getByRole("button", { name: /^Depth Check/ }).click();
 		await expect(depth.getByRole("img")).toHaveAccessibleName(/Sense words through the chapter: \d+ in \d+ words/);
 		const flag = depth.locator(".sf-depth-flag");
 		await expect(flag).toHaveText([/^A stretch of description, about .* through\. New since the opening: .*“rancid”/]);
 		await expect(depth.getByRole("row", { name: /^Smell/ })).toHaveText(/^Smell1\d?0$/);
+		await expect(depth.getByRole("img")).toBeInViewport(); // brought into sight, though its row is the last
 		await shot(page, "depth-check");
 		await flag.click();
 		expect(await selected(page)).toMatch(/^The tallow was rancid\. .* slick and grey/);
@@ -215,6 +218,13 @@ test.describe("the editing side", () => {
 		await expect(tool(page, "Adverbs")).toHaveAttribute("aria-expanded", "false");
 		await expect(page.locator(".sf-edit-mark")).toHaveText(["saw"]);
 
+		// Closing Style takes the marks with it, and what was found is there when it opens again.
+		await tool(page, "Style").click();
+		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
+		await expect(depth).toBeHidden();
+		await tool(page, "Style").click();
+		await depth.getByRole("button", { name: /^Filter words/ }).click();
+
 		// Dismissed, it stays away through an edit elsewhere and another run.
 		await depth.getByRole("button", { name: "Dismiss “saw”" }).click();
 		await flag.locator("xpath=..").getByRole("button", { name: "Dismiss this stretch" }).click();
@@ -227,7 +237,7 @@ test.describe("the editing side", () => {
 		await expect(depth).not.toContainText("The chapter has changed since.");
 		await expect(flag).toHaveCount(0);
 		await expect(depth.getByRole("button", { name: /^Filter words/ })).toHaveText("Filter words0");
-		await scores.getByRole("button", { name: /^Depth Check/ }).click();
+		await tools(page).getByRole("button", { name: /^Depth Check/ }).click();
 		await expect(depth).toBeHidden();
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
 		expect(await box(page, ".sf-score-card")).toEqual(before);
