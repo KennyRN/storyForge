@@ -92,6 +92,7 @@ export const PURPOSES = [
 	"heat-loss-d",
 	"guide",
 	"codex",
+	"on-codex",
 	"codex-rest",
 	"codex-ring",
 	"guide-faint",

@@ -349,13 +349,13 @@
 	-webkit-user-select: none;
 	touch-action: none;
 }
-/* The selected row and the row under the pointer look the same: the family's blue row, its text and icons pale amber (the guide's 4.3; Kenny, 1 January 2027). */
+/* The selected row and the row under the pointer look the same: a block in the Codex colour with dark text and icons (Kenny, 2 January 2027), unlike every other list's row. */
 .sf-codex-folder-header:hover,
 .sf-codex-file:hover,
 .sf-codex-folder-header.is-active,
 .sf-codex-file.is-active {
-	background: var(--purpose-row-chosen);
-	color: var(--purpose-on-row-chosen);
+	background: var(--purpose-codex);
+	color: var(--purpose-on-codex);
 }
 /* Inside a folder the highlight grows out of the folder's line: its left edge is straight, the other corners stay round. */
 .sf-codex-children .sf-codex-folder-header,
@@ -447,6 +447,12 @@
 /* The filter by type (decision 107): on, the icon is in the Codex colour; off, it rests like its neighbours. */
 .sf-codex-strip .sf-button.is-filtering {
 	color: var(--purpose-codex);
+}
+/* The Archive's filter is not the Codex's: amber under the pointer and while it is on, as any icon is (the family guide's 3.7). */
+.sf-codex-strip:has(+ .sf-forge-body) .sf-button:hover:not(:disabled),
+.sf-codex-strip:has(+ .sf-forge-body) .sf-button:focus-visible:not(:disabled),
+.sf-codex-strip:has(+ .sf-forge-body) .sf-button.is-filtering {
+	color: var(--purpose-accent);
 }
 .sf-codex-body > .sf-forge-body {
 	flex: 1;
@@ -915,7 +921,7 @@ body.sf-codex-drag-active {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* Unarchive is a hover icon, not a button's look (round five): muted at rest; on hover a rounded square as tall as the row's highlight, in the Codex colour, with the icon in the panel's colour. It is still a named control. */
+/* Unarchive is a hover icon, not a button's look (round five): muted at rest; on hover a rounded square as tall as the row's highlight and in its colours. It is still a named control. */
 .sf-archive-row .sf-button {
 	align-self: stretch;
 	width: calc(1lh + 8px); /* the row's height (a line plus the 4px above and below), so the square is as tall as the highlight */
@@ -933,7 +939,7 @@ body.sf-codex-drag-active {
 	background: var(--purpose-row-chosen);
 	color: var(--purpose-on-row-chosen);
 }
-/* The selected item and the one under the pointer are the blue row, as a Codex row is. */
+/* The selected item and the one under the pointer are the blue row of every list but the Codex's. */
 .sf-archive-open:hover,
 .sf-archive-open.is-active {
 	background: var(--purpose-row-chosen);

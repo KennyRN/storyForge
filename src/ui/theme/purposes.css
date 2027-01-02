@@ -60,8 +60,9 @@
 	--purpose-heat-loss-b: color-mix(in srgb, var(--purpose-bar-track) 50%, var(--purpose-heat-loss-d));
 	--purpose-heat-loss-c: color-mix(in srgb, var(--purpose-bar-track) 25%, var(--purpose-heat-loss-d));
 	--purpose-heat-loss-d: var(--ef-grey0);
-	/* The Codex list's one colour: text, icons, folder lines and the highlight: the text colour. */
-	--purpose-codex: var(--purpose-text);
+	/* The Codex list's one colour: text, icons, folder lines and the highlight: the theme's secondary colour (Kenny, 2 January 2027). On the highlight, the darkest surface. */
+	--purpose-codex: var(--ef-blue);
+	--purpose-on-codex: var(--ef-bg-dim);
 	/* The strip's icons at rest (the Codex colour on hover and focus), and the focus ring on a Codex row. */
 	--purpose-codex-rest: var(--ef-grey0); /* about 3.4:1 on bg_dim, whatever the Codex colour */
 	--purpose-codex-ring: var(--purpose-focus-ring);

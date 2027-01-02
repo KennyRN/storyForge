@@ -68,6 +68,12 @@ describe("rule 1: a selected text row is highlighted as in the Codex list", () =
 		expect(bad).toEqual([]);
 	});
 
+	it("the Codex list's rows are the exception: a block in its own colour, dark on it (Kenny, 2 January 2027)", () => {
+		const r = all.find((x) => x.selector === ".sf-codex-folder-header:hover, .sf-codex-file:hover, .sf-codex-folder-header.is-active, .sf-codex-file.is-active");
+		expect(r!.body).toMatch(/background:\s*var\(--purpose-codex\)/);
+		expect(r!.body).toMatch(/color:\s*var\(--purpose-on-codex\)/);
+	});
+
 	it("the rows that follow the rule are the family's blue, pale amber on it (Kenny, 1 January 2027)", () => {
 		for (const sel of [
 			".sf-select-row.is-active",
@@ -79,7 +85,6 @@ describe("rule 1: a selected text row is highlighted as in the Codex list", () =
 			".sf-row:hover, .sf-row.is-selected",
 			".sf-chapter-list .sf-row:hover, .sf-chapter-list .sf-row.is-selected",
 			".sf-chapter-list.sf-unplaced-list .sf-row:hover, .sf-chapter-list.sf-unplaced-list .sf-row.is-selected",
-			".sf-codex-folder-header:hover, .sf-codex-file:hover, .sf-codex-folder-header.is-active, .sf-codex-file.is-active",
 			".sf-archive-open:hover, .sf-archive-open.is-active",
 		]) {
 			const r = all.find((x) => x.selector === sel);

@@ -46,7 +46,7 @@ export function mountArchiveTab(host: HTMLElement, model: AppModel): () => void 
 		const byBook = new Map<string, typeof chapters>();
 		for (const c of chapters) byBook.set(c.bookFolderName, [...(byBook.get(c.bookFolderName) ?? []), c]);
 
-		const shownPath = model.editors?.pathIn("archive") ?? null; // the item open in the workspace is the selected one, highlighted as a Codex row is
+		const shownPath = model.editors?.pathIn("archive") ?? null; // the item open in the workspace is the selected one, its row highlighted
 		const row = (name: string, path: string, onOpen: () => void, onUnarchive: () => void): HTMLElement =>
 			el(
 				"div",

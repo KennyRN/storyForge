@@ -279,7 +279,7 @@ test.describe("the filter, across lists and sessions", () => {
 		await page.keyboard.press("Escape");
 		await expect(section).toContainText("Retired");
 		await page.mouse.move(700, 700);
-		await expect.poll(() => color(filterButton(page))).toBe(await purpose(page, "codex"));
+		await expect.poll(() => color(filterButton(page))).toBe(await purpose(page, "accent"));
 		await shot(page, "filter-archive");
 	});
 

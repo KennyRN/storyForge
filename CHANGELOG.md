@@ -2,7 +2,8 @@
 
 ## Unreleased: one highlight
 
-- Changed: **a highlighted row is the same blue everywhere**, with pale amber words, as in the menus: the chapter and novel dropdowns, every list on the left (the Codex and Archive included), the filter menu, Settings, the word count history's tabs and the shortcode popup.
+- Changed: **the Codex list is in the theme's secondary colour** (blue in Forge: Temper): its names, icons, folder lines and highlighted row, with dark words on the highlight.
+- Changed: **a highlighted row is the same blue everywhere**, with pale amber words, as in the menus: the chapter and novel dropdowns, the lists on the left, the filter menu, Settings, the word count history's tabs and the shortcode popup.
 
 ## Unreleased: the cycling guide
 

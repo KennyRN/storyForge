@@ -38,9 +38,10 @@ for (const side of SIDES) {
 			expect(icon).toBe(text);
 		});
 
-		test("the highlight is the family's blue row, pale amber on it, for hover and selected alike", async ({ page }) => {
-			const [blue, onBlue] = [await resolved(page, "--purpose-row-chosen"), await resolved(page, "--purpose-on-row-chosen")];
+		test("the text, icons and highlight are the secondary colour, dark on the highlight, for hover and selected alike", async ({ page }) => {
+			const [blue, onBlue] = [await resolved(page, "--blue-an00"), await resolved(page, "--purpose-on-codex")];
 			const jane = row(page, "Jane");
+			expect(await jane.evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e.querySelector("svg")!).color])).toEqual([blue, blue]);
 			expect(await jane.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
 			await jane.hover();
 			const hovered = await jane.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color, getComputedStyle(e.querySelector("svg")!).color]);
@@ -127,7 +128,7 @@ test.describe("decision 67", () => {
 		await expect(row(page, "Sam")).toBeFocused();
 		const [ring, block] = await row(page, "Sam").evaluate((e) => { const s = getComputedStyle(e); return [s.outlineColor, s.backgroundColor]; });
 		expect(await row(page, "Sam").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
-		expect(block).toBe(await resolved(page, "--purpose-row-chosen"));
+		expect(block).toBe(await resolved(page, "--purpose-codex"));
 		expect(ring).not.toBe(block);
 		expect(ring).toBe(await resolved(page, "--purpose-focus-ring"));
 	});

@@ -160,7 +160,7 @@ test.describe("the Codex card on the storytelling side", () => {
 		expect(m2.left).toBeCloseTo(8, 0);
 	});
 
-	test("the highlight keeps 6px from the card's edges with corners that sit inside the card's; inside a folder it starts flush at the line; its text is the card's colour", async ({ page }) => {
+	test("the highlight keeps 6px from the card's edges with corners that sit inside the card's; inside a folder it starts flush at the line; its text is the dark one the Codex colour carries", async ({ page }) => {
 		await openProject(page);
 		await page.getByRole("treeitem", { name: "Windows", exact: true }).first().hover();
 		const m = await page.evaluate(() => {
@@ -181,7 +181,7 @@ test.describe("the Codex card on the storytelling side", () => {
 		expect(m.right).toBeCloseTo(6, 0.5);
 		expect(m.radius).toBe("4px"); // 10px less the 6px inset: concentric with the card
 		expect(m.janeRadii).toEqual(["0px", "0px", "4px"]); // flush at the folder's line
-		expect(m.hoverColour).toBe(await colourOf(page, "--purpose-editor-bg"));
+		expect(m.hoverColour).toBe(await colourOf(page, "--purpose-on-codex"));
 		const sp = await measure(page);
 		expect(sp.janeRow.l).toBeCloseTo(sp.lineLeft + 2, 0.5); // the card didn't move the line or the highlight apart
 	});
@@ -196,7 +196,7 @@ test.describe("the Codex card on the storytelling side", () => {
 		expect(top).toBe(true);
 	});
 
-	test("the Codex list's text is at least 4.5:1 on the card, and the card's colour on it (the highlight) the same", async ({ page }) => {
+	test("the Codex list's text is at least 4.5:1 on the card, and the highlight's dark text on it the same", async ({ page }) => {
 		await openProject(page);
 		const worst = await page.evaluate(() => {
 			const lum = (c: string) => { const [r, g, b] = c.match(/\d+/g)!.slice(0, 3).map((x) => { const v = Number(x) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -205,6 +205,7 @@ test.describe("the Codex card on the storytelling side", () => {
 			const card = probe("--purpose-editor-bg");
 			const out: Record<string, number> = {};
 			for (const name of ["codex", "text"]) out[name] = ratio(probe(`--purpose-${name}`), card);
+			out["on-codex"] = ratio(probe("--purpose-on-codex"), probe("--purpose-codex"));
 			return out;
 		});
 		for (const [name, r] of Object.entries(worst)) expect(r, name).toBeGreaterThanOrEqual(4.5);
