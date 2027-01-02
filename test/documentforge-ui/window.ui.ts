@@ -338,6 +338,10 @@ test("the list is drawn as the Codex is: a folder's icon after its name, a line 
 	const css = (l: Locator, p: string) => l.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
 	expect(await css(row(page, "pests.md"), "background-color")).toBe(await css(page.locator(".df-tree"), "color"));
 	expect(await css(row(page, "pests.md"), "color")).toBe(await css(page.locator("body"), "background-color"));
+	// The notebook's name stands out from them.
+	const name = page.locator(".sf-select-current-title");
+	expect([await css(name, "font-size"), await css(name, "font-weight")]).toEqual(["18px", "600"]);
+	expect([await css(row(page, "pests.md"), "font-size"), await css(row(page, "pests.md"), "font-weight")]).toEqual(["16px", "400"]);
 });
 
 test("a mark on its row says which panel a document is open in: one chevron for the centre, two for the right", async ({ page }) => {

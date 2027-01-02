@@ -255,6 +255,8 @@ html[data-input="pointer"] :focus-visible:not(input):not(.cm-content) {
 	border-radius: 10px;
 	background: var(--purpose-editor-bg);
 	color: var(--purpose-accent);
+	font-weight: 600; /* larger and heavier than the documents below it (Kenny, 2 January 2027) */
+	font-size: 18px;
 }
 .sf-select-current:hover,
 .sf-select-current[aria-expanded="true"] {
