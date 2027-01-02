@@ -55,7 +55,7 @@ export function mountDepthPanel(host: HTMLElement, scroller: HTMLElement, hooks:
 	/** Each find's key and the words around it, as they were when it was found: its place moves with the typing, and these don't. */
 	let said = new Map<Place, { key: string; before: string; words: string; after: string }>();
 
-	const value = el("span", { class: "sf-editing-count", text: "run" });
+	const value = el("span", { class: "sf-editing-count", text: "Run" });
 	const button = el("button", { class: "sf-editing-tool", dataset: { editTool: "depth" }, attrs: { type: "button", "aria-expanded": "false", "aria-controls": "sf-depth" }, on: { click: () => (shown ? close() : (run(), toTop())) } }, el("span", { class: "sf-editing-name", text: "Depth Check" }), value);
 	attachTooltip(button, "Where the senses fall in this chapter, and what to look at. Runs only when you ask.");
 	const body = el("div", { class: "sf-depth", dataset: { editTool: "depth" }, attrs: { id: "sf-depth", role: "region", "aria-label": "Depth Check" } });
@@ -154,16 +154,16 @@ export function mountDepthPanel(host: HTMLElement, scroller: HTMLElement, hooks:
 		return el(
 			"table",
 			{ class: "sf-depth-table" },
-			el("tr", {}, el("th", { text: "In the opening", attrs: { scope: "col" } }), el("th", { text: "present", attrs: { scope: "col" } }), el("th", { text: "opinion", attrs: { scope: "col" } })),
+			el("tr", {}, el("th", { text: "In the Opening", attrs: { scope: "col" } }), el("th", { text: "Present", attrs: { scope: "col" } }), el("th", { text: "Opinion", attrs: { scope: "col" } })),
 			...FIVE.map((name) => r.opening.find((o) => o.sense === name)!).map((o) => row(o.sense, o.present, o.opinion)),
 			...others.map((o) => row(o.sense, o.present, o.opinion)),
 		);
 	};
 
 	const LISTS: { id: ListId; label: string; hint: () => string }[] = [
-		{ id: "neutral", label: "Neutral details", hint: () => `Sense details in the opening with no sign of an opinion. What does ${hooks.viewpoint() ?? "your character"} think of each?` },
-		{ id: "bare", label: "Bare nouns", hint: () => "Things the opening names and gives no picture of." },
-		{ id: "filters", label: "Filter words", hint: () => "Words in the opening that stand between the reader and the detail." },
+		{ id: "neutral", label: "Neutral Details", hint: () => `Sense details in the opening with no sign of an opinion. What does ${hooks.viewpoint() ?? "your character"} think of each?` },
+		{ id: "bare", label: "Bare Nouns", hint: () => "Things the opening names and gives no picture of." },
+		{ id: "filters", label: "Filter Words", hint: () => "Words in the opening that stand between the reader and the detail." },
 	];
 	const listRows = (id: ListId, label: string, hint: string): (HTMLElement | null)[] => {
 		const places = placesOf(id);
@@ -184,7 +184,7 @@ export function mountDepthPanel(host: HTMLElement, scroller: HTMLElement, hooks:
 
 	const draw = (): void => {
 		button.setAttribute("aria-expanded", String(!!shown));
-		value.textContent = shown ? "close" : "run";
+		value.textContent = shown ? "Close" : "Run";
 		button.classList.toggle("is-active", !!shown);
 		body.hidden = !shown;
 		if (!shown) return fill(body);
@@ -203,7 +203,7 @@ export function mountDepthPanel(host: HTMLElement, scroller: HTMLElement, hooks:
 						hint("Blue is description, grey is woven into action. The shaded part is the opening, and a line beneath is worth a look."),
 						...flags.map((f) => withDismiss(f, "this stretch", el("button", { class: "sf-editing-find sf-depth-flag", text: say(f), attrs: { type: "button" }, on: { click: () => hooks.goTo(f) } }))),
 						table(r),
-						hint(`Plain nouns: ${rungs[0]} bare, ${rungs[1]} with a picture, ${rungs[2]} with an opinion too.`),
+						hint(`The opening names ${rungs[0] + rungs[1] + rungs[2]} plain things: ${rungs[0]} bare, ${rungs[1]} with a picture, and ${rungs[2]} with an opinion too.`),
 						...LISTS.flatMap((l) => listRows(l.id, l.label, l.hint())),
 					]),
 		);

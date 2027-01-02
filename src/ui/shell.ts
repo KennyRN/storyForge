@@ -70,8 +70,8 @@ export function mountShell(host: HTMLElement, model: AppModel): { dispose(): voi
 	// On the library side's novel tab the chosen chapter replaces the note here (Brief 14 §1.6); on every other tab the panel is unchanged.
 	const chapterHost = el("div", { class: "sf-chapter-context" });
 	const novelHost = el("div", { class: "sf-novel-context" }); // the series tab's chosen novel (Brief 19 §1.3)
-	const editingHost = el("div", { class: "sf-editing-tools", attrs: { role: "region", "aria-label": "Editing tools" } }); // the editing side's tools (decision 181); its Codex entry is under the Codex list instead
-	const scoresHost = el("div", { class: "sf-chapter-scores", attrs: { role: "region", "aria-label": "Chapter scores" } }); // always at the foot of the editing side's panel
+	const editingHost = el("div", { class: "sf-editing-tools", attrs: { role: "region", "aria-label": "Editing Tools" } }); // the editing side's tools (decision 181); its Codex entry is under the Codex list instead
+	const scoresHost = el("div", { class: "sf-chapter-scores", attrs: { role: "region", "aria-label": "Chapter Score" } }); // always at the foot of the editing side's panel
 	lore.append(editingHost, loreHost, chapterHost, novelHost, scoresHost, loreRow);
 	const entryPanel = codexEntryPanel(model, loreHost, left, () => lore.insertBefore(loreHost, chapterHost));
 	const apply = (): void => {

@@ -24,3 +24,4 @@ A third side, built from storytelling's parts (decisions 179 to 181): the same l
 - **The list of words the author often misspells**, name consistency and the author's own replacement rules (Kenny, 1 January 2027: next).
 - **The chapter flags and the app's own right-click menu** (decisions 179 and 180).
 - **Kenny's own icon.** The menu's is a stand-in, Tabler's pencil.
+- **Capitals** (Kenny, 2 January 2027, for every volcanicMole app): a name, heading, label or button is in Proper Case ("Repeated Words") or all lowercase, and a full sentence is written as one; never "Repeated words". These tools use Proper Case.

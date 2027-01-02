@@ -53,14 +53,14 @@ export const EDITING_CHECKS: readonly EditingCheck[] = [
 	{ id: "grammar", label: "Grammar", hint: "Wrong verb forms, mixed-up words, and the same word twice in a row.", helper: true },
 	{ id: "tenses", label: "Tenses", hint: "Verbs outside the story’s tense. Speech, and thoughts in italics, are left out.", helper: true },
 	{ id: "homophones", label: "Homophones", hint: "Words that sound or look like another, with what each one means. Most will be right." },
-	{ id: "long", label: "Long sentences", hint: `Sentences of ${LONG_SENTENCE} words or more.`, style: "sentences" },
-	{ id: "openings", label: "Sentence openings", hint: `${OPENINGS_RUN} or more sentences in a row that begin with the same word. Speech is left out.`, style: "sentences" },
-	{ id: "passives", label: "Passive sentences", hint: "Something is done to someone. Often right, sometimes weaker.", helper: true, style: "sentences" },
-	{ id: "repeats", label: "Repeated words", hint: `The same word again within ${REPEAT_WINDOW} words. Common words and Codex names are left out.`, style: "words" },
-	{ id: "fillers", label: "Filler words", hint: "Words a sentence can often do without.", style: "words" },
-	{ id: "filters", label: "Filter words", hint: "Words that put a character between the reader and what happens.", style: "words" },
+	{ id: "long", label: "Long Sentences", hint: `Sentences of ${LONG_SENTENCE} words or more.`, style: "sentences" },
+	{ id: "openings", label: "Sentence Openings", hint: `${OPENINGS_RUN} or more sentences in a row that begin with the same word. Speech is left out.`, style: "sentences" },
+	{ id: "passives", label: "Passive Sentences", hint: "Something is done to someone. Often right, sometimes weaker.", helper: true, style: "sentences" },
+	{ id: "repeats", label: "Repeated Words", hint: `The same word again within ${REPEAT_WINDOW} words. Common words and Codex names are left out.`, style: "words" },
+	{ id: "fillers", label: "Filler Words", hint: "Words a sentence can often do without.", style: "words" },
+	{ id: "filters", label: "Filter Words", hint: "Words that put a character between the reader and what happens.", style: "words" },
 	{ id: "adverbs", label: "Adverbs", hint: "Words ending in -ly. A stronger verb may do.", style: "words" },
-	{ id: "wordy", label: "Wordy phrases", hint: "Phrases with a shorter way to say them.", style: "phrases" },
+	{ id: "wordy", label: "Wordy Phrases", hint: "Phrases with a shorter way to say them.", style: "phrases" },
 	{ id: "cliches", label: "Clichés", hint: "Phrases readers have met many times.", style: "phrases" },
 ];
 
@@ -181,7 +181,7 @@ function repeatedOpenings(body: string, sentences: readonly Stretch[], speech: r
 	let run: EditingFind[] = [];
 	let word = "";
 	const close = (): void => {
-		if (run.length >= OPENINGS_RUN) out.push(...run.map((f) => ({ ...f, note: `${run.length} in a row` })));
+		if (run.length >= OPENINGS_RUN) out.push(...run.map((f) => ({ ...f, note: `${run.length} in a Row` })));
 		run = [];
 	};
 	for (const s of sentences) {

@@ -31,25 +31,25 @@ export const DEPTH_LISTS = `
 ## Taste
 - **General:** taste, flavour, sweet, sour, bitter, salty, savoury, tangy, spicy, bland, tart, metallic, creamy
 
-## Heat and cold
+## Heat and Cold
 - **Heat:** hot, warm, heat, scorching, sweltering, lukewarm, sweat
 - **Cold:** cold, cool, chill, icy, freezing, frost, shiver
 
 ## Pain
 - **Pain:** pain, ache, sting, throb, burn, sore, stab, cramp, sear, tender, raw, wince
 
-## Posture and effort
+## Posture and Effort
 - **Posture and effort:** crouch, stoop, hunch, stretch, lean, slump, stiff, heavy, strain, clench, tense, brace
 
 ## Balance
 - **Balance:** balance, dizzy, stagger, stumble, lurch, tilt, reel, spin, topple, vertigo, giddy
 
-## Inside the body
+## Inside the Body
 - **Hunger and thirst:** hungry, hunger, thirst, thirsty, parched, famished
 - **Heart and breath:** heartbeat, pulse, pound, gasp, pant, breathless
 - **Fatigue and nausea:** exhausted, weary, drowsy, nausea, queasy, churn
 
-## Time felt
+## Time Felt
 - **Time felt:** time dragged, time crawled, seemed like hours, an age, an eternity, in an instant, moments stretched, time slowed, no time at all
 
 # Filter words

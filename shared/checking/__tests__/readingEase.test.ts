@@ -20,11 +20,11 @@ describe("Reading Ease", () => {
 	const text = (word: string, n = EASE_WORDS): string[] => Array.from({ length: n }, () => word);
 	it("is Flesch's sum, in whole numbers, with its words and rough age", () => {
 		// 206.835 - 1.015 × 10 - 84.6 × 1.5
-		expect(readingEase([...text("cat", 50), ...text("table", 50)], 10)).toEqual({ score: 70, label: "fairly easy", age: "12 to 13" });
+		expect(readingEase([...text("cat", 50), ...text("table", 50)], 10)).toEqual({ score: 70, label: "Fairly Easy", age: "12 to 13" });
 	});
 	it("stays from 0 to 100, and says nothing of a few words", () => {
 		expect(readingEase(text("cat"), 50)?.score).toBe(100);
-		expect(readingEase(text("information"), 1)).toMatchObject({ score: 0, label: "very hard" });
+		expect(readingEase(text("information"), 1)).toMatchObject({ score: 0, label: "Very Hard" });
 		expect(readingEase(text("cat", EASE_WORDS - 1), 10)).toBeNull();
 		expect(readingEase([], 0)).toBeNull();
 	});

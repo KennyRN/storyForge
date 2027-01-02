@@ -9,7 +9,7 @@ const rung = (text: string): string[] => examineDepth(text, ["John"]).nouns.map(
 
 describe("the senses", () => {
 	it("finds the words in their other forms, each under its sense", () => {
-		expect(senses("The glinting rail was colder than the scent of tar. The bell rang.")).toEqual(["Sight: glinting", "Heat and cold: colder", "Smell: scent", "Sound: rang"]);
+		expect(senses("The glinting rail was colder than the scent of tar. The bell rang.")).toEqual(["Sight: glinting", "Heat and Cold: colder", "Smell: scent", "Sound: rang"]);
 	});
 	it("counts a filter word apart, never as a sense", () => {
 		const text = "She saw the red door. She smelled the tar. The smell stayed.";

@@ -11,13 +11,13 @@ export interface ReadingEase {
 }
 
 const BANDS: readonly (readonly [number, string, string])[] = [
-	[90, "very easy", "10 to 11"],
-	[80, "easy", "11 to 12"],
-	[70, "fairly easy", "12 to 13"],
-	[60, "plain English", "13 to 15"],
-	[50, "fairly hard", "15 to 18"],
-	[30, "hard", "university"],
-	[0, "very hard", "graduate"],
+	[90, "Very Easy", "10 to 11"],
+	[80, "Easy", "11 to 12"],
+	[70, "Fairly Easy", "12 to 13"],
+	[60, "Plain English", "13 to 15"],
+	[50, "Fairly Hard", "15 to 18"],
+	[30, "Hard", "university"],
+	[0, "Very Hard", "graduate"],
 ];
 /** Fewer words than this say too little for a score. */
 export const EASE_WORDS = 100;

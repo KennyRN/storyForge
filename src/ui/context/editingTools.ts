@@ -59,7 +59,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 		const button = el("button", { class: "sf-editing-tool", dataset: { editTool: STYLE.id }, attrs: { type: "button" }, on: { click: () => scores?.[of].length && goTo(longest(scores[of])) } }, el("span", { class: "sf-editing-name", text: label }), words);
 		const draw = (): void => {
 			const all = scores?.[of] ?? [];
-			mean.textContent = all.length ? `average ${average(all)} words` : "";
+			mean.textContent = all.length ? `Average ${average(all)} Words` : "";
 			words.textContent = all.length ? String(longest(all).words) : "";
 			button.hidden = all.length === 0;
 		};
@@ -140,7 +140,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 		};
 		const option = (tense: NarrationTense, label: string): HTMLElement =>
 			el("button", { class: `sf-swatch${helped?.tense === tense ? " is-chosen" : ""}`, dataset: { tense }, attrs: { type: "button", role: "radio", "aria-checked": String(helped?.tense === tense) }, on: { click: () => choose(tense) }, text: label });
-		return el("div", { class: "sf-editing-choice", attrs: { role: "radiogroup", "aria-label": "This story is told in" } }, el("span", { text: "Told in" }), option("past", "Past"), option("present", "Present"));
+		return el("div", { class: "sf-editing-choice", attrs: { role: "radiogroup", "aria-label": "This story is told in" } }, el("span", { text: "Told In" }), option("past", "Past"), option("present", "Present"));
 	};
 
 	const findRow = (find: EditingFind): HTMLElement => {
@@ -152,7 +152,7 @@ export function mountEditingTools(host: HTMLElement, scoresHost: HTMLElement, mo
 			"button",
 			{ class: "sf-editing-find", attrs: { type: "button" }, on: { click: () => path && model.editors?.goTo(path, find) } },
 			el("span", { class: "sf-editing-words" }, el("span", { class: "sf-editing-snippet" }, ...parts), find.note ? el("span", { class: "sf-editing-note", text: find.note }) : null),
-			find.words === undefined ? null : el("span", { class: "sf-editing-count", text: `${find.words} words` }),
+			find.words === undefined ? null : el("span", { class: "sf-editing-count", text: `${find.words} Words` }),
 		);
 	};
 

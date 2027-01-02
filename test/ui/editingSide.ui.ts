@@ -29,9 +29,9 @@ async function go(page: Page, name: string): Promise<void> {
 	await page.getByRole("button", { name: "Navigate" }).click();
 	await page.getByRole("menuitem", { name, exact: true }).click();
 }
-const tools = (page: Page) => page.getByRole("region", { name: "Editing tools" });
+const tools = (page: Page) => page.getByRole("region", { name: "Editing Tools" });
 const tool = (page: Page, name: string) => tools(page).getByRole("button", { name: new RegExp(`^${name}`) });
-const STYLE = ["Long sentences", "Sentence openings", "Passive sentences", "Repeated words", "Filler words", "Filter words", "Adverbs", "Wordy phrases", "Clichés"];
+const STYLE = ["Long Sentences", "Sentence Openings", "Passive Sentences", "Repeated Words", "Filler Words", "Filter Words", "Adverbs", "Wordy Phrases", "Clichés"];
 /** Opens a tool, by way of Style for the ones kept there. */
 async function openTool(page: Page, name: string): Promise<void> {
 	if (STYLE.includes(name) && (await tool(page, "Style").getAttribute("aria-expanded")) === "false") await tool(page, "Style").click();
@@ -127,7 +127,7 @@ test.describe("the editing side", () => {
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
 		await openTool(page, "Adverbs");
 		await expect(page.locator(".sf-edit-mark")).toHaveText(["quietly"]) /* the others are out of sight, so not drawn */;
-		await openTool(page, "Filler words");
+		await openTool(page, "Filler Words");
 		await expect(tool(page, "Adverbs")).toHaveAttribute("aria-expanded", "false");
 		await expect(tools(page).locator(".sf-editing-find strong")).toHaveText(["just", "very", "suddenly"]);
 		await tools(page).locator(".sf-editing-find").last().click();
@@ -136,7 +136,7 @@ test.describe("the editing side", () => {
 		// One colour for the tool's row, its finds in the panel and its marks in the chapter.
 		const colour = (sel: string, prop: string) => page.locator(sel).first().evaluate((n, p) => getComputedStyle(n).getPropertyValue(p), prop);
 		const own = new Set<string>();
-		for (const name of ["Homophones", "Filler words"]) {
+		for (const name of ["Homophones", "Filler Words"]) {
 			await openTool(page, name);
 			await page.mouse.move(600, 790);
 			const row = await colour(".sf-editing-card > .sf-editing-tool.is-active", "background-color");
@@ -148,12 +148,12 @@ test.describe("the editing side", () => {
 		expect(own.size).toBe(2);
 		await shot(page, "editing-side-style");
 		// Closing the open check leaves Style open with nothing marked; closing Style puts its checks away.
-		await tool(page, "Filler words").click();
+		await tool(page, "Filler Words").click();
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
 		await expect(tool(page, "Adverbs")).toBeVisible();
 		await tool(page, "Style").click();
 		await expect(tool(page, "Adverbs")).toBeHidden();
-		await openTool(page, "Filler words");
+		await openTool(page, "Filler Words");
 		await expect(page.locator(".sf-edit-mark")).not.toHaveCount(0);
 		await go(page, "Storytelling");
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
@@ -161,13 +161,13 @@ test.describe("the editing side", () => {
 
 	test("the chapter's score is always there; Style gives the average lengths, shows the longest, and follows the typing", async ({ page }) => {
 		await openEditing(page);
-		const scores = page.getByRole("region", { name: "Chapter scores" });
+		const scores = page.getByRole("region", { name: "Chapter Score" });
 		await expect(scores).toContainText(/Reading Ease\d+, [a-zA-Z ]+/);
 		await expect(scores.locator(".sf-score-name")).toHaveText(["Reading Ease"]);
 		// The lengths are in Style, with the sentence checks first and Depth Check last.
 		await tool(page, "Style").click();
 		await expect(tools(page).locator(".sf-editing-group .sf-editing-name")).toHaveText(["Show Longest Sentence", ...STYLE.slice(0, 3), "Show Longest Paragraph", ...STYLE.slice(3), "Depth Check"]);
-		await expect(tools(page).locator(".sf-editing-group-name")).toHaveText([/^Sentencesaverage \d+ words$/, /^Paragraphsaverage \d+ words$/, "Words", "Phrases"]);
+		await expect(tools(page).locator(".sf-editing-group-name")).toHaveText([/^SentencesAverage \d+ Words$/, /^ParagraphsAverage \d+ Words$/, "Words", "Phrases"]);
 		await shot(page, "editing-side-groups");
 		await scores.locator(".sf-score").first().hover();
 		await expect(page.getByRole("tooltip")).toContainText("Rough reading age");
@@ -203,18 +203,18 @@ test.describe("the editing side", () => {
 		await flag.click();
 		expect(await selected(page)).toMatch(/^The tallow was rancid\. .* slick and grey/);
 
-		await depth.getByRole("button", { name: /^Bare nouns/ }).click();
+		await depth.getByRole("button", { name: /^Bare Nouns/ }).click();
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0); // it is out of sight, so not drawn
 		await depth.locator(".sf-editing-find:not(.sf-depth-flag)").click();
 		expect(await selected(page)).toBe("barn");
 		await expect(page.locator('.sf-edit-mark[data-edit-tool="depth"]')).toHaveText(["barn"]);
-		await depth.getByRole("button", { name: /^Neutral details/ }).click();
+		await depth.getByRole("button", { name: /^Neutral Details/ }).click();
 		await expect(depth).toContainText("What does Jane think of each?");
 		await shot(page, "depth-check-neutral");
 		// A tool above puts the list away, and the list puts the tool away.
 		await openTool(page, "Adverbs");
-		await expect(depth.getByRole("button", { name: /^Neutral details/ })).toHaveAttribute("aria-expanded", "false");
-		await depth.getByRole("button", { name: /^Filter words/ }).click();
+		await expect(depth.getByRole("button", { name: /^Neutral Details/ })).toHaveAttribute("aria-expanded", "false");
+		await depth.getByRole("button", { name: /^Filter Words/ }).click();
 		await expect(tool(page, "Adverbs")).toHaveAttribute("aria-expanded", "false");
 		await expect(page.locator(".sf-edit-mark")).toHaveText(["saw"]);
 
@@ -223,7 +223,7 @@ test.describe("the editing side", () => {
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
 		await expect(depth).toBeHidden();
 		await tool(page, "Style").click();
-		await depth.getByRole("button", { name: /^Filter words/ }).click();
+		await depth.getByRole("button", { name: /^Filter Words/ }).click();
 
 		// Dismissed, it stays away through an edit elsewhere and another run.
 		await depth.getByRole("button", { name: "Dismiss “saw”" }).click();
@@ -236,7 +236,7 @@ test.describe("the editing side", () => {
 		await depth.getByRole("button", { name: "Check Again" }).click();
 		await expect(depth).not.toContainText("The chapter has changed since.");
 		await expect(flag).toHaveCount(0);
-		await expect(depth.getByRole("button", { name: /^Filter words/ })).toHaveText("Filter words0");
+		await expect(depth.getByRole("button", { name: /^Filter Words/ })).toHaveText("Filter Words0");
 		await tools(page).getByRole("button", { name: /^Depth Check/ }).click();
 		await expect(depth).toBeHidden();
 		await expect(page.locator(".sf-edit-mark")).toHaveCount(0);
@@ -258,7 +258,7 @@ test.describe("the editing side", () => {
 		await expect(grammar.locator("strong").filter({ hasText: "went" })).toHaveCount(1);
 		await expect(grammar.first()).toContainText("Twice in a row. Perhaps: the"); // doubled words are here too
 		await shot(page, "editing-side-grammar");
-		await expect((await open("Passive sentences")).locator("strong")).toHaveText(["was lit"]);
+		await expect((await open("Passive Sentences")).locator("strong")).toHaveText(["was lit"]);
 		await expect((await open("Homophones")).filter({ hasText: "threw: tossed" })).toContainText("threw: tossed · through: in one side and out the other");
 		await shot(page, "editing-side-homophones");
 
@@ -287,8 +287,8 @@ test.describe("the editing side", () => {
 		await page.keyboard.type(" Really.");
 		await expect(tool(page, "Spelling")).toContainText("–");
 		await expect(tools(page)).toContainText("The checker couldn’t be started");
-		await openTool(page, "Filler words");
-		await expect(tool(page, "Filler words")).toContainText("4");
+		await openTool(page, "Filler Words");
+		await expect(tool(page, "Filler Words")).toContainText("4");
 		await openTool(page, "Grammar");
 		await expect(tools(page)).toContainText("only doubled words are shown");
 		await expect(tools(page).locator(".sf-editing-find strong")).toHaveText(["the the"]);
@@ -296,11 +296,11 @@ test.describe("the editing side", () => {
 
 	test("the counts follow the typing, and a find chosen straight after typing is still the right one", async ({ page }) => {
 		await openEditing(page);
-		await openTool(page, "Filler words");
+		await openTool(page, "Filler Words");
 		await page.evaluate(() => window.__app.editors!.focus("centre"));
 		await page.keyboard.press(DOC_END);
 		await page.keyboard.type(" It was really over.");
-		await expect(tool(page, "Filler words")).toContainText("4");
+		await expect(tool(page, "Filler Words")).toContainText("4");
 		await page.keyboard.press("ControlOrMeta+Home");
 		await page.keyboard.type("Moved along. ");
 		await tools(page).locator(".sf-editing-find").first().click({ delay: 0 });
@@ -311,7 +311,7 @@ test.describe("the editing side", () => {
 		await openEditing(page);
 		const before = await page.evaluate((p) => window.__preview.read(p), CH1);
 		await expect(tool(page, "Spelling")).toContainText("1", { timeout: 20_000 });
-		for (const name of ["Spelling", "Grammar", "Tenses", "Homophones", ...STYLE.filter((n) => !["Wordy phrases", "Clichés"].includes(n))]) { // the two with nothing to find here
+		for (const name of ["Spelling", "Grammar", "Tenses", "Homophones", ...STYLE.filter((n) => !["Wordy Phrases", "Clichés"].includes(n))]) { // the two with nothing to find here
 			await openTool(page, name);
 			await tools(page).locator(".sf-editing-find").first().click();
 		}

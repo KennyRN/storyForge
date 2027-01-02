@@ -22,9 +22,9 @@ export function tenseSlips(verbs: readonly HelperVerb[], quiet: readonly Span[][
 	const finds: TenseFind[] = [];
 	for (const { from, to, form } of told) {
 		// "Will" belongs in a story told in the present, as "would" does in one told in the past.
-		if (tense === "past" && form === "present") finds.push({ from, to, note: "Present tense" });
-		else if (tense === "past" && form === "future") finds.push({ from, to, note: "Future tense: perhaps “would”" });
-		else if (tense === "present" && form === "past") finds.push({ from, to, note: "Past tense" });
+		if (tense === "past" && form === "present") finds.push({ from, to, note: "Present Tense" });
+		else if (tense === "past" && form === "future") finds.push({ from, to, note: "Future Tense. Perhaps: would" });
+		else if (tense === "present" && form === "past") finds.push({ from, to, note: "Past Tense" });
 	}
 	return { tense, finds };
 }
